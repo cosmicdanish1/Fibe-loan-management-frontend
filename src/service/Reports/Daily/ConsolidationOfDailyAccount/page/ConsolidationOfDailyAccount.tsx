@@ -12,6 +12,7 @@ import ConsolEditorial from '../views/ConsolEditorial';
 import type { HeadGroup, ConsolidationData } from '../views/consolModel';
 import { escapeHtml } from '@/utils/html';
 import dayjs from 'dayjs';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 
 const asAmount = (value: unknown): number => {
   const amount = Number(value);
@@ -168,7 +169,7 @@ function buildConsolidationLines(data: ConsolidationData, dateLabel: string): st
 
 const ConsolidationOfDailyAccount: React.FC = () => {
 
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs().subtract(1, 'day'));
+  const [selectedDate, setSelectedDate] = useWorkingReportDate(1);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<ConsolidationData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

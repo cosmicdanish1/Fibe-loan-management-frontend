@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { apiService } from '../../../../../../services/api';
 import { Printer, FileDown, Search, FileText } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
+import { DatePicker } from 'antd';
+import { useWorkingReportDate } from '../../../../../../hooks/useWorkingReportDate';
+import { filterVoucherList, countVoucherList } from '../../shared/voucherList';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../../components/reports/views/ReportShell';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 
@@ -45,6 +48,9 @@ const ReceiptPaymentVoucher: React.FC = () => {
   const [chequeDate, setChequeDate] = useState<Dayjs | null>(null);
   const [voucherList, setVoucherList] = useState<VoucherReference[]>([]);
   const [voucherFilter, setVoucherFilter] = useState('');
+  // As the legacy: pick the date, then the voucher. The date opens on the Day-End working date; clearing it lists all dates.
+  const [workingDate, setListDate] = useWorkingReportDate();
+  const [allDates, setAllDates] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [entries, setEntries] = useState<VoucherEntry[]>([]);
   const [totalAmount, setTotalAmount] = useState<number>(0);
@@ -254,9 +260,9 @@ const ReceiptPaymentVoucher: React.FC = () => {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const shownVouchers = voucherList
-    .filter(v => !voucherFilter.trim() || `${v.voucher_no}`.toLowerCase().includes(voucherFilter.trim().toLowerCase()))
-    .slice(0, 300);
+  const listDateKey = allDates ? null : workingDate.format('YYYY-MM-DD');
+  const shownVouchers = filterVoucherList(voucherList, voucherFilter, listDateKey);
+  const matchingVouchers = countVoucherList(voucherList, voucherFilter, listDateKey);
   const hasData = entries.length > 0;
 
   return (
@@ -274,6 +280,12 @@ const ReceiptPaymentVoucher: React.FC = () => {
         <>
           <ParamCard title="Search voucher" icon={<Search size={14} />}>
             <div>
+              <label className="aw-label" htmlFor="rpv-date">Date</label>
+              <DatePicker id="rpv-date" className="aw-picker" popupClassName="aw-select-popup" style={{ width: '100%' }}
+                value={allDates ? null : workingDate} allowClear placeholder="All dates" format="DD-MMM-YYYY"
+                onChange={v => { if (v) { setAllDates(false); setListDate(v); } else setAllDates(true); }} />
+            </div>
+            <div>
               <label className="aw-label" htmlFor="rpv-filter">Voucher no.</label>
               <input id="rpv-filter" className="aw-input" value={voucherFilter} onChange={e => setVoucherFilter(e.target.value)} placeholder="Type to filter" />
             </div>
@@ -289,7 +301,8 @@ const ReceiptPaymentVoucher: React.FC = () => {
                 <option key={voucherRefValue(v)} value={voucherRefValue(v)}>#{v.voucher_no} · {dayjs(v.voucher_date).format('DD-MMM-YYYY')}</option>
               ))}
             </select>
-            {voucherList.length > shownVouchers.length && <p className="aw-meta">Showing the first {shownVouchers.length} matches. Type more of the number to narrow the list.</p>}
+            {matchingVouchers > shownVouchers.length && <p className="aw-meta">Showing the first {shownVouchers.length} of {matchingVouchers}. Type more of the number to narrow the list.</p>}
+            {matchingVouchers === 0 && <p className="aw-meta">No voucher{listDateKey ? ' on this date' : ''}.</p>}
           </ParamCard>
           {voucherNo && (
             <section className="aw-card">
@@ -328,7 +341,7 @@ const ReceiptPaymentVoucher: React.FC = () => {
               #rpv-print-area .rpv-val { color: var(--aw-accent); }
               #rpv-print-area .rpv-bar { background: var(--aw-surface-muted); }
             `}</style>
-            <div id="rpv-print-area" className="font-mono fz-caption">
+            <div id="rpv-print-area" className="report-doc font-mono fz-caption">
               {/* Company Header */}
               <div className="text-center mb-3 border-b border-dashed pb-2">
                 <div className="fz-label font-bold">Espat Karmchari Co-Operative Credit Society Limited.</div>

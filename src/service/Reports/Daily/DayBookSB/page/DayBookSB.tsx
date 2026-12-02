@@ -10,7 +10,7 @@ import '../../../../../components/reports/views/proViews.css';
 import SbBento from '../views/SbBento';
 import SbTerminal from '../views/SbTerminal';
 import { adaptFlatDayBook, isFlatDayBook, type SBData } from '../views/sbModel';
-import dayjs from 'dayjs';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { csvCell } from '@/utils/csv';
 import { escapeHtml } from '@/utils/html';
 
@@ -116,7 +116,7 @@ function buildSBPrintLines(data: SBData, dateLabel: string, bookLabel = 'Saving'
 const DayBookSB: React.FC<{ filterType?: 'sb' | 'cd' }> = ({ filterType = 'sb' }) => {
   const bookLabel = filterType === 'cd' ? 'CD' : 'Saving';
   const shortLabel = filterType === 'cd' ? 'CD' : 'SB';
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs().subtract(1, 'day'));
+  const [selectedDate, setSelectedDate] = useWorkingReportDate(1);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<SBData | null>(null);
   const { enabled, view, setView } = useReportViews(filterType === 'cd' ? 'daily.day-book-cd' : 'daily.day-book-sb');

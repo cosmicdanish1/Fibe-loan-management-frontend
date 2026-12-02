@@ -10,6 +10,7 @@ import {
     PaymentEntry
 } from '../interface/LoanPaymentInterfaces';
 import { API_ROUTES, getApiBaseUrl } from '../../../../services/apiVersionConfig';
+import { apiService } from '../../../../services/api';
 import { useAuth } from '../../../../auth/context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
@@ -22,7 +23,7 @@ const showConfirm = async (title: string, detail: string): Promise<boolean> => {
     if ((window as any).electronAPI?.showMessageBox) {
         const result = await (window as any).electronAPI.showMessageBox({
             type: 'question',
-            title: 'electron-react-ts',
+            title: 'Loan Payment',
             message: title,
             detail,
             buttons: ['Confirm', 'Cancel'],
@@ -441,7 +442,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
                 selectCaseRef.current(sanctioned);
             } else if (currentCaseRef.current === sanctioned) {
                 updateField('sanctionLoanAmount', data.sanctionedAmount);
-                showDialog('info', 'electron-react-ts', t('Loan Sanctioned'), t('Loan Case {{1}} has been sanctioned for ₹{{2}}.', { 1: data.loanCaseNo, 2: parseFloat(data.sanctionedAmount).toLocaleString('en-IN') }));
+                showDialog('info', 'Loan Payment', t('Loan Sanctioned'), t('Loan Case {{1}} has been sanctioned for ₹{{2}}.', { 1: data.loanCaseNo, 2: parseFloat(data.sanctionedAmount).toLocaleString('en-IN') }));
             }
         });
         return () => { if (typeof off === 'function') off(); };
@@ -460,6 +461,34 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         setIsSanctionOpen(false);
         await fetchPendingLoans();
         void handleLoanCaseChange(caseNo);
+    }, []);
+
+    // "Sign": the member's signature on file (Member Master / Signature Scanning), or "No signature available for display"
+    const [isSignatureOpen, setIsSignatureOpen] = useState(false);
+    const [signatureLoading, setSignatureLoading] = useState(false);
+    const [signatureUrl, setSignatureUrl] = useState('');
+    const signatureSeq = useRef(0);
+    const releaseSignature = () => setSignatureUrl(prev => { if (prev) URL.revokeObjectURL(prev); return ''; });
+    const openSignature = useCallback(() => {
+        const mbno = String(formData.memberNo || '').trim();
+        if (!mbno) {
+            void showDialog('warning', 'Loan Payment', t('Member Required'), t('Please select a loan case first, so the member is known.'));
+            return;
+        }
+        const seq = ++signatureSeq.current;
+        releaseSignature();
+        setSignatureLoading(true);
+        setIsSignatureOpen(true);
+        apiService.fetchProtectedFile(`/members/master/${encodeURIComponent(mbno)}/signature`)
+            .then(blob => { if (seq === signatureSeq.current) setSignatureUrl(blob ? URL.createObjectURL(blob) : ''); })
+            .catch(() => { if (seq === signatureSeq.current) setSignatureUrl(''); })
+            .finally(() => { if (seq === signatureSeq.current) setSignatureLoading(false); });
+    }, [formData.memberNo, t]);
+    const closeSignature = useCallback(() => {
+        signatureSeq.current++;
+        setIsSignatureOpen(false);
+        setSignatureLoading(false);
+        releaseSignature();
     }, []);
 
     const closeModal = useCallback(() => {
@@ -491,7 +520,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             if (response.ok) {
                 updateField('sanctionLoanAmount', modalData.sanctionedAmount);
                 updateField('noOfInstallments', modalData.noOfInstallments);
-                await showDialog('info', 'electron-react-ts', t('Loan Sanctioned'), t('Loan Case {{1}} has been sanctioned for ₹{{2}}.', { 1: modalData.loanCaseNo, 2: parseFloat(modalData.sanctionedAmount).toLocaleString('en-IN') }));
+                await showDialog('info', 'Loan Payment', t('Loan Sanctioned'), t('Loan Case {{1}} has been sanctioned for ₹{{2}}.', { 1: modalData.loanCaseNo, 2: parseFloat(modalData.sanctionedAmount).toLocaleString('en-IN') }));
                 closeModal();
                 fetchPendingLoans();
             } else {
@@ -499,7 +528,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             }
         } catch (error: any) {
             console.error('Error saving sanction:', error);
-            await showDialog('error', 'electron-react-ts', t('Sanction Failed'), t('Failed to save loan sanction. Technical: {{1}}', { 1: error.message }));
+            await showDialog('error', 'Loan Payment', t('Sanction Failed'), t('Failed to save loan sanction. Technical: {{1}}', { 1: error.message }));
         }
     };
 
@@ -517,38 +546,38 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
     const doSave = async () => {
         if (!formData.loanCaseNo) {
-            await showDialog('warning', 'electron-react-ts', t('Loan Case Required'), t('Please select a loan case before generating the voucher.'));
+            await showDialog('warning', 'Loan Payment', t('Loan Case Required'), t('Please select a loan case before generating the voucher.'));
             return;
         }
         if (!formData.sanctionLoanAmount || parseFloat(formData.sanctionLoanAmount) <= 0) {
-            await showDialog('warning', 'electron-react-ts', t('Loan Not Sanctioned'), t('Please sanction the loan first before generating the payment voucher.'));
+            await showDialog('warning', 'Loan Payment', t('Loan Not Sanctioned'), t('Please sanction the loan first before generating the payment voucher.'));
             return;
         }
         if (loadedCaseRef.current !== formData.loanCaseNo) {
-            await showDialog('warning', 'electron-react-ts', t('Loan Case Not Loaded'), t('The selected loan case is still loading or failed to load. Please wait or re-select the case.'));
+            await showDialog('warning', 'Loan Payment', t('Loan Case Not Loaded'), t('The selected loan case is still loading or failed to load. Please wait or re-select the case.'));
             return;
         }
         if (voucherEntries.some(e => !Number.isFinite(e.amount) || e.amount < 0)) {
-            await showDialog('warning', 'electron-react-ts', t('Invalid Amount'), t('Deduction amounts must be zero or more.'));
+            await showDialog('warning', 'Loan Payment', t('Invalid Amount'), t('Deduction amounts must be zero or more.'));
             return;
         }
         if (!reagreement && actualAmount <= 0) {
-            await showDialog('warning', 'electron-react-ts', t('Invalid Payout'), t('The deductions equal or exceed the sanctioned amount, so the payout would be zero or negative. Please correct the breakdown.'));
+            await showDialog('warning', 'Loan Payment', t('Invalid Payout'), t('The deductions equal or exceed the sanctioned amount, so the payout would be zero or negative. Please correct the breakdown.'));
             return;
         }
         const actor = authUsername || (() => { try { return JSON.parse(localStorage.getItem('user') || '{}')?.username || ''; } catch { return ''; } })();
         if (!actor) {
-            await showDialog('warning', 'electron-react-ts', t('Not Signed In'), t('Could not determine the logged-in user. Please sign in again.'));
+            await showDialog('warning', 'Loan Payment', t('Not Signed In'), t('Could not determine the logged-in user. Please sign in again.'));
             return;
         }
         // BUG FIX: validate cheque fields for bank mode
         if (formData.paymentMode === 'bank' || formData.paymentMode === 'BANK') {
             if (!formData.chequeNo) {
-                await showDialog('warning', 'electron-react-ts', t('Cheque Number Required'), t('Please enter the cheque number for bank/cheque payment mode.'));
+                await showDialog('warning', 'Loan Payment', t('Cheque Number Required'), t('Please enter the cheque number for bank/cheque payment mode.'));
                 return;
             }
             if (!formData.bankName) {
-                await showDialog('warning', 'electron-react-ts', t('Bank Name Required'), t('Please enter the bank name for bank/cheque payment mode.'));
+                await showDialog('warning', 'Loan Payment', t('Bank Name Required'), t('Please enter the bank name for bank/cheque payment mode.'));
                 return;
             }
         }
@@ -590,8 +619,14 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
             });
 
             if (!response.ok) {
+                // ES-444: show the server's own sentence, not the raw JSON ("400 — {"statusCode":400,...}")
                 const errorText = await response.text();
-                throw new Error(`${response.status} — ${errorText}`);
+                let reason = errorText;
+                try {
+                    const j = JSON.parse(errorText);
+                    reason = Array.isArray(j?.message) ? j.message.join('; ') : (j?.message || j?.error || errorText);
+                } catch { /* not JSON: use the text as it is */ }
+                throw new Error(String(reason).slice(0, 400));
             }
 
             const result = await response.json();
@@ -599,7 +634,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
             await showDialog(
                 'info',
-                'electron-react-ts',
+                'Loan Payment',
                 reagreement ? t('Re-agreement Voucher Generated!') : t('Loan Voucher Generated!'),
                 `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
                 `VOUCHER NO    : ${vNo || '—'}\n` +
@@ -619,7 +654,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
         } catch (error: any) {
             console.error('Error saving voucher:', error);
-            await showDialog('error', 'electron-react-ts', t('Voucher Generation Failed'), t('Failed to generate loan voucher. Technical: {{1}}', { 1: error.message }));
+            await showDialog('error', 'Loan Payment', t('Voucher Generation Failed'), t('Failed to generate loan voucher. Technical: {{1}}', { 1: error.message }));
         }
     };
 
@@ -687,6 +722,11 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
         isSanctionOpen,
         closeSanctionDialog,
         handleSanctionedInDialog,
+        isSignatureOpen,
+        signatureLoading,
+        signatureUrl,
+        openSignature,
+        closeSignature,
         closeModal,
         handleModalSave,
         handleSave,

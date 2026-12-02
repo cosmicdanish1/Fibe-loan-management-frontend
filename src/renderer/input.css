@@ -95,6 +95,11 @@
 .fz-tiny  { font-size: calc(var(--fz-base) - 4px) !important; }
 .fz-small { font-size: calc(var(--fz-base) - 3px) !important; }
 
+/* Report text size — Settings → Reports. Only the on-screen monospace report documents scale; printing is separate. */
+@media screen {
+  .report-doc { zoom: var(--report-text-scale, 1); }
+}
+
 /* Bold text mode — toggled by Settings → Bold Text */
 .bold-text .fz-caption,
 .bold-text .fz-label,

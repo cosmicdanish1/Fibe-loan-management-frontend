@@ -4,12 +4,17 @@ import {
   Printer,
   FileDown,
   RefreshCw,
+  Search,
+  Calendar,
+  BookOpen,
 } from 'lucide-react';
 import { DatePicker, Select, message } from 'antd';
 import { apiService } from '../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
-import { ReportShell, StatCards, ReportEmpty } from '../../../../components/reports/views/ReportShell';
+import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../components/reports/views/ReportShell';
+import { useWorkingReportDate } from '../../../../hooks/useWorkingReportDate';
+import { balLabel, toDayRows, financialYearStart } from '../utils/glModel';
 import ReportViewSwitcher from '../../../../components/reports/views/ReportViewSwitcher';
 import { useReportViews } from '../../../../components/reports/views/reportViews';
 import '../../../../components/reports/views/proViews.css';
@@ -82,7 +87,8 @@ const glEscapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char] || char));
 
-const buildGeneralLedgerPrintLines = (data: GeneralLedgerData): string[] => {
+const buildGeneralLedgerPrintLines = (data: GeneralLedgerData, mode: 'day' | 'voucher' = 'voucher'): string[] => {
+  if (mode === 'day') return buildDayWisePrintLines(data);
   const { date, member, voucher, particulars, amount } = GL_PRINT_COLUMNS;
   const firstAmountColumn = date + member + voucher + particulars;
   const dash = '-'.repeat(GL_PRINT_WIDTH);
@@ -95,7 +101,7 @@ const buildGeneralLedgerPrintLines = (data: GeneralLedgerData): string[] => {
   lines.push(...glWrap(`Account Head: ${data.headCode} - ${data.headName}`, GL_PRINT_WIDTH));
   lines.push(`Period: ${dayjs(data.fromDate).format('DD-MMM-YYYY')} to ${dayjs(data.toDate).format('DD-MMM-YYYY')}`);
   lines.push(`Printed: ${dayjs().format('DD-MMM-YYYY h:mm A')}`);
-  lines.push(`Opening Balance: ${fmt(data.openingBalance)}`);
+  lines.push(`Opening Balance: ${balLabel(data.openingBalance)}`);
   lines.push(dash);
   lines.push(
     glPadRight('Date', date) + glPadRight('MB No', member) + glPadRight('Voucher', voucher) +
@@ -112,7 +118,7 @@ const buildGeneralLedgerPrintLines = (data: GeneralLedgerData): string[] => {
       glPadRight(entry.voucherNo || '', voucher) + glPadRight(parts[0] || '', particulars) +
       glPadLeft(entry.debit > 0 ? fmt(entry.debit) : '-', amount) +
       glPadLeft(entry.credit > 0 ? fmt(entry.credit) : '-', amount) +
-      glPadLeft(fmt(entry.balance), amount),
+      glPadLeft(balLabel(entry.balance), amount),
     );
     for (const part of parts.slice(1)) {
       lines.push(`${' '.repeat(date + member + voucher)}${glPadRight(part, particulars)}`);
@@ -122,10 +128,43 @@ const buildGeneralLedgerPrintLines = (data: GeneralLedgerData): string[] => {
   lines.push(dash);
   lines.push(glPadLeft('Total Payments:', firstAmountColumn) + glPadLeft(fmt(data.totalDebits), amount));
   lines.push(glPadLeft('Total Receipts:', firstAmountColumn) + ' '.repeat(amount) + glPadLeft(fmt(data.totalCredits), amount));
-  lines.push(glPadLeft('Closing Balance:', firstAmountColumn + amount) + glPadLeft(fmt(data.closingBalance), amount));
+  lines.push(glPadLeft('Closing Balance:', firstAmountColumn + amount) + glPadLeft(balLabel(data.closingBalance), amount));
   lines.push(`Transactions: ${data.totalTransactions}`);
   lines.push(dash);
   lines.push('* Report as per data available');
+  return lines;
+};
+
+/** The legacy print: Date, Payment, Receipt, Balance (one line per day). */
+const buildDayWisePrintLines = (data: GeneralLedgerData): string[] => {
+  const W = 80;
+  const dash = '-'.repeat(W);
+  const c = (t: string) => `${' '.repeat(Math.max(0, Math.floor((W - t.length) / 2)))}${t}`;
+  const dateW = 14, amtW = 20;
+  const lines: string[] = [
+    c('Espat Karmchari Co-Operative Credit Society Limited.'),
+    c('Avenue A, Sahakari Sadan, Sector-6, AT Post: Bhilai Nagar, Dist: DURG-490006'),
+    '',
+    c('General Ledger Report'),
+    `Head Name : ${data.headName} : Code :${data.headCode}`,
+    dash,
+    `Report From Date ${dayjs(data.fromDate).format('DD-MMM-YYYY')} To Date ${dayjs(data.toDate).format('DD-MMM-YYYY')}`,
+    `Opening Balance : ${balLabel(data.openingBalance)}`,
+    `Date : ${dayjs().format('DD-MMM-YYYY/h:mmA')}`,
+    dash,
+    glPadRight('Date', dateW) + glPadLeft('Payment', amtW) + glPadLeft('Receipt', amtW) + glPadLeft('Balance', amtW),
+    dash,
+  ];
+  for (const r of toDayRows(data.entries)) {
+    lines.push(
+      glPadRight(dayjs(r.date).format('DD-MMM-YYYY'), dateW) + glPadLeft(r.debit > 0 ? fmt(r.debit) : '-', amtW) +
+      glPadLeft(r.credit > 0 ? fmt(r.credit) : '-', amtW) + glPadLeft(balLabel(r.balance), amtW),
+    );
+  }
+  lines.push(dash);
+  lines.push(glPadRight('Total', dateW) + glPadLeft(fmt(data.totalDebits), amtW) + glPadLeft(fmt(data.totalCredits), amtW) + glPadLeft(balLabel(data.closingBalance), amtW));
+  lines.push(dash);
+  lines.push('* Report As Per Data Available ..');
   return lines;
 };
 
@@ -136,17 +175,16 @@ const csvCell = (value: unknown) => {
   return `"${text.replace(/"/g, '""')}"`;
 };
 
-const currentFinancialYearStart = () => {
-  const today = dayjs();
-  return today.month() >= 3 ? today.month(3).date(1) : today.subtract(1, 'year').month(3).date(1);
-};
-
 const GeneralLedger: React.FC = () => {
   const { enabled, view, setView } = useReportViews('general-ledger');
 
   const [headCode, setHeadCode]     = useState<string>('');
-  const [fromDate, setFromDate]     = useState<Dayjs | null>(currentFinancialYearStart());
-  const [toDate, setToDate]         = useState<Dayjs | null>(dayjs());
+  // As the legacy, the period opens on the Day-End working date: from the start of its financial year to the working date
+  const [workingDate] = useWorkingReportDate();
+  const [fromDate, setFromDate]     = useState<Dayjs | null>(() => financialYearStart(dayjs()));
+  const [toDate, setToDate]         = useState<Dayjs | null>(() => dayjs());
+  const datesPicked = useRef(false);
+  const [layout, setLayout]         = useState<'day' | 'voucher'>('day');
   const [headMasters, setHeadMasters]   = useState<HeadMaster[]>([]);
   const [ledgerData, setLedgerData]     = useState<GeneralLedgerData | null>(null);
   const [isLoading, setIsLoading]       = useState(false);
@@ -155,6 +193,11 @@ const GeneralLedger: React.FC = () => {
   const reportRequestId = useRef(0);
 
   useEffect(() => { loadHeadMasters(); }, []);
+  useEffect(() => {
+    if (datesPicked.current) return;
+    setFromDate(financialYearStart(workingDate));
+    setToDate(workingDate);
+  }, [workingDate]);
 
   const loadHeadMasters = async () => {
     setIsLoadingHeads(true);
@@ -256,7 +299,7 @@ const GeneralLedger: React.FC = () => {
 
   const handlePrint = () => {
     if (!ledgerData) return;
-    const lines = buildGeneralLedgerPrintLines(ledgerData);
+    const lines = buildGeneralLedgerPrintLines(ledgerData, layout);
     const iframe = document.createElement('iframe');
     iframe.setAttribute('aria-hidden', 'true');
     iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
@@ -296,6 +339,14 @@ const GeneralLedger: React.FC = () => {
   const spec = useGlSpec(ledgerData?.entries ?? [], `${headCode} ${headName}`.trim(), ledgerData?.openingBalance ?? 0, ledgerData?.closingBalance ?? 0, ledgerData?.totalDebits ?? 0, ledgerData?.totalCredits ?? 0);
   const hasData = !!ledgerData;
   const period = `${fromDate?.format('DD-MMM-YYYY')} to ${toDate?.format('DD-MMM-YYYY')}`;
+  const dayRows = ledgerData ? toDayRows(ledgerData.entries) : [];
+  const resetAll = () => {
+    datesPicked.current = false;
+    setHeadCode('');
+    setFromDate(financialYearStart(workingDate));
+    setToDate(workingDate);
+    invalidateReport();
+  };
 
   return (
     <ReportShell
@@ -305,93 +356,116 @@ const GeneralLedger: React.FC = () => {
       switcher={<ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />}
       actions={
         <>
-          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setHeadCode(''); setFromDate(currentFinancialYearStart()); setToDate(dayjs()); invalidateReport(); }}><RefreshCw size={14} /> Reset</button>
+          <button type="button" className="aw-btn aw-btn-ghost" onClick={resetAll}><RefreshCw size={14} /> Reset</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handleExportCSV} disabled={!hasData}><FileDown size={14} /> CSV</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!hasData}><Printer size={14} /> Print</button>
         </>
       }
-      footerLeft="General Ledger"
+      aside={
+        <>
+          <ParamCard title="Account head" icon={<BookOpen size={14} />}>
+            <div>
+              <label className="aw-label" htmlFor="gl-head">Head name</label>
+              <Select
+                id="gl-head"
+                {...(headCode ? { value: headCode } : {})}
+                onChange={(value?: string) => { setHeadCode(value ?? ''); invalidateReport(); }}
+                placeholder="Select head"
+                showSearch
+                loading={isLoadingHeads}
+                className="aw-select" popupClassName="aw-select-popup"
+                filterOption={(input, option) => String(option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
+                options={headMasters.map(h => ({ value: h.code, label: `${h.code} ${h.headName}` }))}
+              />
+            </div>
+          </ParamCard>
+          <ParamCard title="Date range" icon={<Calendar size={14} />}>
+            <div>
+              <label className="aw-label" htmlFor="gl-from">From</label>
+              <DatePicker id="gl-from" className="aw-picker" popupClassName="aw-select-popup" style={{ width: '100%' }} value={fromDate} onChange={value => { datesPicked.current = true; setFromDate(value); invalidateReport(); }} format="DD-MMM-YYYY" allowClear={false} />
+            </div>
+            <div>
+              <label className="aw-label" htmlFor="gl-to">To</label>
+              <DatePicker id="gl-to" className="aw-picker" popupClassName="aw-select-popup" style={{ width: '100%' }} value={toDate} onChange={value => { datesPicked.current = true; setToDate(value); invalidateReport(); }} format="DD-MMM-YYYY" allowClear={false} />
+            </div>
+            <div>
+              <span className="aw-label" id="gl-layout-label">Lines</span>
+              <div className="aw-chips" role="radiogroup" aria-labelledby="gl-layout-label">
+                <button type="button" role="radio" aria-checked={layout === 'day'} className="aw-chip" onClick={() => setLayout('day')}>Day-wise</button>
+                <button type="button" role="radio" aria-checked={layout === 'voucher'} className="aw-chip" onClick={() => setLayout('voucher')}>Voucher-wise</button>
+              </div>
+            </div>
+            <button type="button" className="aw-btn aw-btn-primary" onClick={generateReport} disabled={isLoading} style={{ width: '100%' }}>
+              <Search size={14} className={isLoading ? 'aw-spin' : undefined} /> {isLoading ? 'Loading…' : 'Generate'}
+            </button>
+          </ParamCard>
+          {hasData && ledgerData && (
+            <StatCards items={[
+              { label: 'Opening', value: balLabel(ledgerData.openingBalance), tone: 'muted' },
+              { label: 'Total payments', value: fmt(ledgerData.totalDebits), tone: 'danger' },
+              { label: 'Total receipts', value: fmt(ledgerData.totalCredits), tone: 'success' },
+              { label: 'Closing', value: balLabel(ledgerData.closingBalance), tone: 'info' },
+              { label: 'Transactions', value: String(ledgerData.totalTransactions), tone: 'muted' },
+            ]} />
+          )}
+        </>
+      }
+      footerLeft="General Ledger · Head Account"
       footerRight={hasData ? `${headCode} · ${period}` : 'Select head and period'}
     >
-      <section className="aw-card gl-filter-bar">
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 260px', minWidth: 220 }}>
-            <label className="aw-label" htmlFor="gl-head">Head name</label>
-            <Select
-              id="gl-head"
-              {...(headCode ? { value: headCode } : {})}
-              onChange={(value?: string) => { setHeadCode(value ?? ''); invalidateReport(); }}
-              placeholder="Select head code"
-              showSearch
-              loading={isLoadingHeads}
-              className="aw-select" popupClassName="aw-select-popup"
-              filterOption={(input, option) => String(option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-              options={headMasters.map(h => ({ value: h.code, label: `${h.code} ${h.headName}` }))}
-            />
-          </div>
-          <div>
-            <label className="aw-label" htmlFor="gl-from">From</label>
-            <DatePicker id="gl-from" className="aw-picker" popupClassName="aw-select-popup" value={fromDate} onChange={value => { setFromDate(value); invalidateReport(); }} format="DD-MMM-YYYY" allowClear={false} />
-          </div>
-          <div>
-            <label className="aw-label" htmlFor="gl-to">To</label>
-            <DatePicker id="gl-to" className="aw-picker" popupClassName="aw-select-popup" value={toDate} onChange={value => { setToDate(value); invalidateReport(); }} format="DD-MMM-YYYY" allowClear={false} />
-          </div>
-          <button type="button" className="aw-btn aw-btn-primary" onClick={generateReport} disabled={isLoading}>
-            <RefreshCw size={14} className={isLoading ? 'aw-spin' : undefined} /> {isLoading ? 'Loading…' : 'Generate'}
-          </button>
-        </div>
-      </section>
-
-      {hasData && (
-        <StatCards items={[
-          { label: 'Opening', value: fmt(ledgerData.openingBalance), tone: 'muted' },
-          { label: 'Total payments', value: fmt(ledgerData.totalDebits), tone: 'danger' },
-          { label: 'Total receipts', value: fmt(ledgerData.totalCredits), tone: 'success' },
-          { label: 'Closing', value: fmt(ledgerData.closingBalance), tone: 'info' },
-          { label: 'Transactions', value: String(ledgerData.totalTransactions), tone: 'muted' },
-        ]} />
-      )}
-
       {reportError && <div role="alert" className="aw-alert aw-alert-danger">{reportError}</div>}
 
       {hasData && view === 'bento' && <ProBento spec={spec} />}
-      {hasData && view === 'terminal' && <div style={{ height: 'calc(100vh - 260px)', minHeight: 360 }}><ProTerm spec={spec} /></div>}
+      {hasData && view === 'terminal' && <div style={{ height: 'calc(100vh - 150px)', minHeight: 360 }}><ProTerm spec={spec} /></div>}
       {hasData && view === 'editorial' && <ProEd spec={spec} subtitle={`${headCode} · ${period}`} />}
 
       {view === 'legacy' && (
         <section className="aw-card gl-report-panel" style={{ padding: 0, overflow: 'hidden' }}>
           <div className="aw-main-head">
             <span className="aw-card-title">General Ledger Report</span>
-            <span className="aw-meta">{hasData ? `${headCode} – ${headName}` : 'No report yet'}</span>
+            <span className="aw-meta">{hasData ? `${headCode} · ${period} · ${layout === 'day' ? `${dayRows.length} days` : `${ledgerData?.totalTransactions} entries`}` : 'No report yet'}</span>
           </div>
           <div style={{ padding: 'var(--aw-pad)', overflow: 'auto' }}>
-              {ledgerData ? (
-              <div className="font-mono">
+            {ledgerData ? (
+              <div className="report-doc font-mono">
                 <div className="aw-stack" style={{ textAlign: 'center', gap: 2, marginBottom: 12 }}>
                   <div className="aw-strong">Espat Karmchari Co-Operative Credit Society Limited.</div>
-                  <div className="aw-meta">Avenue A, Sahakari Sadan, Sector-C, AT Post: Bhilai Nagar, Dist: DURG-490006</div>
+                  <div className="aw-meta">Avenue A,Sahakari Sadan,Sector-6, AT Post:Bhilai Nagar,Dist:DURG-490006</div>
                   <div className="aw-strong">General Ledger Report</div>
-                  <div className="aw-meta">Head: {headCode} – {headName} &nbsp;|&nbsp; Period: {fromDate?.format('DD-MMM-YYYY')} to {toDate?.format('DD-MMM-YYYY')}</div>
+                </div>
+
+                <div className="aw-meta aw-stack" style={{ gap: 2, marginBottom: 10 }}>
+                  <div>Head Name : <b>{ledgerData.headName}</b> : Code :{ledgerData.headCode}</div>
+                  <div>Report From Date <b>{dayjs(ledgerData.fromDate).format('DD-MMM-YYYY')}</b> To Date <b>{dayjs(ledgerData.toDate).format('DD-MMM-YYYY')}</b></div>
+                  <div>Opening Balance : <b>{balLabel(ledgerData.openingBalance)}</b></div>
                 </div>
 
                 <div className="aw-table-wrap" style={{ maxHeight: 'none' }}>
                   <table className="aw-table">
                     <thead>
-                      <tr>
-                        <th>Date</th><th>MB no</th><th>Voucher</th><th>Narration</th>
-                        <th className="is-right">Payment</th><th className="is-right">Receipt</th><th className="is-right">Balance</th>
-                      </tr>
+                      {layout === 'day' ? (
+                        <tr>
+                          <th>Date</th>
+                          <th className="is-right">Payment</th><th className="is-right">Receipt</th><th className="is-right">Balance</th>
+                        </tr>
+                      ) : (
+                        <tr>
+                          <th>Date</th><th>MB no</th><th>Voucher</th><th>Narration</th>
+                          <th className="is-right">Payment</th><th className="is-right">Receipt</th><th className="is-right">Balance</th>
+                        </tr>
+                      )}
                     </thead>
                     <tbody>
-                      <tr>
-                        <td colSpan={4} className="is-right"><b>Opening Balance :</b></td>
-                        <td className="is-right is-muted">–</td>
-                        <td className="is-right is-muted">–</td>
-                        <td className="is-right"><b>{fmt(ledgerData.openingBalance)}</b></td>
-                      </tr>
+                      {layout === 'day' && dayRows.map(r => (
+                        <tr key={r.date}>
+                          <td style={{ whiteSpace: 'nowrap' }}>{dayjs(r.date).format('DD-MMM-YYYY')}</td>
+                          <td className={r.debit > 0 ? 'is-right' : 'is-right is-muted'} style={r.debit > 0 ? { color: 'var(--aw-danger)' } : undefined}>{r.debit > 0 ? (<><CrDrIndicator type="debit" className="mr-1" />{fmt(r.debit)}</>) : '–'}</td>
+                          <td className={r.credit > 0 ? 'is-right is-success' : 'is-right is-muted'}>{r.credit > 0 ? (<><CrDrIndicator type="credit" className="mr-1" />{fmt(r.credit)}</>) : '–'}</td>
+                          <td className="is-right is-accent">{balLabel(r.balance)}</td>
+                        </tr>
+                      ))}
 
-                      {ledgerData.entries.map((e, idx) => (
+                      {layout === 'voucher' && ledgerData.entries.map((e, idx) => (
                         <tr key={idx}>
                           <td style={{ whiteSpace: 'nowrap' }}>{dayjs(e.transactionDate).format('DD-MMM-YYYY')}</td>
                           <td className="is-muted">{e.memberNumber || '–'}</td>
@@ -399,44 +473,34 @@ const GeneralLedger: React.FC = () => {
                           <td className="is-muted">{e.narration}</td>
                           <td className={e.debit > 0 ? 'is-right' : 'is-right is-muted'} style={e.debit > 0 ? { color: 'var(--aw-danger)' } : undefined}>{e.debit > 0 ? (<><CrDrIndicator type="debit" className="mr-1" />{fmt(e.debit)}</>) : '–'}</td>
                           <td className={e.credit > 0 ? 'is-right is-success' : 'is-right is-muted'}>{e.credit > 0 ? (<><CrDrIndicator type="credit" className="mr-1" />{fmt(e.credit)}</>) : '–'}</td>
-                          <td className="is-right is-accent">{fmt(e.balance)}</td>
+                          <td className="is-right is-accent">{balLabel(e.balance)}</td>
                         </tr>
                       ))}
 
                       {ledgerData.entries.length === 0 && (
-                        <tr><td colSpan={7} className="is-muted" style={{ textAlign: 'center' }}>No transactions for this account head and period.</td></tr>
+                        <tr><td colSpan={layout === 'day' ? 4 : 7} className="is-muted" style={{ textAlign: 'center' }}>No transactions for this account head and period.</td></tr>
                       )}
 
                       <tr>
-                        <td colSpan={4} className="is-right"><b>Total Payments :</b></td>
-                        <td className="is-right"><b>{ledgerData.totalDebits > 0 && <CrDrIndicator type="debit" className="mr-1" />}{fmt(ledgerData.totalDebits)}</b></td>
-                        <td className="is-right is-muted">–</td>
-                        <td />
-                      </tr>
-                      <tr>
-                        <td colSpan={4} className="is-right"><b>Total Receipts :</b></td>
-                        <td className="is-right is-muted">–</td>
-                        <td className="is-right"><b>{ledgerData.totalCredits > 0 && <CrDrIndicator type="credit" className="mr-1" />}{fmt(ledgerData.totalCredits)}</b></td>
-                        <td />
-                      </tr>
-                      <tr>
-                        <td colSpan={6} className="is-right"><b>Closing Balance :</b></td>
-                        <td className="is-right"><b>{fmt(ledgerData.closingBalance)}</b></td>
+                        <td colSpan={layout === 'day' ? 1 : 4}><b>Total :</b></td>
+                        <td className="is-right"><b>{fmt(ledgerData.totalDebits)}</b></td>
+                        <td className="is-right"><b>{fmt(ledgerData.totalCredits)}</b></td>
+                        <td className="is-right"><b>{balLabel(ledgerData.closingBalance)}</b></td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
 
-                <p className="aw-meta" style={{ textAlign: 'center', marginTop: 10 }}>* Report As Per Data Available</p>
+                <p className="aw-meta" style={{ marginTop: 10 }}>* Report As Per Data Available ..</p>
               </div>
-              ) : !isLoading ? (
-                <ReportEmpty icon={<FileText size={34} />} title="No Data" hint="Select head code and date range, then Generate" />
-              ) : null}
+            ) : !isLoading ? (
+              <ReportEmpty icon={<FileText size={34} />} title="No Data" hint="Select head and date range, then Generate" />
+            ) : null}
           </div>
         </section>
       )}
       {view !== 'legacy' && !hasData && !reportError && (
-        <ReportEmpty icon={<FileText size={34} />} title={isLoading ? 'Loading…' : 'No Data'} hint="Select head code and date range, then Generate" />
+        <ReportEmpty icon={<FileText size={34} />} title={isLoading ? 'Loading…' : 'No Data'} hint="Select head and date range, then Generate" />
       )}
     </ReportShell>
   );

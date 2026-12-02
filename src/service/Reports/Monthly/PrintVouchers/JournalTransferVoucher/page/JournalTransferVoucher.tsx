@@ -2,6 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { apiService } from '../../../../../../services/api';
 import { Printer, Download, BookOpen, RefreshCw } from 'lucide-react';
 import dayjs from 'dayjs';
+import { DatePicker } from 'antd';
+import { useWorkingReportDate } from '../../../../../../hooks/useWorkingReportDate';
+import { filterVoucherList, countVoucherList } from '../../shared/voucherList';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { showDialog3 as showDialog, toastError, isFailure } from '@/utils/dialog';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../../components/reports/views/ReportShell';
@@ -132,6 +135,9 @@ const JournalTransferVoucher: React.FC = () => {
   const [voucherData, setVoucherData] = useState<JournalVoucherData | null>(null);
   const [voucherList, setVoucherList] = useState<VoucherReference[]>([]);
   const [voucherFilter, setVoucherFilter] = useState('');
+  // As the legacy: pick the date, then the voucher. The date opens on the Day-End working date; clearing it lists all dates.
+  const [workingDate, setListDate] = useWorkingReportDate();
+  const [allDates, setAllDates] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const voucherRequestId = useRef(0);
 
@@ -264,9 +270,9 @@ const JournalTransferVoucher: React.FC = () => {
     }
   };
 
-  const shownVouchers = voucherList
-    .filter(v => !voucherFilter.trim() || `${v.voucher_no}`.toLowerCase().includes(voucherFilter.trim().toLowerCase()))
-    .slice(0, 300);
+  const listDateKey = allDates ? null : workingDate.format('YYYY-MM-DD');
+  const shownVouchers = filterVoucherList(voucherList, voucherFilter, listDateKey);
+  const matchingVouchers = countVoucherList(voucherList, voucherFilter, listDateKey);
   const balanced = Math.abs(totalDebit - totalCredit) < 0.01;
 
   return (
@@ -284,6 +290,12 @@ const JournalTransferVoucher: React.FC = () => {
         <>
           <ParamCard title="Parameters" icon={<BookOpen size={14} />}>
             <div>
+              <label className="aw-label" htmlFor="jtv-date">Date</label>
+              <DatePicker id="jtv-date" className="aw-picker" popupClassName="aw-select-popup" style={{ width: '100%' }}
+                value={allDates ? null : workingDate} allowClear placeholder="All dates" format="DD-MMM-YYYY"
+                onChange={v => { if (v) { setAllDates(false); setListDate(v); } else setAllDates(true); }} />
+            </div>
+            <div>
               <label className="aw-label" htmlFor="jtv-filter">Voucher no.</label>
               <input id="jtv-filter" className="aw-input" value={voucherFilter} onChange={e => setVoucherFilter(e.target.value)} placeholder="Type to filter" />
             </div>
@@ -293,7 +305,8 @@ const JournalTransferVoucher: React.FC = () => {
                 <option key={voucherRefValue(v)} value={voucherRefValue(v)}>{v.voucher_no} · {dayjs(v.voucher_date).format('DD-MMM-YYYY')}</option>
               ))}
             </select>
-            {voucherList.length > shownVouchers.length && <p className="aw-meta">Showing the first {shownVouchers.length} matches. Type more of the number to narrow the list.</p>}
+            {matchingVouchers > shownVouchers.length && <p className="aw-meta">Showing the first {shownVouchers.length} of {matchingVouchers}. Type more of the number to narrow the list.</p>}
+            {matchingVouchers === 0 && <p className="aw-meta">No voucher{listDateKey ? ' on this date' : ''}.</p>}
             <button type="button" className="aw-btn aw-btn-ghost" onClick={fetchVoucherList} style={{ width: '100%' }}><RefreshCw size={14} /> Reload list</button>
           </ParamCard>
           {voucherData && (

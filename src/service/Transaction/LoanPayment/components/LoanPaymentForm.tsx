@@ -6,7 +6,7 @@ import AwDialog from '@/components/shared/kit/AwDialog';
 import LoanSanctionPanel from '../../LoanSanction/components/LoanSanctionPanel';
 import {
     Banknote, RotateCcw, Save, X, ShieldCheck, Building2,
-    Calendar, FileText, Hash, CreditCard, Plus, Trash2,
+    Calendar, FileText, Hash, CreditCard, Plus, Trash2, PenLine,
 } from 'lucide-react';
 import { LoanPaymentHookReturn, PaymentEntry } from '../interface/LoanPaymentInterfaces';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
@@ -19,6 +19,7 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
     data, headList, bankList,
     updateField, updateModalField, handleLoanCaseChange,
     openSanctionWindow, isSanctionOpen, closeSanctionDialog, handleSanctionedInDialog,
+    isSignatureOpen, signatureLoading, signatureUrl, openSignature, closeSignature,
     handleSave, handleReset, handleExit,
     addVoucherEntry, updateVoucherEntry, removeVoucherEntry,
 }) => {
@@ -117,6 +118,10 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                             )}
                             <button type="button" onClick={openSanctionWindow} className={`aw-btn ${formData.sanctionLoanAmount ? 'aw-btn-secondary' : 'aw-btn-primary'}`}>
                                 <ShieldCheck size={13} /> {formData.sanctionLoanAmount ? t('Sanctioned') : t('Sanction Loan Amount')}
+                            </button>
+                            <button type="button" onClick={openSignature} disabled={!formData.memberNo} className="aw-btn aw-btn-secondary"
+                                data-tip={t('Show the member signature')}>
+                                <PenLine size={13} /> {t('Sign')}
                             </button>
                         </div>
                     </section>
@@ -337,6 +342,20 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Calendar size={12} /> {dayjs().format('DD-MMM-YY')}</span>
             </div>
+
+            {/* ── Member signature (the legacy "Sign" button) ── */}
+            <AwDialog open={isSignatureOpen} title={t('Member signature')} icon={<PenLine size={14} />} onClose={closeSignature} maxWidth="32rem" compact>
+                <div style={{ textAlign: 'center', padding: '8px 0' }}>
+                    <p className="aw-meta" style={{ marginBottom: 12 }}>{formData.memberNo} {formData.memberName ? `· ${formData.memberName}` : ''}</p>
+                    {signatureLoading ? (
+                        <p className="aw-meta">{t('Loading')}</p>
+                    ) : signatureUrl ? (
+                        <img src={signatureUrl} alt={t('Signature of {{1}}', { 1: formData.memberName || formData.memberNo })} style={{ maxWidth: '100%', maxHeight: 240, objectFit: 'contain' }} />
+                    ) : (
+                        <p className="aw-strong">{t('No signature available for display')}</p>
+                    )}
+                </div>
+            </AwDialog>
 
             {/* ── Sanction dialog: the same form as the Loan Sanction window, without leaving this screen ── */}
             <AwDialog open={isSanctionOpen} title={t('Loan Sanction')} icon={<ShieldCheck size={14} />} onClose={closeSanctionDialog} maxWidth="72rem" compact>

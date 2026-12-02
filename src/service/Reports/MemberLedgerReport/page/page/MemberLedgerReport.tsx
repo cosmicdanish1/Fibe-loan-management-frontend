@@ -449,7 +449,7 @@ const MemberLedgerReport: React.FC = () => {
           </div>
           <div className="mlr-preview-body" style={{ padding: 'var(--aw-pad)', overflow: 'auto' }}>
               {data && data.entries.length > 0 ? (
-                  <div id="ledger-print-area" className="font-mono">
+                  <div id="ledger-print-area" className="report-doc font-mono">
                     <div className="aw-stack" style={{ textAlign: 'center', gap: 2, marginBottom: 12 }}>
                       <div className="aw-strong">Espat Karmchari Co-Operative Credit Society Limited.</div>
                       <div className="aw-meta">Avenue A,Sahakari Sadan,Sector-6, AT Post:Bhilai Nagar,Dist:DURG-490006</div>

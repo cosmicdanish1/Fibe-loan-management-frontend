@@ -11,6 +11,7 @@ import LicenseGate from '../components/license/LicenseGate';
 import LicenseWarningBanner from '../components/license/LicenseWarningBanner';
 import ServerSetup from '../pages/setup/ServerSetup';
 import AuthCodeDialogHost from '../components/shared/AuthCodeDialogHost';
+import { startReportTextSizeSync } from '../components/reports/views/reportTextSize';
 
 
 // Lazy load pages
@@ -255,6 +256,9 @@ const App: React.FC = () => {
     };
     return () => bc.close();
   }, []);
+
+  // Report text size (Settings → Reports): apply the saved size, follow changes made in the Settings window
+  useEffect(() => startReportTextSizeSync(), []);
 
   // Global hotkeys — F2: Find & Search, F3: Member Balance (legacy parity)
   useEffect(() => {

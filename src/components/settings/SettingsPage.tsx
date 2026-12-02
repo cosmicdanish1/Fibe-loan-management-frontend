@@ -76,6 +76,7 @@ import {
   getReportPref, setReportPref, resetReportPref, hasCustomPref,
   type ReportViewId,
 } from '../reports/views/reportViews';
+import { REPORT_TEXT_SIZES, getReportTextSize, setReportTextSize, type ReportTextSizeId } from '../reports/views/reportTextSize';
 
 // --- Types & Defaults ---
 
@@ -935,6 +936,8 @@ const ReportViewsSettingsSection: React.FC<{ accent: string }> = ({ accent }) =>
   const { t } = useTranslation();
   const [, setTick] = useState(0);
   const refresh = () => setTick(t => t + 1);
+  const [textSize, setTextSize] = useState<ReportTextSizeId>(() => getReportTextSize());
+  const chooseTextSize = (id: ReportTextSizeId) => { setReportTextSize(id); setTextSize(id); };
 
   const toggleView = (reportId: string, view: ReportViewId, on: boolean) => {
     const pref = getReportPref(reportId);
@@ -953,6 +956,36 @@ const ReportViewsSettingsSection: React.FC<{ accent: string }> = ({ accent }) =>
       <p className="fz-small" style={{ color: C.dim }}>
         {t('Turn a view off and it disappears from the switch at the top of that report. Printing always uses the Legacy layout. These choices are saved on this computer for your login and apply straight away. More reports will appear here as they get Pro views.')}
       </p>
+      <Panel
+        icon={<FileText size={16} />}
+        tint="#ec4899"
+        title={t('Report text size')}
+        subtitle={t('Makes the text of every on-screen report bigger or smaller. Printing is not changed.')}
+        right={textSize !== 'normal' ? (
+          <button type="button" onClick={() => chooseTextSize('normal')}
+            className="rounded-lg px-3 fz-tiny font-semibold flex items-center gap-2 cursor-pointer"
+            style={{ height: 28, border: `1px solid ${C.border}`, background: C.fill, color: C.text }}>
+            <RotateCcw size={12} /> {t('Reset')}
+          </button>
+        ) : undefined}
+      >
+        <div className="px-1 pt-7">
+          <Range
+            min={0} max={REPORT_TEXT_SIZES.length - 1} step={1}
+            value={Math.max(0, REPORT_TEXT_SIZES.findIndex(s => s.id === textSize))}
+            onChange={i => chooseTextSize(REPORT_TEXT_SIZES[Math.min(Math.max(i, 0), REPORT_TEXT_SIZES.length - 1)]!.id)}
+            accent={accent}
+            ariaLabel={t('Report text size')}
+            format={i => { const s = REPORT_TEXT_SIZES[i]; return s ? `${t(s.label)} · ${Math.round(s.scale * 100)}%` : ''; }}
+          />
+          <div className="flex justify-between mt-2 fz-tiny" style={{ color: C.dimmer }}>
+            <span>{t('Smaller')}</span><span>{t('Bigger')}</span>
+          </div>
+        </div>
+        <div className="mt-3 rounded-lg p-3" style={{ border: `1px solid ${C.border}`, background: C.fillSoft, overflow: 'auto' }}>
+          <pre className="report-doc font-mono fz-caption select-text" style={{ margin: 0, whiteSpace: 'pre', lineHeight: 1.5, color: C.text }}>{'Date : 20-Aug-2025\nL1004  COMPULSORY DEPOSIT\n610027397  DEVENDRA KUMAR SINGH   R54829   27,500.00'}</pre>
+        </div>
+      </Panel>
       {REPORT_VIEW_REGISTRY.map(def => {
         const pref = getReportPref(def.id);
         const custom = hasCustomPref(def.id);

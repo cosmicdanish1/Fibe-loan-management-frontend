@@ -10,6 +10,7 @@ import RoughTerminal from '../views/RoughTerminal';
 import RoughEditorial from '../views/RoughEditorial';
 import type { CashBookRoughData } from '../views/roughModel';
 import dayjs from 'dayjs';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { csvCell } from '@/utils/csv';
 
 const REPORT_ID = 'daily.cash-book-receiptwise';
@@ -104,7 +105,7 @@ function buildLines(data: CashBookRoughData, dateLabel: string): string[] {
 }
 
 const CashBookReceiptwiseRough: React.FC = () => {
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs().subtract(1, 'day'));
+  const [selectedDate, setSelectedDate] = useWorkingReportDate(1);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<CashBookRoughData | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
@@ -253,7 +254,7 @@ const CashBookReceiptwiseRough: React.FC = () => {
                 {/* Monospace document area */}
                 <div style={{ padding: 'var(--aw-pad)', overflow: 'auto' }} ref={printRef}>
                   {reportLines.length > 0 ? (
-                    <pre className="font-mono fz-caption select-text" style={{ margin: '0 auto', width: 'fit-content', lineHeight: 1.55, whiteSpace: 'pre', color: 'var(--aw-text)' }}>
+                    <pre className="report-doc font-mono fz-caption select-text" style={{ margin: '0 auto', width: 'fit-content', lineHeight: 1.55, whiteSpace: 'pre', color: 'var(--aw-text)' }}>
                       {reportLines.map((line, i) => {
                         const isDash = line.trim().startsWith('─') || line.trim().startsWith('-');
                         const isVoucherNo = line.startsWith('Voucher No');

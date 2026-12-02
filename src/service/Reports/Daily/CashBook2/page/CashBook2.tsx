@@ -10,13 +10,13 @@ import CashBookTerminal from '../views/CashBookTerminal';
 import CashBookEditorial from '../views/CashBookEditorial';
 import { fmt, type CashBook2Summary } from '../views/cashBookModel';
 import '../../../../../components/reports/views/proViews.css';
-import dayjs from 'dayjs';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { csvCell } from '@/utils/csv';
 
 const REPORT_ID = 'daily.cash-book';
 
 const CashBook2: React.FC = () => {
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs());
+  const [selectedDate, setSelectedDate] = useWorkingReportDate(0);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<CashBook2Summary | null>(null);
   const { enabled, view, setView } = useReportViews(REPORT_ID);
@@ -128,7 +128,7 @@ const CashBook2: React.FC = () => {
           {/* Legacy report body: unchanged. It stays mounted (hidden) in the other views so Print always gives the legacy letterhead. */}
           <section className={`cashbook2-report-panel aw-card${view === 'legacy' ? '' : ' cb2-legacy-off'}`} style={!hasData && !loading ? { display: 'none' } : undefined}>
               {hasData && data ? (
-                <div className="cb2-print-report cashbook2-report-body font-mono fz-caption">
+                <div className="report-doc cb2-print-report cashbook2-report-body font-mono fz-caption">
                   <div className="aw-stack" style={{ textAlign: 'center', gap: 2, marginBottom: 12 }}>
                     <div className="aw-strong">Espat Karmchari Co-Operative Credit Society Limited.</div>
                     <div className="aw-meta">Avenue A, Sahakari Sadan, Sector-C, AT Post: Bhilai Nagar, Dist: DURG-490006</div>

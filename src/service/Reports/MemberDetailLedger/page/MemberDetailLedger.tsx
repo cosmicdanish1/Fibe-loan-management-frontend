@@ -308,7 +308,7 @@ const MemberDetailLedger: React.FC = () => {
             <span className="aw-meta">{range}</span>
           </div>
           <div style={{ padding: 'var(--aw-pad)', overflow: 'auto', minHeight: 160 }}>
-            <pre className="font-mono fz-caption select-text" style={{ margin: 0, whiteSpace: 'pre', lineHeight: 1.5, color: 'var(--aw-text)' }}>{renderCrDrText(reportText)}</pre>
+            <pre className="report-doc font-mono fz-caption select-text" style={{ margin: 0, whiteSpace: 'pre', lineHeight: 1.5, color: 'var(--aw-text)' }}>{renderCrDrText(reportText)}</pre>
           </div>
         </section>
       )}

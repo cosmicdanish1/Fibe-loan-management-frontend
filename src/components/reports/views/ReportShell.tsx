@@ -111,7 +111,7 @@ export const LegacyDocument: React.FC<{
       <span className="aw-card-title">{title}</span>
       {meta && <span className="aw-meta">{meta}</span>}
     </div>
-    <div className="rpt-legacy-doc" style={{ padding: 'var(--aw-pad)', overflow: 'auto', minHeight: 160 }}>
+    <div className="rpt-legacy-doc report-doc" style={{ padding: 'var(--aw-pad)', overflow: 'auto', minHeight: 160 }}>
       {text ? (
         <pre className={`font-mono ${small ? 'fz-small' : 'fz-caption'} select-text`} style={{ margin: 0, whiteSpace: 'pre', lineHeight: 1.5, color: 'var(--aw-text)' }}>{text}</pre>
       ) : loading ? <p className="aw-meta">Loading…</p> : empty}

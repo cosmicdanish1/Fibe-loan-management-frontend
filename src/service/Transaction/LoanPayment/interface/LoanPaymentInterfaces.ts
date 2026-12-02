@@ -118,6 +118,13 @@ export interface LoanPaymentHookReturn {
     isSanctionOpen: boolean;
     closeSanctionDialog: () => void;
     handleSanctionedInDialog: (caseNo: string) => void;
+    /** The "Sign" button of the legacy: shows the member's signature, or says there is none. */
+    isSignatureOpen: boolean;
+    signatureLoading: boolean;
+    /** Object URL of the signature image; '' while there is none. */
+    signatureUrl: string;
+    openSignature: () => void;
+    closeSignature: () => void;
     closeModal: () => void;
     handleModalSave: () => void;
     handleSave: () => void;

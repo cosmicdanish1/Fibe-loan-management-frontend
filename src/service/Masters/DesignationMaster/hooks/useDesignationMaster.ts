@@ -1,21 +1,30 @@
 import { useState, useCallback, useEffect } from 'react';
 import { isFailure, toastError } from '@/utils/dialog';
-import type { DesignationData, DesignationHookReturn } from '../interfaces/interface';
+import type { DesignationData, DesignationHookReturn, DesignationRow, Notice } from '../interfaces/interface';
 import { apiService } from '../../../../services/api';
+import { designationProblems, hasCode } from '../utils/designationRules';
 import { useTranslation } from 'react-i18next';
 
-const notify = async (type: 'info' | 'warning' | 'error', title: string, msg: string, detail: string) => {
-  if ((window as any).electronAPI?.showMessageBox) {
-    await (window as any).electronAPI.showMessageBox({ type, title, message: msg, detail, buttons: ['OK'], defaultId: 0 });
-  } else {
-    alert(`[${type.toUpperCase()}] ${msg}\n\n${detail}`);
+const EMPTY: DesignationData = { code: '', name: '', level: '' };
+
+// Ask a yes / no question in the app's dialog (browser confirm when there is none). The legacy asks "Do You Want to Save Record ?".
+const ask = async (title: string, message: string, yes: string): Promise<boolean> => {
+  const eAPI = (window as any).electronAPI;
+  if (eAPI?.showMessageBox) {
+    const res = await eAPI.showMessageBox({ type: 'question', title, message, buttons: [yes, 'No'], defaultId: 0, cancelId: 1 });
+    return res?.response === 0;
   }
+  return window.confirm(message);
 };
 
 export const useDesignationMaster = (): DesignationHookReturn => {
   const { t } = useTranslation();
-  const [formData, setFormData] = useState<DesignationData>({ code: '', name: '', level: '' });
-  const [designations, setDesignations] = useState<DesignationData[]>([]);
+  const [formData, setFormData] = useState<DesignationData>(EMPTY);
+  const [designations, setDesignations] = useState<DesignationRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [query, setQuery] = useState('');
 
   const fetchDesignations = useCallback(async () => {
     try {
@@ -24,125 +33,102 @@ export const useDesignationMaster = (): DesignationHookReturn => {
       if (response.success && response.data) {
         const raw = Array.isArray(response.data) ? response.data : [];
         setDesignations(raw.map((d: any) => ({
-          code: (d.code || d.designationcode || '').toString(),
-          name: d.name || d.designationName || d.designationname || '',
-          level: d.level != null ? d.level.toString() : (d.designationlevel != null ? d.designationlevel.toString() : ''),
+          code: String(d.code ?? d.designationcode ?? ''),
+          name: String(d.name ?? d.designationName ?? d.designationname ?? ''),
+          level: d.level != null ? String(d.level) : (d.designationlevel != null ? String(d.designationlevel) : ''),
+          memberCount: Number(d.memberCount ?? 0),
         })));
       }
     } catch (error) {
       console.error('Failed to fetch designations:', error);
-      notify('error', 'Load Error', 'Failed to Load Designations', 'Could not retrieve the designation list. Please refresh and try again.');
+      setNotice({ type: 'error', text: t('Could not load the designation list. Please refresh and try again.') });
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { fetchDesignations(); }, [fetchDesignations]);
 
-  // Existence is derived from the loaded list — no dependency on a single-fetch endpoint.
-  const isExisting = !!formData.code && designations.some(d => d.code === formData.code);
+  // Existence is derived from the loaded list, so the status chip and the save mode always agree.
+  const isExisting = hasCode(designations, formData.code);
 
   const handleChange = useCallback((field: keyof DesignationData, value: string) => {
-    // Level is a whole number; strip non-digits. Code/name free text.
+    setNotice(null);
+    // The level is a whole number; code and name are free text.
     const v = field === 'level' ? value.replace(/[^0-9]/g, '') : value;
     setFormData(prev => ({ ...prev, [field]: v }));
   }, []);
 
+  const editDesignation = useCallback((d: DesignationData) => {
+    setNotice(null);
+    setFormData({ code: d.code, name: d.name, level: d.level });
+  }, []);
+
+  const loadByCode = useCallback((code: string) => {
+    const c = String(code ?? '').trim();
+    const found = designations.find(d => d.code === c);
+    if (found) editDesignation(found);
+  }, [designations, editDesignation]);
+
   const handleSave = useCallback(async () => {
-    if (!formData.code || !formData.name) {
-      await notify('warning', 'Input Validation Error', 'Code and Name Required', 'Please enter both Designation Code and Name before saving.');
+    const problems = designationProblems(formData.code, formData.name, formData.level);
+    if (problems.length > 0) {
+      setNotice({ type: 'error', text: problems.map(p => t(p)).join('. ') });
       return;
     }
+    const code = formData.code.trim();
+    const name = formData.name.trim();
+    const exists = hasCode(designations, code);
+    if (!(await ask(t('Save designation'), t('Do you want to save this record?'), t('Yes')))) return;
 
-    const exists = designations.some(d => d.code === formData.code);
+    setSaving(true);
     try {
-      const dto = {
-        code: formData.code,
-        name: formData.name,
-        level: formData.level ? parseInt(formData.level) : undefined,
-      };
-
+      const level = formData.level.trim() ? parseInt(formData.level, 10) : undefined;
       const response = exists
-        ? await apiService.updateDesignation(formData.code, dto)
-        : await apiService.createDesignation(dto);
-
+        ? await apiService.updateDesignation(code, { code, name, level })
+        : await apiService.createDesignation({ code, name, level });
       if (response.success) {
-        await notify(
-          'info',
-          'electron-react-ts',
-          `Designation ${exists ? 'Updated' : 'Created'} Successfully!`,
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `CODE   : ${formData.code}\n` +
-          `NAME   : ${formData.name}\n` +
-          `LEVEL  : ${formData.level || '—'}\n` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `✓ ${exists ? 'Updated' : 'Saved to'} designation master`
-        );
-        setFormData({ code: '', name: '', level: '' });
-        fetchDesignations();
+        setNotice({ type: 'success', text: exists ? t('Designation {{1}} updated', { 1: code }) : t('Designation {{1}} saved', { 1: code }) });
+        setFormData(EMPTY);
+        await fetchDesignations();
       } else {
-        await notify('error', 'Designation Error', `Failed to ${exists ? 'Update' : 'Create'} Designation`, response.message || 'An unexpected error occurred.');
+        setNotice({ type: 'error', text: response.message || t('The designation could not be saved.') });
       }
     } catch (error: any) {
-      await notify('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
+      setNotice({ type: 'error', text: t('Unable to reach the server: {{1}}', { 1: error?.message ?? '' }) });
+    } finally {
+      setSaving(false);
     }
-  }, [formData, designations, fetchDesignations]);
-
-  const editDesignation = useCallback((d: DesignationData) => {
-    setFormData(d);
-  }, []);
+  }, [formData, designations, fetchDesignations, t]);
 
   const deleteDesignation = useCallback(async (code: string) => {
     const d = designations.find(x => x.code === code);
-
-    // Confirm before deleting a master record.
-    const eAPI = (window as any).electronAPI;
-    if (eAPI?.showMessageBox) {
-      const res = await eAPI.showMessageBox({
-        type: 'warning',
-        title: t('Confirm Delete'),
-        message: `Delete designation "${d?.name || code}"?`,
-        detail: 'This permanently removes the designation from designation_master.',
-        buttons: ['Cancel', 'Delete'],
-        defaultId: 0,
-        cancelId: 0,
-      });
-      if (res?.response !== 1) return;
-    } else if (!window.confirm(t('Delete designation "{{1}}"?', { 1: d?.name || code }))) {
-      return;
-    }
-
+    if (!(await ask(t('Delete designation'), t('Delete designation "{{1}}"? This cannot be undone.', { 1: d?.name || code }), t('Delete')))) return;
     try {
       const response = await apiService.deleteDesignation(code);
       if (response.success) {
-        await notify('info', 'electron-react-ts', 'Designation Deleted', `Designation ${code} has been removed.`);
-        if (formData.code === code) setFormData({ code: '', name: '', level: '' });
-        fetchDesignations();
+        setNotice({ type: 'success', text: t('Designation {{1}} deleted', { 1: code }) });
+        if (formData.code === code) setFormData(EMPTY);
+        await fetchDesignations();
       } else {
-        await notify('error', 'Delete Error', 'Failed to Delete Designation', response.message || 'An unexpected error occurred.');
+        setNotice({ type: 'error', text: response.message || t('The designation could not be deleted.') });
       }
     } catch (error: any) {
-      await notify('error', 'System Connection Error', 'Unable to Connect to Server', `Technical details: ${error.message}`);
+      setNotice({ type: 'error', text: t('Unable to reach the server: {{1}}', { 1: error?.message ?? '' }) });
     }
-  }, [designations, formData.code, fetchDesignations]);
+  }, [designations, formData.code, fetchDesignations, t]);
 
-  const handleCancel = useCallback(() => {
-    setFormData({ code: '', name: '', level: '' });
-  }, []);
+  const handleCancel = useCallback(() => { setFormData(EMPTY); setNotice(null); }, []);
 
   const handleExit = useCallback(() => {
-    if (window.electron?.ipcRenderer) {
-      window.electron.ipcRenderer.send('window-close');
-    }
+    if (window.electron?.ipcRenderer) window.electron.ipcRenderer.send('window-close');
   }, []);
 
   return {
-    formData,
-    designations,
-    isExisting,
-    handleChange,
-    editDesignation,
-    deleteDesignation,
-    handleSave,
-    handleCancel,
-    handleExit,
+    formData, designations, isExisting, loading, saving,
+    notice, dismissNotice: () => setNotice(null),
+    query, setQuery,
+    handleChange, loadByCode, editDesignation, deleteDesignation,
+    handleSave, handleCancel, handleExit,
   };
 };

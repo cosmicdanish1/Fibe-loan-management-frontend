@@ -9,6 +9,7 @@ import DayBookBento from '../views/DayBookBento';
 import DayBookTerminal from '../views/DayBookTerminal';
 import type { DayBookData, HeadGroup } from '../views/dayBookModel';
 import dayjs from 'dayjs';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { csvCell } from '@/utils/csv';
 import { escapeHtml } from '@/utils/html';
 
@@ -96,7 +97,7 @@ function buildLines(data: DayBookData, dateLabel: string): string[] {
 
 const DayBook: React.FC<{ filterType?: 'all' | 'cd' | 'sb' }> = ({ filterType = 'all' }) => {
   const titleSuffix = filterType === 'cd' ? ' (CD)' : filterType === 'sb' ? ' (SB)' : '';
-  const [selectedDate, setSelectedDate] = useState<dayjs.Dayjs>(dayjs().subtract(1, 'day'));
+  const [selectedDate, setSelectedDate] = useWorkingReportDate(1);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<DayBookData | null>(null);
   const { enabled, view, setView } = useReportViews(REPORT_ID);
@@ -250,7 +251,7 @@ const DayBook: React.FC<{ filterType?: 'all' | 'cd' | 'sb' }> = ({ filterType = 
 
                 <div style={{ padding: 'var(--aw-pad)', overflow: 'auto' }}>
                   {reportLines.length > 0 ? (
-                    <pre className="font-mono fz-caption select-text" style={{ margin: '0 auto', width: 'fit-content', lineHeight: 1.55, whiteSpace: 'pre', color: 'var(--aw-text)' }}>
+                    <pre className="report-doc font-mono fz-caption select-text" style={{ margin: '0 auto', width: 'fit-content', lineHeight: 1.55, whiteSpace: 'pre', color: 'var(--aw-text)' }}>
                       {reportLines.map((line, i) => {
                         const isDash = line.trim().startsWith('-');
                         const isCompany = i <= 1;
