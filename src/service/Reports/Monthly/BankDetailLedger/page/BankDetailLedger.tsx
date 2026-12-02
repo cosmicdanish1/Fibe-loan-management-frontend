@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { DatePicker, Select } from 'antd';
 import { Printer, FileDown, Settings, RefreshCw, FileText, Search } from 'lucide-react';
-import dayjs, { Dayjs } from 'dayjs';
+import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
+import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { csvCell } from '@/utils/csv';
@@ -106,8 +107,8 @@ function buildBankDetailLedgerLines(
 const BankDetailLedger: React.FC = () => {
   const [selectedBank, setSelectedBank] = useState<string>('A1010');
   const [bankList, setBankList] = useState<BankOption[]>([]);
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('year'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
+  // As the legacy: the period opens on the Day-End working date (From = start of its financial year)
+  const { fromDate, toDate, setFromDate, setToDate, resetPeriod } = useWorkingReportPeriod('financialYear');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [data, setData] = useState<LedgerTransaction[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -282,7 +283,7 @@ const BankDetailLedger: React.FC = () => {
       switcher={<ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />}
       actions={
         <>
-          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setSelectedBank('A1010'); setBankName(''); setData([]); setOpeningBalance(0); setFromDate(dayjs().startOf('year')); setToDate(dayjs()); }}><RefreshCw size={14} /> Reset</button>
+          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setSelectedBank('A1010'); setBankName(''); setData([]); setOpeningBalance(0); resetPeriod(); }}><RefreshCw size={14} /> Reset</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handleExportCSV} disabled={!(data.length > 0)}><FileDown size={14} /> CSV</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!(data.length > 0)}><Printer size={14} /> Print</button>
         </>

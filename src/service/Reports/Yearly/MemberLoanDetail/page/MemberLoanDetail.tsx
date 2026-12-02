@@ -3,6 +3,7 @@ import { isFailure, notifyError } from '@/utils/dialog';
 import { Landmark, Search, Printer, RotateCcw, FileSearch, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+import { loanRowKind, suretyText, rateText } from '../utils/loanDetailModel';
 import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty } from '../../../../../components/reports/views/ReportShell';
 import ReportViewSwitcher from '../../../../../components/reports/views/ReportViewSwitcher';
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../components/reports/views/GenericPro';
@@ -29,6 +30,8 @@ interface LoanDetailItem {
   surety1Name: string;
   surety2Mbno: string;
   surety2Name: string;
+  sanctioned?: boolean | null;
+  paid?: boolean | null;
 }
 
 const MemberLoanDetail: React.FC = () => {
@@ -92,16 +95,13 @@ const MemberLoanDetail: React.FC = () => {
 
   const fmtDate = (d: string) => d ? dayjs(d).format('DD-MMM-YYYY') : '-';
 
-  const surety = (mbno: string, name: string) => {
-    if (!mbno && !name) return '';
-    if (mbno && name) return `${mbno}-${name}`;
-    return mbno || name;
-  };
+  const surety = suretyText;
 
-  // Meaning, not decoration: amber = sanctioned but nothing repaid yet, blue = not sanctioned and not paid.
+  // Meaning, not decoration, from the application's own flags (as the legacy): amber = sanctioned but not paid, blue = not sanctioned and not paid.
   const rowTint = (item: LoanDetailItem): React.CSSProperties | undefined => {
-    if (item.loanAmount > 0 && item.balance > 0) return { background: 'color-mix(in srgb, var(--aw-warning) 14%, transparent)' };
-    if (!item.loanAmount || item.loanAmount === 0) return { background: 'color-mix(in srgb, var(--aw-info) 12%, transparent)' };
+    const kind = loanRowKind(item);
+    if (kind === 'sanctioned-not-paid') return { background: 'color-mix(in srgb, var(--aw-warning) 14%, transparent)' };
+    if (kind === 'not-sanctioned-not-paid') return { background: 'color-mix(in srgb, var(--aw-info) 12%, transparent)' };
     return undefined;
   };
 
@@ -120,9 +120,8 @@ const MemberLoanDetail: React.FC = () => {
 
   const buildPrintHtml = (rows: LoanDetailItem[]) => {
     const tRows = rows.map(r => {
-      const bg = r.loanAmount > 0 && r.balance > 0
-        ? '#fed7aa'
-        : (!r.loanAmount || r.loanAmount === 0 ? '#dbeafe' : 'white');
+      const kind = loanRowKind(r);
+      const bg = kind === 'sanctioned-not-paid' ? '#fed7aa' : (kind === 'not-sanctioned-not-paid' ? '#dbeafe' : 'white');
       return `<tr style="background:${bg}">
         <td>${r.memberNo}</td>
         <td>${r.memberName || ''}</td>
@@ -133,7 +132,7 @@ const MemberLoanDetail: React.FC = () => {
         <td>${surety(r.surety2Mbno, r.surety2Name)}</td>
         <td style="text-align:right">${fmt(r.appliedAmount)}</td>
         <td>${fmtDate(r.appliedDate || r.disbursementDate)}</td>
-        <td style="text-align:right">${r.interestRate}%</td>
+        <td style="text-align:right">${rateText(r.interestRate)}</td>
         <td style="text-align:right">${fmt(r.installmentAmount)}</td>
       </tr>`;
     }).join('');
@@ -271,7 +270,7 @@ const MemberLoanDetail: React.FC = () => {
                       <td>{surety(item.surety2Mbno, item.surety2Name)}</td>
                       <td className="is-right">{fmt(item.appliedAmount)}</td>
                       <td>{fmtDate(item.appliedDate || item.disbursementDate)}</td>
-                      <td className="is-right">{item.interestRate}%</td>
+                      <td className="is-right">{rateText(item.interestRate)}</td>
                       <td className="is-right">{fmt(item.installmentAmount)}</td>
                     </tr>
                   ))}

@@ -10,6 +10,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import { useColumnarSpec } from '../views/columnarPro';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 interface LedgerCell { dr: number; cr: number; bal: number | null; }
 interface LedgerRow { date: string; share: LedgerCell; ltl: LedgerCell; emer: LedgerCell; cd: LedgerCell; }
@@ -275,11 +276,11 @@ const MemberLedger: React.FC = () => {
             <input className="aw-input" value={memberName} readOnly placeholder="Member name" aria-label="Member name" />
             <div>
               <label className="aw-label" htmlFor="ml-from">From date</label>
-              <input id="ml-from" type="date" className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+              <DateInput id="ml-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="ml-to">To date</label>
-              <input id="ml-to" type="date" className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+              <DateInput id="ml-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
             </div>
             <OutputChoice value={outputType === 'printer' ? 'printer' : 'screen'} onChange={setOutputType} id="ml-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => generateReport()} disabled={loading} style={{ width: '100%' }}>

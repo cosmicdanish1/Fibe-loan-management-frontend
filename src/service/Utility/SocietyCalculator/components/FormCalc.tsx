@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ClipboardCopy, Plus, RotateCcw, Trash2, Wallet } from 'lucide-react';
-import { CalcStatus, ChipGroup, DateField, NumField, WaitingForInput } from './parts';
+import { Field, Group, More, Seg, Status, Waiting } from '../../../../components/calc/CalcKit';
+import DateInput from '../../../../components/shared/kit/DateInput';
+import { DateField, NumField } from './parts';
 import { GenericResultView, genericStatement } from './GenericResult';
 import { copyText, todayYmd, toNum } from '../lib/format';
 import { useServerCalc } from '../lib/useServerCalc';
@@ -18,7 +20,7 @@ export type FieldDef =
   | { type: 'select'; key: string; label: string; options: Array<{ value: string; label: string }>; def: string; hint?: string | undefined }
   | { type: 'rows'; key: string; label: string; columns: ColDef[]; defRows?: Array<Record<string, string>> | undefined; hint?: string | undefined; max?: number | undefined };
 
-export interface SectionDef { title: string; icon: React.ReactNode; fields: FieldDef[] }
+export interface SectionDef { title: string; icon?: React.ReactNode; fields: FieldDef[] }
 
 type Values = Record<string, string | Array<Record<string, string>>>;
 
@@ -33,11 +35,24 @@ const initial = (sections: SectionDef[]): Values => {
   return v;
 };
 
+/** "Loan amount (₹)" -> label "Loan amount" with a rupee mark in the box; "Rate (% per year)" -> a percent mark. Shorter labels, same meaning. */
+export const splitUnit = (label: string): { label: string; prefix?: string; suffix?: string } => {
+  const m = /^(.*?)\s*\((₹|%)(?: per year)?\)\s*$/.exec(label);
+  if (!m) return { label };
+  const base = (m[1] ?? label).trim();
+  return m[2] === '₹' ? { label: base, prefix: '₹' } : { label: /per year/.test(label) ? `${base} per year` : base, suffix: '%' };
+};
+
+/** Sections the user rarely needs sit behind a button. */
+export const isOptionalSection = (title: string): boolean => /optional|override/i.test(title);
+export const cleanTitle = (title: string): string => title.replace(/\s*\((optional)\)\s*/i, '').trim();
+
 /**
  * A calculator tab made from a field list: it builds the request, calls the server (debounced) and shows the generic
  * result. Rows (lists such as deposits or month-end balances) are edited in a small table. Nothing here does any maths.
+ * `header` is drawn on top of the inputs (the choice between the calculators of one tab).
  */
-const FormCalc: React.FC<{ kind: string; title: string; sections: SectionDef[]; waiting: string }> = ({ kind, title, sections, waiting }) => {
+const FormCalc: React.FC<{ kind: string; title: string; sections: SectionDef[]; waiting: string; header?: React.ReactNode }> = ({ kind, title, sections, waiting, header }) => {
   const { t } = useTranslation();
   const [values, setValues] = useState<Values>(() => initial(sections));
   const [copied, setCopied] = useState(false);
@@ -88,77 +103,80 @@ const FormCalc: React.FC<{ kind: string; title: string; sections: SectionDef[]; 
   const renderField = (f: FieldDef) => {
     const v = values[f.key];
     if (f.type === 'number' || f.type === 'int') {
-      return <NumField key={f.key} id={`fc-${kind}-${f.key}`} label={f.label} value={String(v ?? '')} onChange={(x) => set(f.key, x)} kind={f.type === 'int' ? 'int' : 'decimal'} hint={f.hint} />;
+      const u = splitUnit(f.label);
+      return <NumField key={f.key} id={`fc-${kind}-${f.key}`} label={t(u.label)} prefix={u.prefix} suffix={u.suffix} value={String(v ?? '')} onChange={(x) => set(f.key, x)} kind={f.type === 'int' ? 'int' : 'decimal'} hint={f.hint ? t(f.hint) : undefined} />;
     }
     if (f.type === 'date') {
-      return <DateField key={f.key} id={`fc-${kind}-${f.key}`} label={f.label} value={String(v ?? '')} onChange={(x) => set(f.key, x)} hint={f.hint} />;
+      return <DateField key={f.key} id={`fc-${kind}-${f.key}`} label={t(f.label)} value={String(v ?? '')} onChange={(x) => set(f.key, x)} hint={f.hint ? t(f.hint) : undefined} />;
     }
     if (f.type === 'select') {
-      return <ChipGroup key={f.key} label={f.label} value={String(v ?? f.def)} onChange={(x) => set(f.key, x)} options={f.options} />;
+      return <Seg key={f.key} label={t(f.label)} value={String(v ?? f.def)} onChange={(x) => set(f.key, x)} options={f.options.map((o) => ({ ...o, label: t(o.label) }))} explain={f.hint ? t(f.hint) : undefined} />;
     }
     const rf = f as Extract<FieldDef, { type: 'rows' }>;
     const rows = Array.isArray(v) ? v : [];
     const upd = (i: number, ck: string, val: string) => set(rf.key, rows.map((r, j) => (j === i ? { ...r, [ck]: val } : r)));
     return (
-      <div key={rf.key} className="aw-stack">
-        <span className="aw-label">{rf.label}</span>
-        {rf.hint && <p className="aw-muted">{rf.hint}</p>}
-        {rows.map((r, i) => (
-          <div key={i} style={{ display: 'grid', gridTemplateColumns: `repeat(${rf.columns.length}, minmax(0, 1fr)) 28px`, gap: 6, alignItems: 'center' }}>
-            {rf.columns.map((c) => {
-              if (c.type === 'select') {
+      <Field key={rf.key} label={t(rf.label)} explain={rf.hint ? t(rf.hint) : undefined}>
+        <div className="cx-rows">
+          {rows.map((r, i) => (
+            <div key={i} className="cx-row-edit" style={{ gridTemplateColumns: `repeat(${rf.columns.length}, minmax(0, 1fr)) 28px` }}>
+              {rf.columns.map((c) => {
+                if (c.type === 'select') {
+                  return (
+                    <select key={c.key} className="aw-input" aria-label={c.label} value={r[c.key] ?? ''} onChange={(e) => upd(i, c.key, e.target.value)}>
+                      {c.options.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
+                    </select>
+                  );
+                }
+                if (c.type === 'date') {
+                  return <DateInput key={c.key} value={r[c.key] ?? ''} placeholder={c.label} onChange={(e) => upd(i, c.key, e.target.value)} />;
+                }
                 return (
-                  <select key={c.key} className="aw-input" aria-label={c.label} value={r[c.key] ?? ''} onChange={(e) => upd(i, c.key, e.target.value)}>
-                    {c.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
+                  <input key={c.key} className="aw-input" aria-label={c.label} placeholder={t(c.label)}
+                    type="text" inputMode={c.type === 'number' ? 'decimal' : undefined} value={r[c.key] ?? ''}
+                    onChange={(e) => upd(i, c.key, c.type === 'number' ? e.target.value.replace(/[^0-9.\-]/g, '') : e.target.value)} />
                 );
-              }
-              return (
-                <input key={c.key} className="aw-input" aria-label={c.label} placeholder={c.label}
-                  type={c.type === 'date' ? 'date' : 'text'} inputMode={c.type === 'number' ? 'decimal' : undefined} value={r[c.key] ?? ''}
-                  onChange={(e) => upd(i, c.key, c.type === 'number' ? e.target.value.replace(/[^0-9.\-]/g, '') : e.target.value)} />
-              );
-            })}
-            <button type="button" className="aw-icon-btn" aria-label={t('Remove row')} onClick={() => set(rf.key, rows.filter((_, j) => j !== i))}><Trash2 size={13} /></button>
-          </div>
-        ))}
-        {(rf.max === undefined || rows.length < rf.max) && (
-          <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={() => set(rf.key, [...rows, Object.fromEntries(rf.columns.map((c) => [c.key, c.type === 'select' ? c.options[0]?.value ?? '' : '']))])}>
-            <Plus size={13} /> {t('Add row')}
-          </button>
-        )}
-      </div>
+              })}
+              <button type="button" className="cx-eye" aria-label={t('Remove row')} onClick={() => set(rf.key, rows.filter((_, j) => j !== i))}><Trash2 size={16} strokeWidth={1.5} /></button>
+            </div>
+          ))}
+          {(rf.max === undefined || rows.length < rf.max) && (
+            <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" style={{ alignSelf: 'flex-start' }}
+              onClick={() => set(rf.key, [...rows, Object.fromEntries(rf.columns.map((c) => [c.key, c.type === 'select' ? c.options[0]?.value ?? '' : '']))])}>
+              <Plus size={14} strokeWidth={1.5} /> {t('Add row')}
+            </button>
+          )}
+        </div>
+      </Field>
     );
   };
 
+  // one plain section under a tab of the same name needs no heading of its own
+  const showTitles = !(header && sections.filter((x) => !isOptionalSection(x.title)).length === 1);
+
   return (
-    <div className="aw-split">
-      <div className="aw-side">
-        {sections.map((s) => (
-          <section key={s.title} className="aw-card">
-            <div className="aw-card-head"><span className="aw-card-icon">{s.icon}</span><h2 className="aw-card-title">{t(s.title)}</h2></div>
-            <div className="aw-stack">{s.fields.map(renderField)}</div>
-          </section>
-        ))}
-      </div>
-      <section className="aw-card aw-main">
-        <div className="aw-main-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <span className="aw-strong">{t(title)}</span>
-          <div className="aw-actions">
-            <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={copy} disabled={!data}>
-              {copied ? <Check size={13} /> : <ClipboardCopy size={13} />} {copied ? t('Copied') : t('Copy statement')}
-            </button>
-            <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" onClick={reset}><RotateCcw size={13} /> {t('Reset')}</button>
-          </div>
-        </div>
-        <div className="aw-main-body">
-          <div className="aw-stack">
-            <CalcStatus loading={loading} error={error} fieldErrors={fieldErrors} />
-            {data ? <GenericResultView result={data} dim={loading} /> : !error && <WaitingForInput icon={<Wallet size={20} />} text={t(waiting)} />}
-          </div>
-        </div>
+    <>
+      <section className="cx-panel" aria-label={t(title)}>
+        {header}
+        {sections.map((s) => (isOptionalSection(s.title)
+          ? <More key={s.title} title={t(cleanTitle(s.title))}>{s.fields.map(renderField)}</More>
+          : <Group key={s.title} title={showTitles ? t(s.title) : undefined}>{s.fields.map(renderField)}</Group>))}
       </section>
-    </div>
+
+      <div className="cx-result">
+        <div className="cx-result-head">
+          <h2 className="cx-result-title">{t(title)}</h2>
+          <div className="cx-btns">
+            <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={copy} disabled={!data}>
+              {copied ? <Check size={14} strokeWidth={1.5} /> : <ClipboardCopy size={14} strokeWidth={1.5} />} {copied ? t('Copied') : t('Copy')}
+            </button>
+            <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" onClick={reset}><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>
+          </div>
+        </div>
+        <Status loading={loading} error={error} fieldErrors={fieldErrors} />
+        {data ? <GenericResultView result={data} dim={loading} /> : !error && <Waiting icon={<Wallet size={24} strokeWidth={1.5} />} text={t(waiting)} />}
+      </div>
+    </>
   );
 };
 

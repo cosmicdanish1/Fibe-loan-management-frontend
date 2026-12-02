@@ -11,8 +11,9 @@ import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useSuretySpec } from '../views/suretyPro';
+import { escapeHtml } from '@/utils/html';
 
-interface SuretyRecord {
+export interface SuretyRecord {
   key: string;
   mbno: string;
   memberName: string;
@@ -21,8 +22,14 @@ interface SuretyRecord {
   loanAmount: number;
   suretyMbno: string;
   suretyName: string;
+  surety2Mbno?: string;
+  surety2Name?: string;
   outstandingBalance: number;
 }
+
+/** The surety numbers / names of a loan, one per line: the second surety is listed under the first, blank when there is none. */
+export const suretyNos = (r: SuretyRecord): string[] => [r.suretyMbno, r.surety2Mbno ?? ''].filter(Boolean);
+export const suretyNames = (r: SuretyRecord): string[] => [r.suretyMbno ? r.suretyName : '', r.surety2Mbno ? (r.surety2Name ?? '') : ''].filter((_, i) => (i === 0 ? !!r.suretyMbno : !!r.surety2Mbno));
 
 interface LoanTypeOption {
   code: string;
@@ -125,19 +132,19 @@ const SuretyRegisterReport: React.FC = () => {
       <div class="table-row">
         <span class="col-sr">${i + 1}</span>
         <span class="col-mbno">${r.mbno}</span>
-        <span class="col-name">${r.memberName}</span>
+        <span class="col-name">${escapeHtml(r.memberName)}</span>
         <span class="col-loan">${r.loanNo}</span>
         <span class="col-type">${r.loanType}</span>
         <span class="col-amount">${fmtAmt(r.loanAmount)}</span>
-        <span class="col-surety-mbno">${r.suretyMbno || '-'}</span>
-        <span class="col-surety-name">${r.suretyName || '-'}</span>
+        <span class="col-surety-mbno">${suretyNos(r).join('<br>') || '-'}</span>
+        <span class="col-surety-name">${suretyNames(r).map(escapeHtml).join('<br>') || '-'}</span>
         <span class="col-balance">${fmtAmt(r.outstandingBalance)}</span>
       </div>`).join('');
 
     return `
       <div class="company-header">
         <div class="company-name">Espat Karmchari Co-Operative Credit Society Limited.</div>
-        <div class="company-address">Avenue A, Sahakari Sadan, Sector-C, AT Post:Bhilai Nagar,Dist:DURG-490006</div>
+        <div class="company-address">Avenue A, Sahakari Sadan, Sector-6, AT Post:Bhilai Nagar,Dist:DURG-490006</div>
         <div class="company-contact"><span>Reg No: A.R/DRG/1796</span><span>Tel: 0788-2298736</span></div>
       </div>
       <div class="report-title">SURETY REGISTER</div>
@@ -248,7 +255,7 @@ const SuretyRegisterReport: React.FC = () => {
             {/* Society header, title and filters, as on the printed register */}
             <div className="aw-stack" style={{ textAlign: 'center', gap: 2, marginBottom: 12 }}>
               <div className="aw-strong">Espat Karmchari Co-Operative Credit Society Limited.</div>
-              <div className="aw-meta">Avenue A, Sahakari Sadan, Sector-C, AT Post:Bhilai Nagar,Dist:DURG-490006</div>
+              <div className="aw-meta">Avenue A, Sahakari Sadan, Sector-6, AT Post:Bhilai Nagar,Dist:DURG-490006</div>
               <div className="aw-meta" style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Reg No: A.R/DRG/1796</span><span>Tel: 0788-2298736</span>
               </div>
@@ -275,8 +282,8 @@ const SuretyRegisterReport: React.FC = () => {
                       <td>{item.loanNo}</td>
                       <td className="is-muted">{item.loanType}</td>
                       <td className="is-right">{fmtAmt(item.loanAmount)}</td>
-                      <td>{item.suretyMbno || '-'}</td>
-                      <td>{item.suretyName || '-'}</td>
+                      <td>{suretyNos(item).map(n => <div key={n}>{n}</div>)}{!suretyNos(item).length && '-'}</td>
+                      <td>{suretyNames(item).map((n, i) => <div key={i}>{n || '-'}</div>)}{!suretyNos(item).length && '-'}</td>
                       <td className="is-right">{fmtAmt(item.outstandingBalance)}</td>
                     </tr>
                   ))}

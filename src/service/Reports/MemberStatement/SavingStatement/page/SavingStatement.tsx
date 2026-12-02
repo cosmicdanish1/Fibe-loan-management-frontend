@@ -11,6 +11,7 @@ import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useSavingSpec } from '../views/savingPro';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 // ── layout ───────────────────────────────────────────────────────────────────
 const W_DATE = 12;
@@ -251,11 +252,11 @@ const SavingStatement: React.FC = () => {
           <ParamCard title="Period" icon={<Calendar size={14} />}>
             <div>
               <label className="aw-label" htmlFor="svstmt-page-from">From</label>
-              <input id="svstmt-page-from" type="date" className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+              <DateInput id="svstmt-page-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="svstmt-page-to">To</label>
-              <input id="svstmt-page-to" type="date" className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+              <DateInput id="svstmt-page-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
             </div>
             <OutputChoice value={outputType} onChange={setOutputType} id="svstmt-page-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={isLoading} style={{ width: '100%' }}>

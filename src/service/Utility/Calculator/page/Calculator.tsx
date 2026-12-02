@@ -1,46 +1,15 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  Calculator as CalcIcon,
-  IndianRupee,
-  Percent,
-  Calendar,
-  TrendingUp,
-  User,
-  Search,
-  RefreshCw,
-  BarChart3,
-  PieChart,
-  X,
-  Settings,
-  ShieldCheck
-} from 'lucide-react';
-import { Select } from 'antd';
-import { apiService } from '../../../../services/api';
-import MemberLookup from '../../../../components/shared/MemberLookup/MemberLookup';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Calculator as CalcIcon, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { apiService } from '../../../../services/api';
+import MemberField from '../../../../components/shared/kit/MemberField';
 import { showDialog3 as showDialog } from '@/utils/dialog';
+import { DataTable, Facts, Field, Group, Hero, More, Notice, NumberBox, Reveal, Seg, SplitBar, TabSeg, Waiting } from '../../../../components/calc/CalcKit';
+import {
+  MAX_TENURE_MONTHS, calculateLoan, compareLoanTypes, rupees2, type LoanTypeRow,
+} from '../lib/emiMath';
 
-interface LoanCalculation {
-  emi: number;
-  totalAmount: number;
-  totalInterest: number;
-  monthlyBreakdown: Array<{
-    month: number;
-    emi: number;
-    principal: number;
-    interest: number;
-    balance: number;
-  }>;
-}
-
-interface LoanType {
-  name: string;
-  code: string;
-  rate: number;
-  maxAmount: number;
-  maxTenure: number;
-  description: string;
-}
+interface LoanType extends LoanTypeRow { description: string }
 
 interface MemberData {
   memberNo: string;
@@ -51,452 +20,202 @@ interface MemberData {
   eligibleAmount: number;
 }
 
+const FALLBACK_TYPE: LoanType = { name: 'Regular Loan', code: 'RLN', rate: 12.0, maxAmount: 500000, maxTenure: 60, description: '' };
+
+/** Digits and one decimal point while typing. */
+const cleanNumber = (kind: 'int' | 'decimal', v: string): string => {
+  if (kind === 'int') return v.replace(/[^0-9]/g, '');
+  const x = v.replace(/[^0-9.]/g, '');
+  const i = x.indexOf('.');
+  return i === -1 ? x : x.slice(0, i + 1) + x.slice(i + 1).replace(/\./g, '');
+};
+
+type View = 'schedule' | 'compare';
+
+/** "Regular Loan" -> "Regular", "Loan Against RD" -> "Against RD": the word Loan is already the title of the window. */
+export const shortLoanName = (name: string): string => name.replace(/^Loan\s+/i, '').replace(/\s+Loan$/i, '').trim() || name;
 
 const Calculator: React.FC = () => {
   const { t } = useTranslation();
-  const [principal, setPrincipal] = useState<string>('500000');
-  const [annualRate, setAnnualRate] = useState<string>('12');
-  const [tenure, setTenure] = useState<string>('24');
-  const [calculation, setCalculation] = useState<LoanCalculation | null>(null);
-  const [activeTab, setActiveTab] = useState('calculator');
-  const [selectedLoanType, setSelectedLoanType] = useState<string>('custom');
+  const [principal, setPrincipal] = useState('500000');
+  const [annualRate, setAnnualRate] = useState('12');
+  const [tenure, setTenure] = useState('24');
+  const [selectedLoanType, setSelectedLoanType] = useState('custom');
   const [loanTypes, setLoanTypes] = useState<LoanType[]>([]);
-  const [memberNo, setMemberNo] = useState<string>('');
+  const [memberNo, setMemberNo] = useState('');
   const [selectedMember, setSelectedMember] = useState<MemberData | null>(null);
-  const [showMemberLookup, setShowMemberLookup] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [, setError] = useState<string | null>(null);
-  const [comparisonLoans, setComparisonLoans] = useState<LoanCalculation[]>([]);
   const [eligibilityUnavailable, setEligibilityUnavailable] = useState(false);
   const [ratesNotice, setRatesNotice] = useState<string | null>(null);
-
-  // Upper bound on tenure so a typo like 99999999 can't freeze the renderer building the schedule
-  const MAX_TENURE_MONTHS = 600;
-
-  const formatCurrency = useMemo(() => (amount: number): string =>
-    new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(amount)
-  , []);
+  const [view, setView] = useState<View>('schedule');
 
   const loadLoanTypes = useCallback(async () => {
+    const fallback = () => {
+      setRatesNotice(t('Loan rates could not be loaded. Showing a default 12% Regular Loan only; rates may be out of date.'));
+      setLoanTypes([{ ...FALLBACK_TYPE, description: t('Standard loan') }]);
+    };
     try {
-      setLoading(true); setError(null);
       const response = await apiService.getLoanRates();
       if (response.success && Array.isArray(response.data)) {
         setRatesNotice(null);
         setLoanTypes(response.data.map((loan: any) => ({
           name: loan.name, code: loan.code, rate: parseFloat(loan.rate),
           maxAmount: parseFloat(loan.maxAmount || loan.max_amount || 0),
-          maxTenure: parseInt(loan.maxTenure || loan.max_tenure || 60),
-          description: loan.description || t('{{1}} with {{2}}% interest rate', { 1: loan.name, 2: loan.rate })
+          maxTenure: parseInt(loan.maxTenure || loan.max_tenure || 60, 10),
+          description: loan.description || '',
         })));
-      } else {
-        setRatesNotice(t('Could not load loan rates from the server - showing a default 12% Regular Loan only. Rates may be outdated.'));
-        setLoanTypes([{ name: 'Regular Loan', code: 'RLN', rate: 12.0, maxAmount: 500000, maxTenure: 60, description: t('Standard loan') }]);
-      }
-    } catch {
-      setRatesNotice(t('Could not load loan rates from the server - showing a default 12% Regular Loan only. Rates may be outdated.'));
-      setLoanTypes([{ name: 'Regular Loan', code: 'RLN', rate: 12.0, maxAmount: 500000, maxTenure: 60, description: t('Standard loan') }]);
-    } finally { setLoading(false); }
-  }, []);
+      } else fallback();
+    } catch { fallback(); }
+  }, [t]);
 
-  useEffect(() => { loadLoanTypes(); }, []);
+  useEffect(() => { loadLoanTypes(); }, [loadLoanTypes]);
+
+  const selectedType = selectedLoanType !== 'custom' ? loanTypes.find((l) => l.code === selectedLoanType) : undefined;
 
   const handleLoanTypeChange = useCallback((code: string) => {
     setSelectedLoanType(code);
-    if (code !== 'custom') {
-      const lt = loanTypes.find(l => l.code === code);
-      if (lt) {
-        setAnnualRate(lt.rate.toString());
-        if (parseFloat(principal) > lt.maxAmount) setPrincipal(lt.maxAmount.toString());
-        if (parseInt(tenure) > lt.maxTenure) setTenure(lt.maxTenure.toString());
-      }
-    }
+    if (code === 'custom') return;
+    const lt = loanTypes.find((l) => l.code === code);
+    if (!lt) return;
+    setAnnualRate(String(lt.rate));
+    if (lt.maxAmount > 0 && parseFloat(principal) > lt.maxAmount) setPrincipal(String(lt.maxAmount));
+    if (lt.maxTenure > 0 && parseInt(tenure, 10) > lt.maxTenure) setTenure(String(lt.maxTenure));
   }, [loanTypes, principal, tenure]);
 
   const fetchMemberEligibility = useCallback(async (memberNumber: string) => {
     try {
-      setLoading(true);
       setEligibilityUnavailable(false);
       const response = await apiService.getMemberEligibility(memberNumber);
       if (!response.success || !response.data) {
         setEligibilityUnavailable(true);
       } else {
         const d = response.data;
-        setSelectedMember(prev => prev ? { ...prev, basicPay: parseFloat(d.basicPay || 0), activeLoans: parseInt(d.activeLoans || 0), totalOutstanding: parseFloat(d.totalOutstanding || 0), eligibleAmount: parseFloat(d.availableEligibility || 0) } : null);
+        setSelectedMember((prev) => (prev ? { ...prev, basicPay: parseFloat(d.basicPay || 0), activeLoans: parseInt(d.activeLoans || 0, 10), totalOutstanding: parseFloat(d.totalOutstanding || 0), eligibleAmount: parseFloat(d.availableEligibility || 0) } : null));
       }
-    } catch { setEligibilityUnavailable(true); await showDialog('error', t('Eligibility Error'), t('Could not load eligibility details for this member.')); }
-    finally { setLoading(false); }
-  }, []);
+    } catch {
+      setEligibilityUnavailable(true);
+      await showDialog('error', t('Eligibility'), t('Could not load eligibility details for this member.'));
+    }
+  }, [t]);
 
   const handleMemberSelect = useCallback(async (member: any) => {
-    const md: MemberData = { memberNo: member.memberNo, name: member.memberName || member.name, basicPay: parseFloat(member.basicPay || '0'), activeLoans: 0, totalOutstanding: 0, eligibleAmount: 0 };
-    setEligibilityUnavailable(false); setSelectedMember(md); setMemberNo(member.memberNo); setShowMemberLookup(false);
-    await fetchMemberEligibility(member.memberNo);
+    const no = String(member.memberNo || member.mbno || '');
+    setSelectedMember({ memberNo: no, name: member.memberName || member.name || '', basicPay: parseFloat(member.basicPay || '0'), activeLoans: 0, totalOutstanding: 0, eligibleAmount: 0 });
+    setMemberNo(no);
+    await fetchMemberEligibility(no);
   }, [fetchMemberEligibility]);
 
-  const calculateEMI = (p: number, r: number, n: number): number => {
-    const mr = r / (12 * 100);
-    if (mr === 0) return p / n;
-    return Math.round((p * mr * Math.pow(1 + mr, n)) / (Math.pow(1 + mr, n) - 1) * 100) / 100;
-  };
-
-  const generateSchedule = (p: number, r: number, n: number, emi: number) => {
-    const mr = r / (12 * 100);
-    let balance = p;
-    return Array.from({ length: n }, (_, i) => {
-      const interest = Math.round(balance * mr * 100) / 100;
-      const principal = Math.round((emi - interest) * 100) / 100;
-      balance = Math.round((balance - principal) * 100) / 100;
-      return { month: i + 1, emi, principal, interest, balance: Math.max(0, balance) };
-    });
-  };
-
-  const calculateLoan = useCallback(() => {
-    const p = parseFloat(principal), r = parseFloat(annualRate), n = parseInt(tenure);
-    if (isNaN(p) || isNaN(r) || isNaN(n) || p <= 0 || r < 0 || n <= 0 || n > MAX_TENURE_MONTHS) { setCalculation(null); return; }
-    const emi = calculateEMI(p, r, n);
-    const totalAmount = Math.round(emi * n * 100) / 100;
-    setCalculation({ emi, totalAmount, totalInterest: Math.round((totalAmount - p) * 100) / 100, monthlyBreakdown: generateSchedule(p, r, n, emi) });
-  }, [principal, annualRate, tenure]);
-
-  const generateComparison = useCallback(() => {
-    const p = parseFloat(principal), n = parseInt(tenure);
-    if (isNaN(p) || isNaN(n) || p <= 0 || n <= 0 || n > MAX_TENURE_MONTHS) { setComparisonLoans([]); return; }
-    setComparisonLoans(loanTypes.map(lt => {
-      const ap = Math.min(p, lt.maxAmount), at = Math.min(n, lt.maxTenure);
-      const emi = calculateEMI(ap, lt.rate, at);
-      const total = Math.round(emi * at * 100) / 100;
-      return { emi, totalAmount: total, totalInterest: Math.round((total - ap) * 100) / 100, monthlyBreakdown: [], loanType: lt.name, rate: lt.rate, adjustedAmount: ap, adjustedTenure: at } as any;
-    }));
-  }, [principal, tenure, loanTypes]);
-
-  useEffect(() => {
-    calculateLoan();
-    if (activeTab === 'comparison') generateComparison();
-  }, [principal, annualRate, tenure, activeTab, calculateLoan, generateComparison]);
+  const calculation = useMemo(() => calculateLoan(principal, annualRate, tenure), [principal, annualRate, tenure]);
+  const comparison = useMemo(() => (view === 'compare' ? compareLoanTypes(principal, tenure, loanTypes) : []), [view, principal, tenure, loanTypes]);
 
   const resetForm = useCallback(() => {
     setPrincipal('100000'); setAnnualRate('12'); setTenure('24');
-    setSelectedLoanType('custom'); setSelectedMember(null); setMemberNo(''); setError(null);
+    setSelectedLoanType('custom'); setSelectedMember(null); setMemberNo(''); setView('schedule');
   }, []);
 
-  const tabs = [
-    { id: 'calculator', label: t('Results'), icon: CalcIcon },
-    { id: 'schedule', label: t('Schedule'), icon: BarChart3 },
-    { id: 'comparison', label: t('Compare'), icon: PieChart },
-  ];
-
-  const principalValue = parseFloat(principal);
-  const selectedType = selectedLoanType !== 'custom' ? loanTypes.find(l => l.code === selectedLoanType) : undefined;
+  const p = parseFloat(principal);
+  const months = parseInt(tenure, 10);
+  const tooLong = Number.isFinite(months) && months > MAX_TENURE_MONTHS;
+  const limitNote = selectedType
+    ? t('Up to {{1}} and {{2}} months.', { 1: rupees2(selectedType.maxAmount), 2: selectedType.maxTenure })
+    : undefined;
 
   return (
-    <div className="app-window aw-calm">
-
-      {/* Header */}
+    <div className="app-window aw-calm calc-win">
       <div className="aw-header aw-ambient">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Loan Calculator')}</h1>
-          <p className="aw-desc">{t('Financial Analyzer')}</p>
+          <p className="aw-desc">{t('A quick EMI for any amount, rate and period.')}</p>
         </div>
         <div className="aw-actions">
-          {loading && (
-            <span className="aw-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} role="status">
-              <RefreshCw size={12} className="aw-spin" /> {t('Loading...')}
-            </span>
-          )}
-          <button type="button" onClick={resetForm} className="aw-btn aw-btn-secondary">
-            <RefreshCw size={13} /> {t('Reset')}
+          <button type="button" onClick={resetForm} className="aw-btn aw-btn-secondary aw-btn-sm">
+            <RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}
           </button>
         </div>
       </div>
 
-      {/* Tab Bar */}
-      <div className="aw-tabs" role="tablist">
-        {tabs.map(tab => (
-          <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)} className="aw-tab">
-            <tab.icon size={13} />{tab.label}
-          </button>
-        ))}
-      </div>
+      <div className="cx-body">
+        <section className="cx-panel" aria-label={t('Loan details')}>
+          <Group>
+            <Seg<string>
+              label={t('Loan type')} value={selectedLoanType} onChange={handleLoanTypeChange}
+              explain={selectedType?.description || undefined}
+              options={[{ value: 'custom', label: t('Custom') }, ...loanTypes.map((lt) => ({ value: lt.code, label: shortLoanName(lt.name), tip: `${lt.name}, ${lt.rate} %` }))]}
+            />
+            {ratesNotice ? <Notice>{ratesNotice}</Notice> : null}
+            <NumberBox id="calc-principal" label={t('Amount')} value={principal} onChange={setPrincipal} prefix="₹" explain={limitNote} clean={cleanNumber} />
+            <NumberBox id="calc-rate" label={t('Rate per year')} value={annualRate} onChange={setAnnualRate} suffix="%" disabled={selectedLoanType !== 'custom'}
+              explain={selectedLoanType !== 'custom' ? t('The rate comes from the loan type. Choose Custom to type another rate.') : undefined} clean={cleanNumber} />
+            <NumberBox id="calc-months" label={t('Months')} value={tenure} onChange={setTenure} kind="int" clean={cleanNumber} />
+            {tooLong ? <Notice tone="error">{t('Enter up to {{1}} months.', { 1: MAX_TENURE_MONTHS })}</Notice> : null}
+          </Group>
 
-      {/* Body */}
-      <div className="aw-fit">
-        <div className="aw-split">
-
-          {/* Sidebar */}
-          <div className="aw-side">
-
-            {/* Member Card */}
-            <section className="aw-card">
-              <div className="aw-card-head">
-                <span className="aw-card-icon"><User size={14} /></span>
-                <h2 className="aw-card-title">{t('Member')}</h2>
+          <More title={t('Check a member')}>
+            <Field label={t('Member')} explain={t('Shows the member\'s salary and the loan he is still eligible for.')}>
+              <MemberField id="calc-member" value={memberNo} onChange={setMemberNo} onSelect={handleMemberSelect} digitsOnly ariaLabel={t('Member number')} />
+            </Field>
+            {selectedMember ? (
+              <div className="cx-member">
+                <strong>{selectedMember.name}</strong>
+                <span>{t('Salary')} {rupees2(selectedMember.basicPay)}</span>
+                <span>{t('Eligible')} {eligibilityUnavailable ? t('Unavailable') : rupees2(selectedMember.eligibleAmount)}</span>
               </div>
-              <div className="aw-stack">
-                <div className="aw-input-wrap has-action">
-                  <input type="text" value={memberNo} onChange={(e) => setMemberNo(e.target.value.replace(/[^0-9]/g, ''))}
-                    placeholder={t('Member ID...')} aria-label={t('Member ID')} className="aw-input" />
-                  <button type="button" onClick={() => setShowMemberLookup(true)} className="aw-input-action" aria-label={t('Search members')} data-tip={t('Search members')} data-tip-pos="bottom-end">
-                    <Search size={13} />
-                  </button>
-                </div>
-                {selectedMember ? (
-                  <div className="aw-panel aw-panel-accent aw-fade-in">
-                    <p className="aw-strong" style={{ textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedMember.name}</p>
-                    <dl className="aw-facts" style={{ marginTop: 8 }}>
-                      <div>
-                        <dt>{t('Salary')}</dt>
-                        <dd>{formatCurrency(selectedMember.basicPay)}</dd>
-                      </div>
-                      <div>
-                        <dt>{t('Eligible')}</dt>
-                        <dd style={{ color: 'var(--aw-success)' }}>{eligibilityUnavailable ? t('Unavailable') : formatCurrency(selectedMember.eligibleAmount)}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                ) : (
-                  <p className="aw-muted" style={{ textAlign: 'center' }}>{t('No member selected')}</p>
-                )}
-              </div>
-            </section>
+            ) : null}
+          </More>
+        </section>
 
-            {/* Loan Type Card */}
-            <section className="aw-card">
-              <div className="aw-card-head">
-                <span className="aw-card-icon"><ShieldCheck size={14} /></span>
-                <h2 className="aw-card-title">{t('Loan Type')}</h2>
-              </div>
-              <div className="aw-stack">
-                <div>
-                  <label className="aw-label" htmlFor="calc-type">{t('Type')}</label>
-                  <Select
-                    id="calc-type"
-                    value={selectedLoanType}
-                    onChange={handleLoanTypeChange}
-                    className="aw-select"
-                    popupClassName="aw-select-popup"
-                    options={[
-                      { value: 'custom', label: t('Custom') },
-                      ...loanTypes.map(lt => ({ value: lt.code, label: lt.name })),
-                    ]}
-                  />
-                </div>
-                {ratesNotice && <p className="aw-muted" role="alert" style={{ color: 'var(--aw-warning)' }}>{ratesNotice}</p>}
-                {selectedType && (
-                  <div className="aw-panel aw-fade-in">
-                    <p className="aw-muted" style={{ marginBottom: 8 }}>{selectedType.description}</p>
-                    <div className="aw-row-value" style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--aw-accent)' }}>
-                      <span>{t('Max:')} {formatCurrency(selectedType.maxAmount)}</span>
-                      <span>{selectedType.maxTenure}M</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
+        <div className="cx-result">
+          {!calculation ? (
+            <Waiting icon={<CalcIcon size={24} strokeWidth={1.5} />} text={t('Enter the amount, rate and months to see the EMI.')} />
+          ) : (
+            <>
+              <Hero label={t('Monthly EMI')} value={rupees2(calculation.emi)} sub={`${months} ${t('months at')} ${annualRate}%`} />
 
-            {/* Parameters Card */}
-            <section className="aw-card">
-              <div className="aw-card-head">
-                <span className="aw-card-icon"><Settings size={14} /></span>
-                <h2 className="aw-card-title">{t('Parameters')}</h2>
-              </div>
-              <div className="aw-stack">
-                {[
-                  { id: 'calc-principal', label: t('Principal (₹)'), value: principal, setter: setPrincipal, icon: IndianRupee, disabled: false },
-                  { id: 'calc-rate', label: t('Rate (%)'), value: annualRate, setter: setAnnualRate, icon: Percent, disabled: selectedLoanType !== 'custom' },
-                  { id: 'calc-months', label: t('Months'), value: tenure, setter: setTenure, icon: Calendar, disabled: false },
-                ].map(({ id, label, value, setter, icon: Icon, disabled }) => (
-                  <div key={id}>
-                    <label className="aw-label" htmlFor={id}>{label}</label>
-                    <div className="aw-input-wrap has-icon">
-                      <Icon size={13} />
-                      <input id={id} type="number" value={value} onChange={(e) => setter(e.target.value)} disabled={disabled} className="aw-input" max={id === 'calc-months' ? MAX_TENURE_MONTHS : undefined} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+              <Facts items={[
+                { label: t('Total payable'), value: rupees2(calculation.totalAmount) },
+                { label: t('Total interest'), value: rupees2(calculation.totalInterest) },
+              ]} />
 
-          </div>
+              <SplitBar ariaLabel={t('Principal versus interest')}
+                a={{ label: t('Principal'), value: p, text: rupees2(p) }}
+                b={{ label: t('Interest'), value: calculation.totalInterest, text: rupees2(calculation.totalInterest) }} />
 
-          {/* Main Workspace */}
-          <section className="aw-card aw-main">
+              <Reveal title={t('Detail')} meta={`${months} ${t('installments')}`}>
+                <div className="cx-group">
+                  <TabSeg<View> label={t('Detail view')} value={view} onChange={setView}
+                    options={[{ value: 'schedule', label: t('Schedule') }, { value: 'compare', label: t('Compare loan types') }]} />
 
-            {calculation ? (
-              <div className="aw-main-body">
+                  {view === 'schedule' && (
+                    <DataTable label={t('Repayment schedule')} rows={calculation.monthlyBreakdown} cols={[
+                      { key: 'month', label: '#', strong: true },
+                      { key: 'emi', label: t('Installment'), num: true, render: (x) => rupees2(x.emi) },
+                      { key: 'principal', label: t('Principal'), num: true, muted: true, render: (x) => rupees2(x.principal) },
+                      { key: 'interest', label: t('Interest'), num: true, render: (x) => rupees2(x.interest) },
+                      { key: 'balance', label: t('Balance'), num: true, muted: true, render: (x) => rupees2(x.balance) },
+                    ]} />
+                  )}
 
-                {activeTab === 'calculator' && (
-                  <div className="aw-stack aw-narrow aw-fade-in">
-                    <div className="aw-stats aw-stats-3">
-                      {[
-                        { label: t('Monthly EMI'), value: formatCurrency(calculation.emi), tone: 'tone-info', icon: TrendingUp },
-                        { label: t('Total Amount'), value: formatCurrency(calculation.totalAmount), tone: 'tone-success', icon: ShieldCheck },
-                        { label: t('Interest'), value: formatCurrency(calculation.totalInterest), tone: 'tone-warning', icon: Percent },
-                      ].map(m => (
-                        <div key={m.label} className={`aw-stat aw-stat-left ${m.tone}`}>
-                          <div className="aw-stat-head">
-                            <m.icon size={14} />
-                            <span className="aw-stat-label">{m.label}</span>
-                          </div>
-                          <div className="aw-stat-value">{m.value}</div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="aw-panel">
-                      <div className="aw-stat-head">
-                        <PieChart size={14} style={{ color: 'var(--aw-accent)' }} />
-                        <span className="aw-stat-label">{t('Breakdown')}</span>
-                      </div>
-                      <div className="aw-bar" role="img" aria-label={t('Principal versus interest')}>
-                        <span style={{ width: `${(principalValue / calculation.totalAmount) * 100}%` }} />
-                      </div>
-                      <div className="aw-legend">
-                        <span><i className="aw-dot" />{t('Principal')}</span>
-                        <span><i className="aw-dot aw-dot-soft" />{t('Interest')}</span>
-                      </div>
-                      <dl className="aw-facts aw-facts-4" style={{ marginTop: 12 }}>
-                        {[
-                          { l: 'Principal', v: formatCurrency(principalValue) },
-                          { l: 'Interest', v: formatCurrency(calculation.totalInterest) },
-                          { l: 'Rate', v: `${annualRate}%` },
-                          { l: 'Multiplier', v: `${(calculation.totalAmount / principalValue).toFixed(2)}x` },
-                        ].map(r => (
-                          <div key={r.l}>
-                            <dt>{r.l}</dt>
-                            <dd>{r.v}</dd>
+                  {view === 'compare' && (
+                    comparison.length > 0 ? (
+                      <div className="cx-cards">
+                        {comparison.map((c) => (
+                          <div key={c.loanType} className="cx-card">
+                            <div className="cx-card-head"><strong>{c.loanType}</strong><span>{c.rate}%</span></div>
+                            <div className="cx-card-figure">{rupees2(c.emi)}</div>
+                            <div className="cx-card-line"><span>{t('Amount')}</span><b>{rupees2(c.adjustedAmount)}</b></div>
+                            <div className="cx-card-line"><span>{t('Months')}</span><b>{c.adjustedTenure}</b></div>
+                            <div className="cx-card-line"><span>{t('Interest')}</span><b>{rupees2(c.totalInterest)}</b></div>
+                            <div className="cx-card-line"><span>{t('Total')}</span><b>{rupees2(c.totalAmount)}</b></div>
                           </div>
                         ))}
-                      </dl>
-                    </div>
-
-                    <div className="aw-alert aw-alert-info" style={{ marginBottom: 0 }}>
-                      <ShieldCheck size={14} />
-                      <p>
-                        <strong>{t('Note:')} </strong>
-                        {t('For')} {formatCurrency(principalValue)} over {tenure} {t('months at')} {annualRate}%, your monthly EMI is <strong>{formatCurrency(calculation.emi)}</strong>.
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === 'schedule' && (
-                  <div className="aw-fade-in">
-                    <div className="aw-stat-head" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        <BarChart3 size={14} style={{ color: 'var(--aw-accent)' }} />
-                        <span className="aw-stat-label">{t('Amortization Schedule')}</span>
-                      </span>
-                      <span className="aw-pill">{t('{{1}} installments', { 1: tenure })}</span>
-                    </div>
-                    <div className="aw-table-wrap">
-                      <table className="aw-table">
-                        <thead>
-                          <tr>
-                            {['#', 'Installment', 'Principal', 'Interest', 'Balance'].map(h => (
-                              <th key={h}>{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {calculation.monthlyBreakdown.map(row => (
-                            <tr key={row.month}>
-                              <td className="is-accent">{row.month}</td>
-                              <td>{formatCurrency(row.emi)}</td>
-                              <td className="is-muted">{formatCurrency(row.principal)}</td>
-                              <td className="is-accent">{formatCurrency(row.interest)}</td>
-                              <td>{formatCurrency(row.balance)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === 'comparison' && (
-                  <div className="aw-two aw-fade-in">
-                    {comparisonLoans.length > 0 ? (comparisonLoans as any[]).map((loan, i) => (
-                      <div key={i} className="aw-compare-card">
-                        <div className="aw-compare-head">
-                          <span className="aw-strong" style={{ textTransform: 'uppercase' }}>{loan.loanType}</span>
-                          <span className="aw-pill">{loan.rate}%</span>
-                        </div>
-                        <div className="aw-compare-body">
-                          <dl className="aw-facts">
-                            {[{ l: 'Principal', v: formatCurrency(loan.adjustedAmount) }, { l: 'Tenure', v: `${loan.adjustedTenure}M` }].map(r => (
-                              <div key={r.l}>
-                                <dt>{r.l}</dt>
-                                <dd>{r.v}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                          <div className="aw-rows">
-                            <div className="aw-row">
-                              <span className="aw-row-label">EMI</span>
-                              <span className="aw-row-value" style={{ color: 'var(--aw-accent)' }}>{formatCurrency(loan.emi)}</span>
-                            </div>
-                            <div className="aw-row">
-                              <span className="aw-row-label">{t('Interest')}</span>
-                              <span className="aw-row-value">{formatCurrency(loan.totalInterest)}</span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="aw-compare-total">
-                          <span>{t('Total')}</span>
-                          <span>{formatCurrency(loan.totalAmount)}</span>
-                        </div>
                       </div>
-                    )) : (
-                      <div className="aw-empty" style={{ gridColumn: '1 / -1' }}>
-                        <PieChart size={36} />
-                        <span>{t('No comparison data')}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-              </div>
-            ) : (
-              <div className="aw-empty" style={{ flex: 1 }}>
-                <CalcIcon size={44} />
-                <span>{t('Enter parameters to calculate')}</span>
-              </div>
-            )}
-
-            {/* Footer bar inside workspace */}
-            <div className="aw-main-foot">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <span>{t('Computation:')} <span style={{ color: 'var(--aw-text)' }}>{t('Dynamic')}</span></span>
-                <span>{t('Audit:')} <span style={{ color: 'var(--aw-success)' }}>{t('Verified')}</span></span>
-              </div>
-              <span className="aw-pill">V4.2 ENGINE</span>
-            </div>
-          </section>
-
+                    ) : <Waiting icon={<CalcIcon size={24} strokeWidth={1.5} />} text={t('No loan types to compare.')} />
+                  )}
+                </div>
+              </Reveal>
+            </>
+          )}
         </div>
       </div>
-
-      {/* Member Lookup Modal */}
-      {showMemberLookup && (
-        <div className="aw-modal-backdrop" onClick={() => setShowMemberLookup(false)}>
-          <div className="aw-modal" role="dialog" aria-modal="true" aria-label={t('Select member')} onClick={(e) => e.stopPropagation()}>
-            <div className="aw-modal-head">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="aw-card-icon"><User size={14} /></span>
-                <h2 className="aw-card-title">{t('Select member')}</h2>
-              </div>
-              <button type="button" onClick={() => setShowMemberLookup(false)} className="aw-icon-btn" aria-label={t('Close')}>
-                <X size={15} />
-              </button>
-            </div>
-            <div style={{ flex: 1, overflow: 'hidden' }}>
-              <MemberLookup isModal={true} onSelect={handleMemberSelect} onClose={() => setShowMemberLookup(false)} />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

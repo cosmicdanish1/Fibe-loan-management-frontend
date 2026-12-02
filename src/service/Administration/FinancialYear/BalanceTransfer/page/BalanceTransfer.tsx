@@ -12,6 +12,7 @@ import AwDialog from '@/components/shared/kit/AwDialog';
 import { apiService } from '../../../../../services/api';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 interface HeadOption { code: string; headName: string; }
 
@@ -297,7 +298,7 @@ const BalanceTransfer: React.FC<BalanceTransferProps> = ({ className = '' }) => 
 
                 <div>
                   <label className="aw-label" htmlFor="bt-date">{t('Transfer date')}</label>
-                  <input id="bt-date" type="date" value={transferData.transferDate} onChange={e => updateField('transferDate', e.target.value)}
+                  <DateInput id="bt-date"  value={transferData.transferDate} onChange={e => updateField('transferDate', e.target.value)}
                     className={`aw-input ${errors.transferDate ? 'is-invalid' : ''}`} />
                   {errLine(errors.transferDate)}
                 </div>

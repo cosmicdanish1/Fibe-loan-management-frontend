@@ -10,6 +10,7 @@ import { apiService } from '../../../../../services/api';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 interface FinancialYear {
   yearCode: number;
@@ -270,11 +271,11 @@ const TransferEntriesForClosing: React.FC<{ className?: string }> = ({ className
                 <div className="aw-two">
                   <div>
                     <label className="aw-label" htmlFor="tefc-start">{t('Start Date')}</label>
-                    <input id="tefc-start" type="date" value={newStart} onChange={e => setNewStart(e.target.value)} disabled={isCreatingYear} className="aw-input" />
+                    <DateInput id="tefc-start"  value={newStart} onChange={e => setNewStart(e.target.value)} disabled={isCreatingYear} className="aw-input" />
                   </div>
                   <div>
                     <label className="aw-label" htmlFor="tefc-end">{t('End Date')}</label>
-                    <input id="tefc-end" type="date" value={newEnd} onChange={e => setNewEnd(e.target.value)} disabled={isCreatingYear} className="aw-input" />
+                    <DateInput id="tefc-end"  value={newEnd} onChange={e => setNewEnd(e.target.value)} disabled={isCreatingYear} className="aw-input" />
                   </div>
                 </div>
                 <button type="button" onClick={handleCreateYear} disabled={isCreatingYear || !newStart || !newEnd} className="aw-btn aw-btn-primary" style={{ width: '100%' }}>

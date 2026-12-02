@@ -66,9 +66,10 @@ export const useLoanReagreementHistory = () => {
         setError(null); setNotice(null);
         try {
             await reagreementApi.reverse(voucherNo);
-            setNotice(`Voucher ${voucherNo} reversed: the new case is removed and the old case is active again. The re-agreement is back at "Voucher created" in Pass Transactions.`);
             await loadHistory(mbno, caseNo, loantype);
             await fetchMemberLoans(mbno); // the loans list must reflect the restored / removed case
+            // said after the reload: loading the history clears the notice, so saying it first meant it was never seen
+            setNotice(`Voucher ${voucherNo} reversed: the new case is removed and the old case is active again. The re-agreement is back at "Voucher created" in Pass Transactions.`);
             return true;
         } catch (e: any) {
             setError(e.message);

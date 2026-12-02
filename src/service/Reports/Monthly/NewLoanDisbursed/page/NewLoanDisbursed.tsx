@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { DatePicker, Select } from 'antd';
 import { Printer, FileDown, Settings, RefreshCw, FileText, Search } from 'lucide-react';
-import dayjs, { Dayjs } from 'dayjs';
+import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
+import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import { MemberLookupInput, MemberLookupData } from '../../../../../components/shared/MemberLookup';
 import { csvCell } from '@/utils/csv';
-import { indianFinancialYearStart } from '@/utils/dates';
 import { isFromAfterTo } from '@/utils/dates';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../components/reports/views/ReportShell';
 import ReportViewSwitcher from '../../../../../components/reports/views/ReportViewSwitcher';
@@ -136,8 +136,8 @@ function buildNewLoanDisbursedLines(
 const NewLoanDisbursed: React.FC = () => {
   const [data, setData] = useState<LoanRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs(indianFinancialYearStart()));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
+  // As the legacy: the period opens on the Day-End working date (From = start of its financial year)
+  const { fromDate, toDate, setFromDate, setToDate, resetPeriod } = useWorkingReportPeriod('financialYear');
   const [loanTypes, setLoanTypes] = useState<LoanType[]>([]);
   const [selectedLoanType, setSelectedLoanType] = useState<string>('');
   const [memberNo, setMemberNo] = useState<string>('');
@@ -307,7 +307,7 @@ const NewLoanDisbursed: React.FC = () => {
       switcher={<ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />}
       actions={
         <>
-          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setFromDate(dayjs(indianFinancialYearStart())); setToDate(dayjs()); setSelectedLoanType(''); setMemberNo(''); setMemberName(''); setData([]); }}><RefreshCw size={14} /> Reset</button>
+          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { resetPeriod(); setSelectedLoanType(''); setMemberNo(''); setMemberName(''); setData([]); }}><RefreshCw size={14} /> Reset</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={exportToCSV} disabled={!(data.length > 0)}><FileDown size={14} /> CSV</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!(data.length > 0)}><Printer size={14} /> Print</button>
         </>

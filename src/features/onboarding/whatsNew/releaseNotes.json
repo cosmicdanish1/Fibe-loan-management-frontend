@@ -2,6 +2,38 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.22.0",
+      "date": "2026-12-02",
+      "title": "Jotting Report, new look for Calculator, Find and Support Desk, working-date reports",
+      "new": [
+        "Jotting Report window (Reports): pick an account head and an As-on date to see every member's balance on that head, narrowed by division and office, sorted as you choose, with print and CSV export.",
+        "Profit and Loss window: opens on the Day-End working date's financial year and is built from the ledger for the period you choose."
+      ],
+      "improved": [
+        "What's New pop-up: redesigned as a single card.",
+        "Calculator, Society Calculator, EMI Chart, Find, Member Balance, Member Complete Detail, Interest Receivable Received Statement, Database Backup, Communication Center, Notification Centre, System Update and Support Desk windows: new common layout with clearer sections, tables and notices.",
+        "Support Desk window: the ticket list shows the Jira status of each ticket and a status history; the window list for choosing the affected window is shared with the rest of the app.",
+        "Member Detail Ledger, Bank Detail Ledger, Cash Book Monthly, Detail Ledger, Member Loan Ledger, New Loan Disbursed, Loan Contributions Register, Interest Certificate and RD Statement windows: From and To open on the Day-End working date (start of the month or financial year to the working date), not on the computer's date.",
+        "Account Closing Register and Deposit Due Date Register windows: open on the Day-End working date, and show 'No closed accounts' or 'No deposits maturing' after Generate when nothing matches, instead of a bare 'No Data'.",
+        "Date boxes in the report windows now use one date picker that works the same in every window.",
+        "Member lookup: can be limited to members who hold a compulsory deposit.",
+        "Interest Certificate window: warns when From is after To; the certificate shows the interest paid on the regular loan and the loan repaid through demand receipts in the period.",
+        "Start-up intro: the society logo shows first, then the Fibe logo, and the main window loads behind it with no loading spinner.",
+        "Menu bar: the menu list moved to its own file; the menus look and work the same."
+      ],
+      "fixed": [
+        "Server, Monthly Cash Book: built from the ledger, so migrated months show the right heads and totals (ES-709).",
+        "Server, loan reports: the instalment amount is now sent, so the window no longer prints NaN (ES-710).",
+        "Server, Branch label in reports: now shows office no - name - city - division no (ES-715).",
+        "Server, Member's Loan Detail: lists loan applications matched on member, case and type, and no longer prints surety 0 (ES-717).",
+        "Server, Member Ledger statement: opening balances kept in the funds master are now counted (ES-718).",
+        "Server, Interest Certificate: reads the interest income heads by period; it used to fail with a type mismatch.",
+        "Server, Account Balance: reads the funds master, ledger and loan master instead of member_balances.",
+        "Server, Loan re-agreement history: a loan that does not exist now gives a clear 'not found' instead of an error.",
+        "Server, Support Desk: ticket status now follows Jira, read three times a day in office hours."
+      ]
+    },
+    {
       "version": "1.21.0",
       "date": "2026-12-02",
       "title": "Report text size, Designation Master and Member Balance Transfer redesign, working-date reports",

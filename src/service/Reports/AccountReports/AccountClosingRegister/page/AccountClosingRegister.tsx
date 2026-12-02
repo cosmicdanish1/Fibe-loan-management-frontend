@@ -3,6 +3,7 @@ import { Select, message } from 'antd';
 import { FileText, Printer, Search, RotateCcw, Calendar } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
 import ReportViewSwitcher from '../../../../../components/reports/views/ReportViewSwitcher';
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
@@ -114,8 +115,15 @@ const printReportText = (text: string) => {
 };
 
 const AccountClosingRegister: React.FC = () => {
-  const [month, setMonth]             = useState<number>(dayjs().month() + 1);
-  const [year, setYear]               = useState<number>(dayjs().year());
+  // As the legacy: opens on the Day-End working date's month and year until a month or year is picked
+  const [workingDate] = useWorkingReportDate();
+  const [pickedMonth, setPickedMonth] = useState<number | null>(null);
+  const [pickedYear, setPickedYear]   = useState<number | null>(null);
+  const month = pickedMonth ?? workingDate.month() + 1;
+  const year  = pickedYear ?? workingDate.year();
+  const setMonth = (m: number) => { setPickedMonth(m); setGenerated(false); };
+  const setYear  = (y: number) => { setPickedYear(y); setGenerated(false); };
+  const [generated, setGenerated] = useState(false);
   const [accountType, setAccountType] = useState<string>('ALL');
   const [outputType, setOutputType]   = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]         = useState(false);
@@ -128,9 +136,9 @@ const AccountClosingRegister: React.FC = () => {
   const periodLabel = `${monthName} ${year}`;
   const yearOptions = useMemo(() =>
     Array.from({ length: 10 }, (_, i) => {
-      const y = dayjs().year() - i;
+      const y = workingDate.year() - i;
       return { value: y, label: y.toString() };
-    }), []);
+    }), [workingDate]);
 
   const handleGenerate = useCallback(async () => {
     setLoading(true);
@@ -149,7 +157,8 @@ const AccountClosingRegister: React.FC = () => {
         ? (response as any).data
         : Array.isArray(response) ? (response as any) : [];
 
-      const text = buildReportText(data, monthName, year, accountType);
+      setGenerated(true);
+      const text = data.length === 0 ? '' : buildReportText(data, monthName, year, accountType); // an empty month shows the empty state, not a bare header
       setReportText(text);
       setRecordCount(data.length);
       setItems(data);
@@ -167,8 +176,9 @@ const AccountClosingRegister: React.FC = () => {
   }, [month, year, accountType, outputType, monthName]);
 
   const handleReset = useCallback(() => {
-    setMonth(dayjs().month() + 1);
-    setYear(dayjs().year());
+    setPickedMonth(null);
+    setPickedYear(null);
+    setGenerated(false);
     setAccountType('ALL');
     setReportText('');
     setRecordCount(0);
@@ -229,11 +239,11 @@ const AccountClosingRegister: React.FC = () => {
           meta={recordCount > 0 ? `${recordCount} Records` : undefined}
           text={reportText}
           loading={loading}
-          empty={<ReportEmpty icon={<FileText size={34} />} title="No Data" hint="Select period and generate report" />}
+          empty={<ReportEmpty icon={<FileText size={34} />} title={generated ? 'No closed accounts in this period' : 'No Data'} hint={generated ? 'No deposit was closed in ' + periodLabel + '. Change the month, the year or the account type.' : 'Select period and generate report'} />}
         />
       )}
       {view !== 'legacy' && !hasData && (
-        <ReportEmpty icon={<FileText size={34} />} title={loading ? 'Loading…' : 'No Data'} hint="Select period and generate report" />
+        <ReportEmpty icon={<FileText size={34} />} title={loading ? 'Loading…' : generated ? 'No closed accounts in this period' : 'No Data'} hint={generated ? 'No deposit was closed in ' + periodLabel + '. Change the month, the year or the account type.' : 'Select period and generate report'} />
       )}
     </ReportShell>
   );

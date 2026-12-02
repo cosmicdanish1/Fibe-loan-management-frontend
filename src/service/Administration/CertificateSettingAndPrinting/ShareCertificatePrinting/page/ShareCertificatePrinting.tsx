@@ -4,6 +4,7 @@ import { Printer, User, Calendar, IndianRupee, RotateCcw, Hash, Share2, ArrowRig
 import dayjs from 'dayjs';
 import apiService from '../../../../../services/api';
 import { useTranslation } from 'react-i18next';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 interface ShareCertificateForm {
   memberNo: string;
@@ -111,10 +112,10 @@ const ShareCertificatePrinting: React.FC = () => {
 
                 <div className="aw-two">
                   <Field label={t('Transaction Date')} icon={<Calendar size={13} />} htmlFor="scp-tdate">
-                    <input id="scp-tdate" type="date" value={form.transactionDate} onChange={e => set('transactionDate', e.target.value)} className="aw-input" />
+                    <DateInput id="scp-tdate"  value={form.transactionDate} onChange={e => set('transactionDate', e.target.value)} className="aw-input" />
                   </Field>
                   <Field label={t('Certificate Date')} icon={<Calendar size={13} />} htmlFor="scp-cdate">
-                    <input id="scp-cdate" type="date" value={form.certificateDate} onChange={e => set('certificateDate', e.target.value)} className="aw-input" />
+                    <DateInput id="scp-cdate"  value={form.certificateDate} onChange={e => set('certificateDate', e.target.value)} className="aw-input" />
                   </Field>
                 </div>
 

@@ -14,6 +14,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import { useYearlySpec } from '../views/yearlyPro';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 interface WingData {
     wingNo: string;
@@ -303,11 +304,11 @@ const YearlyMemberStatement: React.FC = () => {
                     <ParamCard title="Statement" icon={<Users size={14} />}>
                         <div>
                             <label className="aw-label" htmlFor="yms-from-date">From date</label>
-                            <input id="yms-from-date" type="date" className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+                            <DateInput id="yms-from-date"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
                         </div>
                         <div>
                             <label className="aw-label" htmlFor="yms-to-date">To date</label>
-                            <input id="yms-to-date" type="date" className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+                            <DateInput id="yms-to-date"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
                         </div>
                         <div>
                             <label className="aw-label" htmlFor="yms-wing">Wing</label>

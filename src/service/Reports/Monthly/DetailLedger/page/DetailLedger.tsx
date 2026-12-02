@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { DatePicker, Select } from 'antd';
 import { Printer, FileDown, Settings, RefreshCw, FileText, Search } from 'lucide-react';
-import dayjs, { Dayjs } from 'dayjs';
+import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
+import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { csvCell } from '@/utils/csv';
@@ -105,8 +106,8 @@ function buildDetailLedgerLines(
 const DetailLedger: React.FC = () => {
   const [selectedHead, setSelectedHead] = useState<string>('');
   const [headList, setHeadList] = useState<HeadOption[]>([]);
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
+  // As the legacy: the period opens on the Day-End working date (From = start of its month)
+  const { fromDate, toDate, setFromDate, setToDate, resetPeriod } = useWorkingReportPeriod('month');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [data, setData] = useState<LedgerTransaction[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -271,7 +272,7 @@ const DetailLedger: React.FC = () => {
       switcher={<ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />}
       actions={
         <>
-          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setSelectedHead(''); setHeadName(''); setData([]); setFromDate(dayjs().startOf('month')); setToDate(dayjs()); }}><RefreshCw size={14} /> Reset</button>
+          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setSelectedHead(''); setHeadName(''); setData([]); resetPeriod(); }}><RefreshCw size={14} /> Reset</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handleExportCSV} disabled={data.length === 0}><FileDown size={14} /> CSV</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={data.length === 0}><Printer size={14} /> Print</button>
         </>

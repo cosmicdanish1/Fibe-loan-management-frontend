@@ -4,11 +4,14 @@ import { FileText, Printer, Search, RotateCcw, Wallet } from 'lucide-react';
 import { apiService } from '../../../../services/api';
 import dayjs from 'dayjs';
 import { isFromAfterTo } from '@/utils/dates';
+import { escapeHtml } from '@/utils/html';
+import { useWorkingReportDate } from '../../../../hooks/useWorkingReportDate';
 import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty } from '../../../../components/reports/views/ReportShell';
 import ReportViewSwitcher from '../../../../components/reports/views/ReportViewSwitcher';
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../components/reports/views/reportViews';
 import { useDdrSpec } from '../views/ddrPro';
+import DateInput from '../../../../components/shared/kit/DateInput';
 
 interface DepositRecord {
   key: string;
@@ -69,8 +72,15 @@ const printReport = (html: string) => {
 };
 
 const DepositDueDateRegister: React.FC = () => {
-  const [fromDate, setFromDate]     = useState<dayjs.Dayjs>(dayjs());
-  const [toDate, setToDate]         = useState<dayjs.Dayjs>(dayjs().add(30, 'days'));
+  // As the legacy: opens on the Day-End working date (From = working date, To = 30 days later) until a date is picked
+  const [workingDate] = useWorkingReportDate();
+  const [pickedFrom, setPickedFrom] = useState<dayjs.Dayjs | null>(null);
+  const [pickedTo, setPickedTo]     = useState<dayjs.Dayjs | null>(null);
+  const fromDate = pickedFrom ?? workingDate;
+  const toDate   = pickedTo ?? (pickedFrom ? pickedFrom.add(30, 'days') : workingDate.add(30, 'days'));
+  const setFromDate = (d: dayjs.Dayjs) => { setPickedFrom(d); setGenerated(false); };
+  const setToDate   = (d: dayjs.Dayjs) => { setPickedTo(d); setGenerated(false); };
+  const [generated, setGenerated] = useState(false);
   const [depositType, setDepositType] = useState<string>('ALL');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
@@ -90,6 +100,7 @@ const DepositDueDateRegister: React.FC = () => {
       });
       if (!response.success) {
         setReportData([]);
+        setGenerated(false);
         message.error(response.message || response.error || 'Failed to generate report');
         return;
       }
@@ -99,6 +110,7 @@ const DepositDueDateRegister: React.FC = () => {
         ? (response as any).data
         : [];
       setReportData(data);
+      setGenerated(true);
       if (data.length === 0) message.info('No deposits maturing in this period');
       else if (outputType === 'printer') {
         printReport(buildPrintHtml(data));
@@ -117,7 +129,7 @@ const DepositDueDateRegister: React.FC = () => {
     const rows = data.map(r => `
       <div class="tr">
         <span class="c1">${r.memberNo}</span>
-        <span class="c2">${r.memberName}</span>
+        <span class="c2">${escapeHtml(r.memberName)}</span>
         <span class="c3">${r.accountNo}</span>
         <span class="c4">${r.depositType === 'Fixed Deposit' ? 'FD' : 'RD'}</span>
         <span class="c5">${r.interestRate}%</span>
@@ -157,10 +169,11 @@ const DepositDueDateRegister: React.FC = () => {
   };
 
   const handleReset = useCallback(() => {
-    setFromDate(dayjs());
-    setToDate(dayjs().add(30, 'days'));
+    setPickedFrom(null);
+    setPickedTo(null);
     setDepositType('ALL');
     setReportData([]);
+    setGenerated(false);
   }, []);
 
   const totals = useMemo(() => ({
@@ -192,11 +205,11 @@ const DepositDueDateRegister: React.FC = () => {
           <ParamCard title="Parameters" icon={<Wallet size={14} />}>
             <div>
               <label className="aw-label" htmlFor="ddr-from">From date</label>
-              <input id="ddr-from" type="date" className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+              <DateInput id="ddr-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="ddr-to">To date</label>
-              <input id="ddr-to" type="date" className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+              <DateInput id="ddr-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="ddr-type">Deposit type</label>
@@ -279,7 +292,7 @@ const DepositDueDateRegister: React.FC = () => {
         </section>
       )}
       {!hasData && (
-        <ReportEmpty icon={<FileText size={34} />} title={loading ? 'Loading…' : 'No Data'} hint="Select date range and generate report" />
+        <ReportEmpty icon={<FileText size={34} />} title={loading ? 'Loading…' : generated ? 'No deposits maturing in this period' : 'No Data'} hint={generated ? 'No open deposit falls due between ' + range + '. Change the dates or the deposit type.' : 'Select date range and generate report'} />
       )}
     </ReportShell>
   );

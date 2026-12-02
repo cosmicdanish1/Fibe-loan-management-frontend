@@ -7,6 +7,7 @@ import MemberField from '../../../../../components/shared/kit/MemberField';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../components/reports/views/ReportShell';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { escapeHtml } from '@/utils/html';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 
 interface ShareWarrantItem {
@@ -146,7 +147,7 @@ const ShareWarrantPrinting: React.FC = () => {
             </div>
             <div>
               <label className="aw-label" htmlFor="swp-date">Warrant date</label>
-              <input id="swp-date" type="date" className="aw-input" value={warrantDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setWarrantDate(dayjs(e.target.value))} />
+              <DateInput id="swp-date"  className="aw-input" value={warrantDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setWarrantDate(dayjs(e.target.value))} />
             </div>
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleSearch()} disabled={loading} style={{ width: '100%' }}>
               <Search size={14} className={loading ? 'aw-spin' : undefined} /> {loading ? 'Loading…' : 'Load'}

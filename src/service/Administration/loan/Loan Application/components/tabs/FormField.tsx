@@ -4,6 +4,7 @@ import { Select } from 'antd';
 import { Search } from 'lucide-react';
 import type { FormFieldProps } from '../../types/loan';
 import { useTranslation } from 'react-i18next';
+import DateInput from '../../../../../../components/shared/kit/DateInput';
 
 const FormField: React.FC<FormFieldProps> = ({
   label,
@@ -52,16 +53,12 @@ const FormField: React.FC<FormFieldProps> = ({
 
       case 'date':
         return (
-          <input
+          <DateInput
             id={name}
-            type="date"
             name={name}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="aw-input"
-            required={required}
-            readOnly={readOnly}
-            disabled={readOnly}
+            disabled={!!readOnly}
           />
         );
 

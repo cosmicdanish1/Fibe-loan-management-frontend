@@ -1,19 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  X, RefreshCw, Send, ImagePlus, Trash2, CheckCircle2, AlertCircle, LifeBuoy, ClipboardPaste, RotateCw,
-} from 'lucide-react';
-import { message } from 'antd';
+import { CheckCircle2, History, ImagePlus, Loader2, LifeBuoy, RefreshCw, RotateCw, Send, Trash2 } from 'lucide-react';
+import { message, Select } from 'antd';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../services/api';
 import { useAuth } from '../../../../auth/context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
+import { windowGroups } from '../../../../config/windowList';
+import { DataTable, Field, Group, Hero, Notice, Seg, TabSeg, Waiting } from '../../../../components/calc/CalcKit';
+import '../../../../components/calc/calc.css';
 
-type QueryType = 'BUG' | 'QUESTION' | 'DATA_CORRECTION' | 'DB_DELETE' | 'DB_UPDATE' | 'FEATURE_REQUEST' | 'OTHER';
-type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type QueryType = 'BUG' | 'QUESTION' | 'DATA_CORRECTION' | 'DB_DELETE' | 'DB_UPDATE' | 'FEATURE_REQUEST' | 'OTHER';
+export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 type Tab = 'raise' | 'mine' | 'all';
 
-interface SupportQueryRow {
+export interface SupportQueryRow {
   id: number;
   subject: string;
   description: string;
@@ -25,12 +26,14 @@ interface SupportQueryRow {
   jiraKey: string | null;
   jiraStatus: string;
   jiraError: string | null;
+  jiraStatusName?: string | null;
+  statusCheckedAt?: string | null;
   telegramStatus: string;
   telegramError: string | null;
   createdAt: string;
 }
 
-const QUERY_TYPES: { value: QueryType; label: string; hint: string }[] = [
+export const QUERY_TYPES: { value: QueryType; label: string; hint: string }[] = [
   { value: 'BUG', label: tLabel('Bug'), hint: tLabel('Something is not working or shows a wrong result') },
   { value: 'QUESTION', label: tLabel('Question'), hint: tLabel('How do I do something?') },
   { value: 'DATA_CORRECTION', label: tLabel('Data correction'), hint: tLabel('A saved record needs to be corrected') },
@@ -40,21 +43,14 @@ const QUERY_TYPES: { value: QueryType; label: string; hint: string }[] = [
   { value: 'OTHER', label: tLabel('Other'), hint: tLabel('Anything else') },
 ];
 
-const PRIORITIES: { value: Priority; label: string }[] = [
-  { value: 'LOW', label: tLabel('Low') },
-  { value: 'MEDIUM', label: tLabel('Medium') },
-  { value: 'HIGH', label: tLabel('High') },
-  { value: 'CRITICAL', label: tLabel('Critical') },
+const PRIORITIES: { value: Priority; label: string; tone: 'ok' | 'info' | 'warn' | 'bad' }[] = [
+  { value: 'LOW', label: tLabel('Low'), tone: 'ok' as const },
+  { value: 'MEDIUM', label: tLabel('Medium'), tone: 'info' as const },
+  { value: 'HIGH', label: tLabel('High'), tone: 'warn' as const },
+  { value: 'CRITICAL', label: tLabel('Critical'), tone: 'bad' as const },
 ];
 
-const MODULES = [
-  'Member Master', 'Loan Application', 'NR Repayment', 'Loan Early Closure', 'Loan Re-agreement',
-  'Savings (SB)', 'Fixed Deposit (FD)', 'RD/CD', 'MD', 'Demand & Recovery',
-  'Vouchers & Transactions', 'Pass Transactions', 'Day-End', 'Financial Year', 'Reports & Printing',
-  'Login & Security', 'Utility', 'Other',
-];
-
-const isDbRequest = (q: QueryType) => q === 'DB_DELETE' || q === 'DB_UPDATE';
+export const isDbRequest = (q: QueryType) => q === 'DB_DELETE' || q === 'DB_UPDATE';
 
 const DB_DATA_KINDS = [
   'Voucher (receipt / payment / journal)', 'Loan record', 'Loan EMI / repayment entry', 'Member record',
@@ -62,18 +58,17 @@ const DB_DATA_KINDS = [
   'Ledger entry', 'Day-End / Financial Year entry', 'Other',
 ];
 
-const MAX_SCREENSHOT_BYTES = 3 * 1024 * 1024;
-const ALLOWED_IMAGES = ['image/png', 'image/jpeg', 'image/jpg'];
+export const MAX_SCREENSHOT_BYTES = 3 * 1024 * 1024;
+export const ALLOWED_IMAGES = ['image/png', 'image/jpeg', 'image/jpg'];
 
-const ticketNo = (id: number) => `SQ-${String(id).padStart(5, '0')}`;
+export const ticketNo = (id: number) => `SQ-${String(id).padStart(5, '0')}`;
 const typeLabel = (t: string) => QUERY_TYPES.find((q) => q.value === t)?.label ?? t;
-const unwrap = (res: any) => (res && typeof res === 'object' && 'data' in res ? res.data : res);
+export interface StatusMove { id: number; status: string; jiraStatusName: string | null; source: 'CREATED' | 'JIRA'; changedAt: string }
 
-const closeWindow = () => {
-  const api = (window as any).electronAPI;
-  if (api?.ipcRenderer?.send) api.ipcRenderer.send('window-close');
-  else window.close();
-};
+export const STATUS_WORD: Record<string, string> = { OPEN: 'Open', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', CLOSED: 'Closed' };
+export const statusTone = (s: string) => (s === 'IN_PROGRESS' ? 'is-live' : s === 'RESOLVED' ? 'is-ok' : '');
+
+const unwrap = (res: any) => (res && typeof res === 'object' && 'data' in res ? res.data : res);
 
 const SupportDesk: React.FC = () => {
   const { t } = useTranslation();
@@ -86,7 +81,6 @@ const SupportDesk: React.FC = () => {
   const [module, setModule] = useState('');
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
-  // Extra details for database delete / update requests
   const [dbKind, setDbKind] = useState('');
   const [dbRecords, setDbRecords] = useState('');
   const [dbChange, setDbChange] = useState('');
@@ -104,6 +98,21 @@ const SupportDesk: React.FC = () => {
   const [all, setAll] = useState<SupportQueryRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [retryingId, setRetryingId] = useState<number | null>(null);
+  const [histFor, setHistFor] = useState<SupportQueryRow | null>(null);
+  const [hist, setHist] = useState<StatusMove[]>([]);
+  const [histLoading, setHistLoading] = useState(false);
+
+  const openHistory = async (row: SupportQueryRow) => {
+    if (histFor?.id === row.id) { setHistFor(null); return; }
+    setHistFor(row); setHist([]); setHistLoading(true);
+    try {
+      const raw: any = await apiService.get(`/support-queries/${row.id}/history`);
+      if (raw?.success === false) { message.error(raw.message || raw.error || t('Could not load the history.')); return; }
+      const res = unwrap(raw);
+      setHist(Array.isArray(res) ? res : []);
+    } catch { message.error(t('Could not load the history.')); }
+    finally { setHistLoading(false); }
+  };
 
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -111,19 +120,13 @@ const SupportDesk: React.FC = () => {
     (window as any).electronAPI?.getAppVersion?.().then((v: string) => setAppVersion(v || '')).catch(() => undefined);
   }, []);
 
-  // ── Screenshot handling: file picker, drag-drop and clipboard paste ──
+  // Screenshot handling: file picker, drag-drop and clipboard paste
   const takeImage = useCallback((file: File | null | undefined) => {
     if (!file) return;
-    if (!ALLOWED_IMAGES.includes(file.type)) {
-      message.error(t('Only PNG or JPEG screenshots are allowed.'));
-      return;
-    }
-    if (file.size > MAX_SCREENSHOT_BYTES) {
-      message.error(t('Screenshot is larger than 3 MB. Please crop it or use a smaller one.'));
-      return;
-    }
+    if (!ALLOWED_IMAGES.includes(file.type)) { message.error(t('Only PNG or JPEG screenshots are allowed.')); return; }
+    if (file.size > MAX_SCREENSHOT_BYTES) { message.error(t('Screenshot is larger than 3 MB. Please crop it or use a smaller one.')); return; }
     setScreenshot(file);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!screenshot) { setPreview(null); return; }
@@ -146,7 +149,6 @@ const SupportDesk: React.FC = () => {
     return () => window.removeEventListener('paste', onPaste);
   }, [tab, takeImage]);
 
-  // ── Lists ──
   const loadMine = useCallback(async () => {
     setLoading(true);
     try {
@@ -156,7 +158,7 @@ const SupportDesk: React.FC = () => {
       setMine(Array.isArray(res) ? res : []);
     } catch { message.error(t('Could not load your queries.')); }
     finally { setLoading(false); }
-  }, []);
+  }, [t]);
 
   const loadAll = useCallback(async () => {
     if (!isAdmin) return;
@@ -168,7 +170,9 @@ const SupportDesk: React.FC = () => {
       setAll(Array.isArray(res) ? res : []);
     } catch { message.error(t('Could not load all queries.')); }
     finally { setLoading(false); }
-  }, [isAdmin]);
+  }, [isAdmin, t]);
+
+  useEffect(() => { setHistFor(null); }, [tab]);
 
   useEffect(() => {
     if (tab === 'mine') loadMine();
@@ -177,7 +181,6 @@ const SupportDesk: React.FC = () => {
 
   const refresh = () => (tab === 'mine' ? loadMine() : tab === 'all' ? loadAll() : undefined);
 
-  // ── Submit ──
   const subjectOk = subject.trim().length >= 5;
   const dbReq = isDbRequest(queryType);
   const descriptionOk = dbReq
@@ -213,7 +216,6 @@ const SupportDesk: React.FC = () => {
         : t('Please describe the problem in a little more detail (at least 10 characters).'));
       return;
     }
-
     const fd = new FormData();
     fd.append('queryType', queryType);
     fd.append('priority', priority);
@@ -228,16 +230,11 @@ const SupportDesk: React.FC = () => {
     try {
       const res: any = await apiService.request('/support-queries', { method: 'POST', body: fd });
       const data = unwrap(res);
-      if (res?.success === false || !data?.id) {
-        setFormError(res?.message || res?.error || t('Could not submit your query. Please try again.'));
-        return;
-      }
+      if (res?.success === false || !data?.id) { setFormError(res?.message || res?.error || t('Could not submit your query. Please try again.')); return; }
       setSubmitted({ ticket: data.ticketNo || ticketNo(data.id) });
     } catch (e: any) {
       setFormError(e?.message || t('Could not submit your query. Check your connection and try again.'));
-    } finally {
-      setSubmitting(false);
-    }
+    } finally { setSubmitting(false); }
   };
 
   const retry = async (id: number) => {
@@ -251,277 +248,178 @@ const SupportDesk: React.FC = () => {
     finally { setRetryingId(null); }
   };
 
-  const tabs = useMemo(() => {
-    const t: { id: Tab; label: string }[] = [
-      { id: 'raise', label: 'Raise a Query' },
-      { id: 'mine', label: 'My Queries' },
-    ];
-    if (isAdmin) t.push({ id: 'all', label: 'All Queries' });
-    return t;
-  }, [isAdmin]);
+  const tabOptions = useMemo(() => {
+    const o: { value: Tab; label: string }[] = [{ value: 'raise', label: t('Raise a query') }, { value: 'mine', label: t('My queries') }];
+    if (isAdmin) o.push({ value: 'all', label: t('All queries') });
+    return o;
+  }, [isAdmin, t]);
 
-  const deliveryPill = (status: string, error: string | null) => {
-    const tone = status === 'SENT' ? 'var(--aw-success)' : status === 'FAILED' ? 'var(--aw-danger)' : status === 'SKIPPED' ? 'var(--aw-muted)' : 'var(--aw-warning)';
-    return (
-      <span className="aw-pill" title={error || undefined} style={{ color: tone, background: `color-mix(in srgb, ${tone} 12%, transparent)` }}>
-        {status === 'SENT' ? t('Sent') : status === 'FAILED' ? t('Failed') : status === 'DISABLED' ? t('Not set up') : status === 'SKIPPED' ? t('Muted') : t('Queued')}
-      </span>
-    );
-  };
+  const delivery = (status: string, error: string | null) => (
+    <span className={`cx-state ${status === 'SENT' ? 'is-ok' : status === 'FAILED' ? 'is-bad' : ''}`} title={error || undefined}>
+      {status === 'SENT' ? t('Sent') : status === 'FAILED' ? t('Failed') : status === 'DISABLED' ? t('Not set up') : status === 'SKIPPED' ? t('Muted') : t('Queued')}
+    </span>
+  );
 
-  const renderTable = (rows: SupportQueryRow[], admin: boolean) => (
+  const table = (rows: SupportQueryRow[], admin: boolean) => (
     rows.length === 0 ? (
-      <div className="aw-empty"><LifeBuoy size={28} /><span>{loading ? t('Loading…') : t('No queries yet.')}</span></div>
+      <Waiting icon={<LifeBuoy size={24} strokeWidth={1.5} />} text={loading ? t('Loading') : t('No queries yet.')} />
     ) : (
-      <div className="aw-table-wrap">
-        <table className="aw-table" style={{ minWidth: admin ? 980 : 760 }}>
-          <thead>
-            <tr>
-              <th>{t('Ticket')}</th><th>{t('Subject')}</th><th>{t('Type')}</th><th>{t('Priority')}</th>
-              {admin && <th>{t('Raised by')}</th>}
-              <th>{t('Raised')}</th>
-              <th>{admin ? t('Jira') : t('Reference')}</th>
-              {admin && <th>{t('Telegram')}</th>}
-              {!admin && <th>{t('Status')}</th>}
-              {admin && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="is-accent">{ticketNo(r.id)}</td>
-                <td title={r.description} style={{ maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.subject}</td>
-                <td>{typeLabel(r.queryType)}</td>
-                <td>{r.priority.charAt(0) + r.priority.slice(1).toLowerCase()}</td>
-                {admin && <td className="is-muted">{r.reporterUsername || '—'}</td>}
-                <td className="is-muted">{dayjs(r.createdAt).format('DD MMM YYYY, HH:mm')}</td>
-                <td>{admin ? (<>{r.jiraKey ? `${r.jiraKey} ` : ''}{deliveryPill(r.jiraStatus, r.jiraError)}</>) : (r.jiraKey || '—')}</td>
-                {admin && <td>{deliveryPill(r.telegramStatus, r.telegramError)}</td>}
-                {!admin && <td><span className="aw-pill">{r.status.replace('_', ' ')}</span></td>}
-                {admin && (
-                  <td>
-                    {((r.jiraStatus !== 'SENT' && r.jiraStatus !== 'SKIPPED') || (r.telegramStatus !== 'SENT' && r.telegramStatus !== 'SKIPPED')) && (
-                      <button type="button" className="aw-btn aw-btn-secondary" disabled={retryingId === r.id} onClick={() => retry(r.id)}>
-                        <RotateCw size={12} className={retryingId === r.id ? 'aw-spin' : ''} /> {t('Retry')}
-                      </button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable label={t('Queries')} rows={rows} cols={[
+        { key: 'n', label: t('Ticket'), strong: true, render: (r) => ticketNo(r.id) },
+        { key: 's', label: t('Subject'), render: (r) => <span className="cx-ellipsis" title={r.description} style={{ maxWidth: 280, display: 'inline-block' }}>{r.subject}</span> },
+        { key: 't', label: t('Type'), render: (r) => typeLabel(r.queryType) },
+        { key: 'p', label: t('Priority'), render: (r) => r.priority.charAt(0) + r.priority.slice(1).toLowerCase() },
+        ...(admin ? [{ key: 'u', label: t('Raised by'), muted: true, render: (r: SupportQueryRow) => r.reporterUsername || '—' }] : []),
+        { key: 'd', label: t('Raised'), muted: true, render: (r) => dayjs(r.createdAt).format('DD MMM YY, HH:mm') },
+        { key: 'j', label: admin ? 'Jira' : t('Reference'), render: (r) => (admin ? <>{r.jiraKey ? `${r.jiraKey} ` : ''}{delivery(r.jiraStatus, r.jiraError)}</> : r.jiraKey || '—') },
+        { key: 'st', label: t('Status'), render: (r) => <span className={`cx-state ${statusTone(r.status)}`} title={r.jiraStatusName ? `Jira: ${r.jiraStatusName}` : undefined}>{t(STATUS_WORD[r.status] ?? r.status)}</span> },
+        ...(admin ? [{ key: 'g', label: 'Telegram', render: (r: SupportQueryRow) => delivery(r.telegramStatus, r.telegramError) }] : []),
+        { key: 'h', label: '', render: (r) => <button type='button' className='aw-btn aw-btn-ghost aw-btn-sm' aria-pressed={histFor?.id === r.id} aria-label={t('Status history')} data-tip={t('Status history')} onClick={() => void openHistory(r)}><History size={14} strokeWidth={1.5} /></button> },
+        ...(admin ? [{ key: 'r', label: '', render: (r: SupportQueryRow) => (
+          ((r.jiraStatus !== 'SENT' && r.jiraStatus !== 'SKIPPED') || (r.telegramStatus !== 'SENT' && r.telegramStatus !== 'SKIPPED')) ? (
+            <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" disabled={retryingId === r.id} onClick={() => retry(r.id)}>
+              <RotateCw size={14} strokeWidth={1.5} className={retryingId === r.id ? 'aw-spin' : undefined} /> {t('Retry')}
+            </button>
+          ) : null) }] : []),
+      ]} />
     )
   );
 
+  const historyPanel = histFor ? (
+    <Group title={`${ticketNo(histFor.id)} · ${t('Status history')}`}>
+      <p className="cx-meta" style={{ margin: 0 }}>
+        {histFor.statusCheckedAt ? `${t('Last checked with Jira')} ${dayjs(histFor.statusCheckedAt).format('DD MMM YYYY, HH:mm')}` : t('Not checked with Jira yet. It is checked three times a day, 9 to 6, while a ticket is open.')}
+      </p>
+      {hist.length === 0 ? <Waiting icon={<History size={24} strokeWidth={1.5} />} text={histLoading ? t('Loading') : t('No history yet.')} /> : (
+        <DataTable label={t('Status history')} rows={hist} cols={[
+          { key: 'w', label: t('When'), muted: true, render: (m) => dayjs(m.changedAt).format('DD MMM YYYY, HH:mm') },
+          { key: 's', label: t('Status'), strong: true, render: (m) => <span className={`cx-state ${statusTone(m.status)}`}>{t(STATUS_WORD[m.status] ?? m.status)}</span> },
+          { key: 'j', label: t('In Jira'), render: (m) => m.jiraStatusName || '—' },
+          { key: 'o', label: t('Source'), muted: true, render: (m) => (m.source === 'CREATED' ? t('Raised') : t('Jira check')) },
+        ]} />
+      )}
+    </Group>
+  ) : null;
+
+  const windowOptions = useMemo(() => [
+    { value: '', label: t('Not sure') },
+    ...windowGroups(),
+    { value: 'Other', label: t('Other') },
+  ], [t]);
+
+  const hint = QUERY_TYPES.find((q) => q.value === queryType)?.hint;
+
   return (
-    <div className="app-window aw-calm">
+    <div className="app-window aw-calm calc-win">
       <div className="aw-header aw-ambient">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Support Desk')}</h1>
-          <p className="aw-desc" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <LifeBuoy size={12} /> {t('Report a problem or ask a question — our team is notified straight away')}
-          </p>
+          <p className="aw-desc">{t('Report a problem or ask a question')}</p>
         </div>
         <div className="aw-actions">
-          {tab !== 'raise' && (
-            <button type="button" onClick={refresh} disabled={loading} className="aw-icon-btn" aria-label={t('Refresh')} data-tip={t('Refresh')} data-tip-pos="bottom-end">
-              <RefreshCw size={14} className={loading ? 'aw-spin' : ''} />
-            </button>
-          )}
-          <button type="button" onClick={closeWindow} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Close')}</button>
+          <TabSeg label={t('Support Desk')} value={tab} onChange={setTab} options={tabOptions} />
+          {tab !== 'raise' ? (
+            <button type="button" onClick={refresh} disabled={loading} className="aw-btn aw-btn-ghost aw-btn-sm"><RefreshCw size={14} strokeWidth={1.5} className={loading ? 'aw-spin' : undefined} /> {t('Refresh')}</button>
+          ) : null}
         </div>
       </div>
 
-      <div className="aw-tabs" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="aw-tab" onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="aw-content">
-        {tab === 'raise' && (submitted ? (
-          <section className="aw-card" style={{ maxWidth: 640, margin: '0 auto' }}>
-            <div className="aw-alert aw-alert-success">
-              <CheckCircle2 size={16} />
-              <span>{t('Your query has been received. Your reference number is')} <strong>{submitted.ticket}</strong>.</span>
-            </div>
-            <p className="aw-muted" style={{ margin: '0 0 12px' }}>
-              {t('The support team has been notified. You can follow it any time under')} <strong>{t('My Queries')}</strong>.
-            </p>
-            <div className="aw-actions">
-              <button type="button" className="aw-btn aw-btn-primary" onClick={resetForm}>{t('Raise another query')}</button>
+      <div className="cx-body cx-single">
+        {tab === 'raise' ? (submitted ? (
+          <div className="cx-result">
+            <Hero label={t('Your reference number')} value={submitted.ticket} sub={t('The support team has been told. Follow it under My queries.')} />
+            <div className="cx-actions-end" style={{ justifyContent: 'flex-start' }}>
+              <button type="button" className="aw-btn aw-btn-primary" onClick={resetForm}><CheckCircle2 size={16} strokeWidth={1.5} /> {t('Raise another query')}</button>
               <button type="button" className="aw-btn aw-btn-secondary" onClick={() => { resetForm(); setTab('mine'); }}>{t('View my queries')}</button>
             </div>
-          </section>
+          </div>
         ) : (
-          <section className="aw-card" style={{ maxWidth: 820, margin: '0 auto' }}>
-            {formError && <div className="aw-alert aw-alert-danger" role="alert"><AlertCircle size={16} /><span>{formError}</span></div>}
+          <section className="cx-panel" aria-label={t('New query')} style={{ maxWidth: 760, margin: '0 auto', width: '100%' }}>
+            {formError ? <Notice tone="error">{formError}</Notice> : null}
 
-            <div className="aw-stack">
-              <div>
-                <span className="aw-label" id="sd-type-label">{t('What kind of query is this?')}</span>
-                <div className="aw-chips" role="radiogroup" aria-labelledby="sd-type-label">
-                  {QUERY_TYPES.map((t) => (
-                    <button key={t.value} type="button" role="radio" aria-checked={queryType === t.value} className="aw-chip" title={t.hint} onClick={() => setQueryType(t.value)}>
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-                <p className="aw-meta" style={{ margin: '6px 0 0' }}>{QUERY_TYPES.find((t) => t.value === queryType)?.hint}</p>
+            <Group>
+              <Field label={t('Kind of query')} explain={hint}>
+                <Select id="sd-type" aria-label={t('Kind of query')} value={queryType} onChange={(v) => setQueryType(v as QueryType)} className="aw-select" popupClassName="aw-select-popup" style={{ width: '100%' }}
+                  options={QUERY_TYPES.map((q) => ({ value: q.value, label: q.label, hint: q.hint }))}
+                  optionRender={(o) => (<div style={{ padding: '2px 0' }}><div style={{ fontWeight: 600 }}>{o.label}</div><div style={{ whiteSpace: 'normal', fontSize: 12, fontWeight: 400, color: 'var(--aw-muted)' }}>{(o.data as any).hint}</div></div>)} />
+              </Field>
+              <div className="cx-two">
+                <Field id="sd-module" label={t('Window')}>
+                  <Select id="sd-module" value={module} onChange={(v) => setModule(v ?? '')} className="aw-select" popupClassName="aw-select-popup" style={{ width: '100%' }} showSearch optionFilterProp="label"
+                    options={windowOptions} />
+                </Field>
+                <Seg label={t('Urgency')} value={priority} onChange={setPriority} options={PRIORITIES} />
               </div>
+              <Field id="sd-subject" label={`${t('Title')} · ${subject.length}/200`}>
+                <input id="sd-subject" className="aw-input" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} placeholder={t('e.g. Cash Book total does not match the day book')} />
+              </Field>
+            </Group>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--aw-gap)' }}>
-                <div>
-                  <label className="aw-label" htmlFor="sd-module">{t('Which window is it about?')}</label>
-                  <select id="sd-module" className="aw-input" value={module} onChange={(e) => setModule(e.target.value)}>
-                    <option value="">{t('Not sure / not about a window')}</option>
-                    {MODULES.map((m) => <option key={m} value={m}>{m}</option>)}
-                  </select>
+            {dbReq ? (
+              <Group title={t('Request details')}>
+                <Notice tone="warn">{t('You cannot change the database yourself. The support team checks the details, then does it remotely or at your office.')}</Notice>
+                <div className="cx-two">
+                  <Field id="sd-dbkind" label={t('Kind of data')}>
+                    <Select id="sd-dbkind" value={dbKind || undefined} onChange={(v) => setDbKind(v ?? '')} placeholder={t('Select')} className="aw-select" popupClassName="aw-select-popup" style={{ width: '100%' }}
+                      options={DB_DATA_KINDS.map((k) => ({ value: k, label: k }))} />
+                  </Field>
+                  <Seg label={t('How')} value={dbMode} onChange={setDbMode} options={[{ value: 'API', label: t('Remotely') }, { value: 'OFFICE_VISIT', label: t('Office visit') }]} />
                 </div>
-                <div>
-                  <span className="aw-label" id="sd-pri-label">{t('How urgent is it?')}</span>
-                  <div className="aw-chips" role="radiogroup" aria-labelledby="sd-pri-label">
-                    {PRIORITIES.map((p) => (
-                      <button key={p.value} type="button" role="radio" aria-checked={priority === p.value} className="aw-chip" onClick={() => setPriority(p.value)}>
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+                <Field id="sd-dbrec" label={t('Which records')} explain={t('Voucher no., member no., dates and amounts.')}>
+                  <textarea id="sd-dbrec" className="aw-input" rows={3} value={dbRecords} maxLength={1500} onChange={(e) => setDbRecords(e.target.value)} placeholder={t('e.g. Receipt voucher no. 1234 dated 12-Nov-2026, member 900001234, Rs 5,000')} />
+                </Field>
+                <Field id="sd-dbchange" label={queryType === 'DB_DELETE' ? t('What to delete') : t('Current value and the new value')}>
+                  <textarea id="sd-dbchange" className="aw-input" rows={3} value={dbChange} maxLength={1500} onChange={(e) => setDbChange(e.target.value)}
+                    placeholder={queryType === 'DB_DELETE' ? t('e.g. Delete the whole voucher including its ledger lines') : t('e.g. Voucher date 12-Nov-2026 should be 11-Nov-2026')} />
+                </Field>
+                <Field id="sd-dbreason" label={t('Business reason')} explain={t('Mention the committee decision or business norm.')}>
+                  <textarea id="sd-dbreason" className="aw-input" rows={3} value={dbReason} maxLength={1500} onChange={(e) => setDbReason(e.target.value)} />
+                </Field>
+                <Field id="sd-dbappr" label={t('Authorised by')}>
+                  <input id="sd-dbappr" className="aw-input" value={dbApprover} maxLength={150} onChange={(e) => setDbApprover(e.target.value)} placeholder={t('Name and designation')} />
+                </Field>
+              </Group>
+            ) : null}
 
-              <div>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                  <label className="aw-label" htmlFor="sd-subject">{t('Title')}</label>
-                  <span className="aw-meta">{subject.length}/200</span>
-                </div>
-                <input id="sd-subject" className="aw-input" value={subject} maxLength={200}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder={t('e.g. Cash Book total does not match the day book')} />
-              </div>
-
-              {dbReq && (
-                <>
-                  <div className="aw-alert aw-alert-warning" role="note">
-                    <AlertCircle size={16} />
-                    <span>{t('You cannot change the database yourself. This request goes to the support team, who will carry it out remotely or by visiting your office after checking the details.')}</span>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--aw-gap)' }}>
-                    <div>
-                      <label className="aw-label" htmlFor="sd-dbkind">{t('What kind of data?')}</label>
-                      <select id="sd-dbkind" className="aw-input" value={dbKind} onChange={(e) => setDbKind(e.target.value)}>
-                        <option value="">{t('Select…')}</option>
-                        {DB_DATA_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <span className="aw-label" id="sd-mode-label">{t('How should we do it?')}</span>
-                      <div className="aw-chips" role="radiogroup" aria-labelledby="sd-mode-label">
-                        <button type="button" role="radio" aria-checked={dbMode === 'API'} className="aw-chip" onClick={() => setDbMode('API')}>{t('Remotely')}</button>
-                        <button type="button" role="radio" aria-checked={dbMode === 'OFFICE_VISIT'} className="aw-chip" onClick={() => setDbMode('OFFICE_VISIT')}>{t('Visit the office')}</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="aw-label" htmlFor="sd-dbrec">{t('Which records? (voucher no., member no., dates, amounts)')}</label>
-                    <textarea id="sd-dbrec" className="aw-input" rows={3} value={dbRecords} maxLength={1500}
-                      onChange={(e) => setDbRecords(e.target.value)}
-                      style={{ padding: '8px 10px', resize: 'vertical', lineHeight: 1.45 }}
-                      placeholder={t('e.g. Receipt voucher no. 1234 dated 12-Nov-2026, member 900001234, Rs 5,000')} />
-                  </div>
-                  <div>
-                    <label className="aw-label" htmlFor="sd-dbchange">{queryType === 'DB_DELETE' ? t('What exactly should be deleted?') : t('Current value and the value it should become')}</label>
-                    <textarea id="sd-dbchange" className="aw-input" rows={3} value={dbChange} maxLength={1500}
-                      onChange={(e) => setDbChange(e.target.value)}
-                      style={{ padding: '8px 10px', resize: 'vertical', lineHeight: 1.45 }}
-                      placeholder={queryType === 'DB_DELETE' ? t('e.g. Delete the whole voucher including its ledger lines') : t('e.g. Voucher date 12-Nov-2026 should be 11-Nov-2026')} />
-                  </div>
-                  <div>
-                    <label className="aw-label" htmlFor="sd-dbreason">{t('Business reason')}</label>
-                    <textarea id="sd-dbreason" className="aw-input" rows={3} value={dbReason} maxLength={1500}
-                      onChange={(e) => setDbReason(e.target.value)}
-                      style={{ padding: '8px 10px', resize: 'vertical', lineHeight: 1.45 }}
-                      placeholder={t('Why is this needed? Mention the committee decision or business norm.')} />
-                  </div>
-                  <div>
-                    <label className="aw-label" htmlFor="sd-dbappr">{t('Authorised by (name and designation)')}</label>
-                    <input id="sd-dbappr" className="aw-input" value={dbApprover} maxLength={150}
-                      onChange={(e) => setDbApprover(e.target.value)} placeholder={t('e.g. R. Sharma, Secretary')} />
-                  </div>
-                </>
-              )}
-
-              <div>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                  <label className="aw-label" htmlFor="sd-desc">{dbReq ? t('Additional notes (optional)') : t('Describe the problem')}</label>
-                  <span className="aw-meta">{description.length}/5000</span>
-                </div>
-                <textarea id="sd-desc" className="aw-input" rows={dbReq ? 3 : 6} value={description} maxLength={5000}
-                  onChange={(e) => setDescription(e.target.value)}
-                  style={{ padding: '8px 10px', resize: 'vertical', lineHeight: 1.45 }}
-                  placeholder={dbReq ? t('Anything else the support team should know') : t('What were you doing? What did you expect, and what happened instead? Include member numbers, dates or amounts if they help.')} />
-              </div>
-
-              <div>
-                <span className="aw-label">{t('Screenshot (optional)')}</span>
+            <Group>
+              <Field id="sd-desc" label={`${dbReq ? t('Extra notes (optional)') : t('What happened')} · ${description.length}/5000`}>
+                <textarea id="sd-desc" className="aw-input" rows={dbReq ? 3 : 6} value={description} maxLength={5000} onChange={(e) => setDescription(e.target.value)}
+                  placeholder={dbReq ? '' : t('What were you doing, what did you expect, and what happened instead?')} />
+              </Field>
+              <Field label={t('Screenshot (optional)')} explain={t('Click to choose a file, drop one here, or press Win+Shift+S to capture and Ctrl+V to paste. PNG or JPEG, up to 3 MB.')}>
                 {screenshot && preview ? (
-                  <div className="aw-panel" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <img src={preview} alt={t('Screenshot preview')} style={{ maxHeight: 120, maxWidth: 220, borderRadius: 6, border: '1px solid var(--aw-border)' }} />
-                    <div className="min-w-0" style={{ flex: 1 }}>
-                      <div className="aw-strong" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{screenshot.name}</div>
-                      <div className="aw-meta">{(screenshot.size / 1024).toFixed(0)} KB</div>
-                    </div>
-                    <button type="button" className="aw-icon-btn is-danger" aria-label={t('Remove screenshot')} data-tip={t('Remove')} onClick={() => setScreenshot(null)}>
-                      <Trash2 size={14} />
-                    </button>
+                  <div className="cx-pick" style={{ cursor: 'default' }}>
+                    <img src={preview} alt={t('Screenshot preview')} style={{ maxHeight: 80, maxWidth: 160, borderRadius: 8 }} />
+                    <span className="cx-grow"><span className="cx-strong cx-ellipsis" style={{ display: 'block' }}>{screenshot.name}</span><span className="cx-meta">{(screenshot.size / 1024).toFixed(0)} KB</span></span>
+                    <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" aria-label={t('Remove screenshot')} onClick={() => setScreenshot(null)}><Trash2 size={14} strokeWidth={1.5} /></button>
                   </div>
                 ) : (
-                  <div
-                    className="aw-panel"
-                    tabIndex={0}
-                    role="button"
-                    aria-label={t('Add a screenshot: click to choose a file, drop one here, or paste with Ctrl+V')}
-                    style={{ display: 'flex', alignItems: 'center', gap: 12, borderStyle: 'dashed', cursor: 'pointer' }}
+                  <div className="cx-pick" tabIndex={0} role="button" aria-label={t('Add a screenshot: click to choose a file, drop one here, or paste with Ctrl+V')}
                     onClick={() => fileInput.current?.click()}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.current?.click(); } }}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => { e.preventDefault(); takeImage(e.dataTransfer.files?.[0]); }}
-                  >
-                    <ImagePlus size={22} style={{ color: 'var(--aw-accent)', flex: 'none' }} />
-                    <div>
-                      <div className="aw-strong">{t('Click to choose, drag a file here, or paste')}</div>
-                      <div className="aw-meta" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <ClipboardPaste size={11} /> {t('Press')} <kbd>{t('Win')}</kbd>+<kbd>{t('Shift')}</kbd>+<kbd>S</kbd> {t('to capture the screen, then')} <kbd>{t('Ctrl')}</kbd>+<kbd>V</kbd> {t('here · PNG or JPEG, up to 3 MB')}
-                      </div>
-                    </div>
+                    onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeImage(e.dataTransfer.files?.[0]); }}>
+                    <ImagePlus size={16} strokeWidth={1.5} /> <span className="cx-grow">{t('Add a screenshot')}</span>
                   </div>
                 )}
-                <input ref={fileInput} type="file" accept="image/png,image/jpeg" hidden
-                  onChange={(e) => { takeImage(e.target.files?.[0]); e.target.value = ''; }} />
-              </div>
+                <input ref={fileInput} type="file" accept="image/png,image/jpeg" hidden onChange={(e) => { takeImage(e.target.files?.[0]); e.target.value = ''; }} />
+              </Field>
+            </Group>
 
-              <div className="aw-actions" style={{ justifyContent: 'space-between' }}>
-                <span className="aw-meta" style={!canSubmit && !submitting ? { color: 'var(--aw-warning)' } : undefined}>
-                  {!subjectOk
-                    ? t('Title needs at least 5 characters ({{1}}/5)', { 1: subject.trim().length })
-                    : !descriptionOk
-                      ? (dbReq ? t('Fill in all the request details above') : t('Description needs at least 10 characters ({{1}}/10)', { 1: description.trim().length }))
-                      : <>{t('Sent as')} <strong>{user?.username || 'you'}</strong>{appVersion ? ` · app v${appVersion}` : ''}</>}
-                </span>
-                <button type="button" className="aw-btn aw-btn-primary" disabled={!canSubmit} onClick={submit}>
-                  <Send size={13} className={submitting ? 'aw-spin' : ''} /> {submitting ? t('Sending…') : t('Submit query')}
-                </button>
-              </div>
+            <div className="cx-actions-end" style={{ justifyContent: 'space-between' }}>
+              <span className="cx-meta">
+                {!subjectOk ? t('Title needs at least 5 characters ({{1}}/5)', { 1: subject.trim().length })
+                  : !descriptionOk ? (dbReq ? t('Fill in all the request details') : t('Description needs at least 10 characters ({{1}}/10)', { 1: description.trim().length }))
+                  : `${t('Sent as')} ${user?.username || t('you')}${appVersion ? ` · v${appVersion}` : ''}`}
+              </span>
+              <button type="button" className="aw-btn aw-btn-primary" disabled={!canSubmit} onClick={submit}>
+                {submitting ? <Loader2 size={16} strokeWidth={1.5} className="aw-spin" /> : <Send size={16} strokeWidth={1.5} />} {submitting ? t('Sending') : t('Submit query')}
+              </button>
             </div>
           </section>
-        ))}
+        )) : null}
 
-        {tab === 'mine' && <section className="aw-card">{renderTable(mine, false)}</section>}
-        {tab === 'all' && isAdmin && <section className="aw-card">{renderTable(all, true)}</section>}
+        {tab === 'mine' ? <div className="cx-result">{table(mine, false)}{historyPanel}</div> : null}
+        {tab === 'all' && isAdmin ? <div className="cx-result">{table(all, true)}{historyPanel}</div> : null}
       </div>
     </div>
   );

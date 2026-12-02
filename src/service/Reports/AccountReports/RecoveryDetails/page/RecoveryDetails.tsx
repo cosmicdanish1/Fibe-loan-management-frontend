@@ -3,7 +3,7 @@ import { isFailure, notifyError } from '@/utils/dialog';
 import { Select, message } from 'antd';
 import { Printer, Search, RotateCcw, IndianRupee, User, Calendar } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
-import dayjs from 'dayjs';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
 import ReportViewSwitcher from '../../../../../components/reports/views/ReportViewSwitcher';
@@ -128,8 +128,14 @@ const printReportText = (text: string) => {
 const RecoveryDetails: React.FC = () => {
   const [memberNo, setMemberNo]     = useState('');
   const [memberName, setMemberName] = useState('');
-  const [month, setMonth]           = useState<string>((MONTH_NAMES[dayjs().month()] ?? ''));
-  const [year, setYear]             = useState<number>(dayjs().year());
+  // Opens on the month and year of the Day-End working date until one is picked
+  const [workingDate] = useWorkingReportDate();
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
+  const [pickedYear, setPickedYear]   = useState<number | null>(null);
+  const month = pickedMonth ?? (MONTH_NAMES[workingDate.month()] ?? '');
+  const year  = pickedYear ?? workingDate.year();
+  const setMonth = (m: string) => setPickedMonth(m);
+  const setYear  = (y: number) => setPickedYear(y);
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
   const [reportText, setReportText] = useState('');
@@ -139,7 +145,7 @@ const RecoveryDetails: React.FC = () => {
 
   const yearOptions = useMemo(() =>
     Array.from({ length: 10 }, (_, i) => {
-      const y = dayjs().year() - i;
+      const y = workingDate.year() - i;
       return { value: y, label: y.toString() };
     }), []);
 
@@ -189,8 +195,8 @@ const RecoveryDetails: React.FC = () => {
   const handleReset = useCallback(() => {
     setMemberNo('');
     setMemberName('');
-    setMonth((MONTH_NAMES[dayjs().month()] ?? ''));
-    setYear(dayjs().year());
+    setPickedMonth(null);
+    setPickedYear(null);
     setReportText('');
     setData(null);
     setShownPeriod('');

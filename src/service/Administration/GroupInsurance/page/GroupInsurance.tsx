@@ -13,6 +13,7 @@ import {
   type ChargeRow, type RowFilter, type RunInfo,
 } from '../hook/useGroupInsurance';
 import { useTranslation } from 'react-i18next';
+import DateInput from '../../../../components/shared/kit/DateInput';
 
 const closeWindow = () => {
   const api = (window as any).electronAPI;
@@ -178,7 +179,7 @@ const GroupInsurance: React.FC = () => {
                 </div>
                 <div className="gi-field">
                   <label htmlFor="gi-date">{t('Posting date')}</label>
-                  <input id="gi-date" type="date" className="aw-input" value={g.postingDate} min={year?.fyStart} max={year?.fyEnd} disabled={!!posted}
+                  <DateInput id="gi-date"  className="aw-input" value={g.postingDate} min={year?.fyStart} max={year?.fyEnd} disabled={!!posted}
                     onChange={e => g.setPostingDate(e.target.value)} />
                 </div>
                 <div className="gi-field">

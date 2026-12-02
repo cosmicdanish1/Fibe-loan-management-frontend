@@ -1,33 +1,20 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  FileText,
-  User,
-  X,
-  Search,
-  RefreshCw,
-  Calculator,
-  IndianRupee,
-  Building2,
-  Database,
-  ShieldCheck,
-  Printer,
-  PieChart,
-  ArrowUpRight,
-  ArrowDownRight
-} from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Printer, RotateCcw, Wallet } from 'lucide-react';
 import { API_ROUTES, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog } from '@/utils/dialog';
+import MemberField from '../../../../components/shared/kit/MemberField';
+import { DataTable, Facts, Field, Group, Hero, Notice, Status, Waiting } from '../../../../components/calc/CalcKit';
 
-interface BalanceItem {
+export interface BalanceItem {
   code: string;
   headName: string;
   balance: number;
   type: 'asset' | 'liability';
 }
 
-interface MemberBalanceData {
+export interface MemberBalanceData {
   memberNo: string;
   memberName: string;
   officeName: string;
@@ -50,6 +37,52 @@ interface MemberBalanceData {
   balanceDate: string;
 }
 
+/** The server answer -> the member's figures and the non-zero balance lines. The shape of the answer is the server's; this only reads it. */
+export const readBalance = (result: any): { data: MemberBalanceData; items: BalanceItem[] } => {
+  let bd: MemberBalanceData;
+  if (result?.success && result.data) {
+    const d = result.data;
+    bd = {
+      memberNo: d.memberInfo.memberNo, memberName: d.memberInfo.memberName, officeName: d.memberInfo.officeName,
+      basicPay: d.memberInfo.basicPay?.toString() || '0', isActive: d.memberInfo.isActive,
+      membershipDeposit: '0', compulsoryDeposit: '0', shareAmount: '0', fixedDepositBalance: '0',
+      recurringDepositBalance: '0', savingsBankBalance: '0', suspenseBalance: '0',
+      regularLoanBalance: d.loans?.balances?.RLN?.toString() || '0',
+      emergencyLoanBalance: d.loans?.balances?.ELN?.toString() || '0',
+      totalLoanBalance: d.loans?.totalBalance?.toString() || '0',
+      totalAssets: d.summary?.totalAssets?.toString() || '0',
+      totalLiabilities: d.summary?.totalLiabilities?.toString() || '0',
+      netBalance: d.summary?.netBalance?.toString() || '0',
+      balanceItems: d.balanceItems || [],
+      balanceDate: localISODate(),
+    };
+  } else { bd = result; }
+
+  let items: BalanceItem[] = [];
+  if (bd.balanceItems && bd.balanceItems.length > 0) {
+    items = bd.balanceItems.filter((i) => i.balance !== 0);
+  } else {
+    const raw: BalanceItem[] = [
+      { code: 'MD', headName: 'Membership deposit', balance: parseFloat(bd.membershipDeposit), type: 'asset' },
+      { code: 'CD', headName: 'Compulsory deposit', balance: parseFloat(bd.compulsoryDeposit), type: 'asset' },
+      { code: 'SH', headName: 'Share', balance: parseFloat(bd.shareAmount), type: 'asset' },
+      { code: 'FD', headName: 'Fixed deposit', balance: parseFloat(bd.fixedDepositBalance), type: 'asset' },
+      { code: 'RD', headName: 'Recurring deposit', balance: parseFloat(bd.recurringDepositBalance), type: 'asset' },
+      { code: 'SB', headName: 'Savings bank', balance: parseFloat(bd.savingsBankBalance || '0'), type: 'asset' },
+      { code: 'RLN', headName: 'Regular loan', balance: -parseFloat(bd.regularLoanBalance), type: 'liability' },
+      { code: 'ELN', headName: 'Emergency loan', balance: -parseFloat(bd.emergencyLoanBalance), type: 'liability' },
+      { code: 'SUSP', headName: 'Suspense', balance: parseFloat(bd.suspenseBalance), type: 'asset' },
+    ];
+    items = raw.filter((i) => Number.isFinite(i.balance) && i.balance !== 0);
+    if (items.length === 0 && parseFloat(bd.totalLoanBalance) > 0) {
+      items.push({ code: 'LOAN', headName: 'Total loans', balance: -parseFloat(bd.totalLoanBalance), type: 'liability' });
+    }
+  }
+  return { data: bd, items };
+};
+
+export const inr = (n: number): string => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 const MemberBalance: React.FC = () => {
   const { t } = useTranslation();
   const [memberNumber, setMemberNumber] = useState('');
@@ -58,319 +91,93 @@ const MemberBalance: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSearched, setIsSearched] = useState(false);
-  const [lastSpaceTime, setLastSpaceTime] = useState<number>(0);
-
-  const handleMemberLookup = useCallback(() => {
-    if (window.electronAPI?.openNewWindow) window.electronAPI.openNewWindow('/common/member-lookup');
-  }, []);
-
-  const handleMemberNoKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    const now = Date.now();
-    if (e.key === ' ') {
-      if (now - lastSpaceTime < 500) { e.preventDefault(); handleMemberLookup(); setLastSpaceTime(0); }
-      else setLastSpaceTime(now);
-    } else if (e.key === 'Enter' && memberNumber.trim()) handleSearch();
-  }, [lastSpaceTime, memberNumber, handleMemberLookup]);
 
   const clearSearch = useCallback(() => {
     setMemberNumber(''); setMemberData(null); setBalances([]); setError(null); setIsSearched(false);
   }, []);
 
   const handleSearch = useCallback(async (searchMemberNo?: string) => {
-    const mbNo = searchMemberNo || memberNumber;
-    if (!mbNo.trim()) { setError('Please enter a member number'); return; }
+    const mbNo = (searchMemberNo ?? memberNumber).trim();
+    if (!mbNo) { setError(t('Enter a member number')); return; }
     setIsLoading(true); setError(null); setIsSearched(true);
     try {
       const token = localStorage.getItem('accessToken');
       const res = await fetch(`${await getApiBaseUrl()}${API_ROUTES.members.balance(mbNo)}`, {
-        headers: { ...(token && { 'Authorization': `Bearer ${token}` }), 'Content-Type': 'application/json' }
+        headers: { ...(token && { 'Authorization': `Bearer ${token}` }), 'Content-Type': 'application/json' },
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-      const result = await res.json();
-
-      let bd: MemberBalanceData;
-      if (result.success && result.data) {
-        const d = result.data;
-        bd = {
-          memberNo: d.memberInfo.memberNo, memberName: d.memberInfo.memberName, officeName: d.memberInfo.officeName,
-          basicPay: d.memberInfo.basicPay?.toString() || '0', isActive: d.memberInfo.isActive,
-          membershipDeposit: '0', compulsoryDeposit: '0', shareAmount: '0', fixedDepositBalance: '0',
-          recurringDepositBalance: '0', savingsBankBalance: '0', suspenseBalance: '0',
-          regularLoanBalance: d.loans?.balances?.RLN?.toString() || '0',
-          emergencyLoanBalance: d.loans?.balances?.ELN?.toString() || '0',
-          totalLoanBalance: d.loans?.totalBalance?.toString() || '0',
-          totalAssets: d.summary?.totalAssets?.toString() || '0',
-          totalLiabilities: d.summary?.totalLiabilities?.toString() || '0',
-          netBalance: d.summary?.netBalance?.toString() || '0',
-          balanceItems: d.balanceItems || [],
-          balanceDate: localISODate()
-        };
-      } else { bd = result; }
-
-      setMemberData(bd);
-
-      let items: BalanceItem[] = [];
-      if (bd.balanceItems && bd.balanceItems.length > 0) {
-        items = bd.balanceItems.filter(i => i.balance !== 0);
-        items.forEach(i => {
-          if (i.code === 'SH') bd.shareAmount = Math.abs(i.balance).toString();
-          if (i.code === 'CD') bd.compulsoryDeposit = Math.abs(i.balance).toString();
-          if (i.code === 'RD') bd.recurringDepositBalance = Math.abs(i.balance).toString();
-          if (i.code === 'RLN') bd.regularLoanBalance = Math.abs(i.balance).toString();
-          if (i.code === 'ELN') bd.emergencyLoanBalance = Math.abs(i.balance).toString();
-        });
-      } else {
-        const raw = [
-          { code: 'MD', headName: 'Membership Deposit', balance: parseFloat(bd.membershipDeposit), type: 'asset' as const },
-          { code: 'CD', headName: 'Compulsory Deposit', balance: parseFloat(bd.compulsoryDeposit), type: 'asset' as const },
-          { code: 'SH', headName: 'Share Amount', balance: parseFloat(bd.shareAmount), type: 'asset' as const },
-          { code: 'FD', headName: 'Fixed Deposit', balance: parseFloat(bd.fixedDepositBalance), type: 'asset' as const },
-          { code: 'RD', headName: 'Recurring Deposit', balance: parseFloat(bd.recurringDepositBalance), type: 'asset' as const },
-          { code: 'SB', headName: 'Savings Bank', balance: parseFloat(bd.savingsBankBalance || '0'), type: 'asset' as const },
-          { code: 'RLN', headName: 'Regular Loan', balance: -parseFloat(bd.regularLoanBalance), type: 'liability' as const },
-          { code: 'ELN', headName: 'Emergency Loan', balance: -parseFloat(bd.emergencyLoanBalance), type: 'liability' as const },
-          { code: 'SUSP', headName: 'Suspense Balance', balance: parseFloat(bd.suspenseBalance), type: 'asset' as const }
-        ];
-        items = raw.filter(i => i.balance !== 0);
-        if (items.length === 0 && parseFloat(bd.totalLoanBalance) > 0)
-          items.push({ code: 'LOAN', headName: 'Total Loans', balance: -parseFloat(bd.totalLoanBalance), type: 'liability' });
-      }
+      const { data, items } = readBalance(await res.json());
+      setMemberData(data);
       setBalances(items);
     } catch (e: any) {
-      setError(e.message || 'Failed to fetch member balance'); setMemberData(null); setBalances([]);
-      await showDialog('error', t('Lookup Failed'), t('Could not fetch balance for member {{1}}. The member may not exist, or the server is unreachable.', { 1: mbNo }));
+      setError(e.message || t('Could not fetch the balance'));
+      setMemberData(null); setBalances([]);
+      await showDialog('error', t('Lookup failed'), t('Could not fetch balance for member {{1}}. The member may not exist, or the server is unreachable.', { 1: mbNo }));
     } finally { setIsLoading(false); }
-  }, [memberNumber]);
+  }, [memberNumber, t]);
 
-  const totalBalance = useMemo(() => balances.reduce((s, i) => s + i.balance, 0), [balances]);
-  const totalAssets = useMemo(() => balances.filter(i => i.type === 'asset').reduce((s, i) => s + i.balance, 0), [balances]);
-  const totalLiabilities = useMemo(() => Math.abs(balances.filter(i => i.type === 'liability').reduce((s, i) => s + i.balance, 0)), [balances]);
-
-  useEffect(() => {
-    if (window.electronAPI) {
-      const handler = (_: any, data: any) => { setMemberNumber(data.memberNo); handleSearch(data.memberNo); };
-      window.electronAPI.ipcRenderer?.on('member-selected', handler);
-      return () => { window.electronAPI.ipcRenderer?.removeListener?.('member-selected', handler); };
-    }
-  }, [handleSearch]);
+  const net = useMemo(() => balances.reduce((s, i) => s + i.balance, 0), [balances]);
+  const assets = useMemo(() => balances.filter((i) => i.type === 'asset').reduce((s, i) => s + i.balance, 0), [balances]);
+  const liabilities = useMemo(() => Math.abs(balances.filter((i) => i.type === 'liability').reduce((s, i) => s + i.balance, 0)), [balances]);
 
   return (
-    <div className="app-window aw-calm">
-
-      {/* Header */}
+    <div className="app-window aw-calm calc-win">
       <div className="aw-header aw-ambient aw-noprint">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Member Balance')}</h1>
-          <p className="aw-desc">{t('Real-time Financial Position')}</p>
+          <p className="aw-desc">{t('What a member holds and owes today')}</p>
         </div>
         <div className="aw-actions">
-          {isLoading && (
-            <span className="aw-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} role="status">
-              <RefreshCw size={12} className="aw-spin" /> {t('Syncing Ledger...')}
-            </span>
-          )}
-          <button type="button" onClick={clearSearch} className="aw-btn aw-btn-secondary">
-            <RefreshCw size={13} /> {t('Reset')}
-          </button>
-          <button type="button" onClick={() => window.close()} className="aw-icon-btn" aria-label={t('Close window')} data-tip={t('Close window')} data-tip-pos="bottom-end">
-            <X size={16} />
-          </button>
+          {balances.length > 0 ? (
+            <button type="button" onClick={() => window.print()} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button>
+          ) : null}
+          <button type="button" onClick={clearSearch} className="aw-btn aw-btn-ghost aw-btn-sm"><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>
         </div>
       </div>
 
-      {/* Body */}
-      <div className="aw-fit">
-        <div className="aw-split">
+      <div className="cx-body cx-two-col">
+        <section className="cx-panel aw-noprint" aria-label={t('Member')}>
+          <Group>
+            <Field id="mb-member" label={t('Member')}>
+              <MemberField id="mb-member" value={memberNumber} digitsOnly shortcuts ariaLabel={t('Member number')}
+                onChange={(v) => { setMemberNumber(v); setMemberData(null); setBalances([]); setError(null); setIsSearched(false); }}
+                onSelect={(m) => { const no = String(m.memberNo || m.mbno || ''); setMemberNumber(no); handleSearch(no); }}
+                onSubmit={(v) => { if (v.trim()) handleSearch(v); }} />
+            </Field>
+            <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleSearch()} disabled={!memberNumber.trim() || isLoading}>
+              <Wallet size={16} strokeWidth={1.5} /> {t('Show balance')}
+            </button>
+            <Status loading={isLoading} error={error} />
+          </Group>
 
-          {/* Sidebar */}
-          <div className="aw-side">
+          {memberData ? (
+            <Group title={t('Member')}>
+              <p className="cx-strong" style={{ margin: 0 }}>{memberData.memberName}</p>
+              <span className="cx-meta">{memberData.memberNo} · {memberData.officeName}</span>
+              <span className={`cx-state ${memberData.isActive ? 'is-ok' : 'is-bad'}`}>{memberData.isActive ? t('Active') : t('Suspended')}</span>
+              <span className="cx-meta">{t('Basic pay')} {inr(parseFloat(memberData.basicPay) || 0)}</span>
+            </Group>
+          ) : null}
+        </section>
 
-            {/* Search Card */}
-            <section className="aw-card">
-              <div className="aw-card-head">
-                <span className="aw-card-icon"><Search size={14} /></span>
-                <h2 className="aw-card-title">{t('Member lookup')}</h2>
-              </div>
-              <div className="aw-stack">
-                <div className="aw-input-wrap has-icon has-action">
-                  <User size={13} />
-                  <input type="text" value={memberNumber}
-                    onChange={(e) => { setMemberNumber(e.target.value.replace(/[^0-9]/g, '')); setMemberData(null); setBalances([]); setError(null); setIsSearched(false); }}
-                    onKeyDown={handleMemberNoKeyDown}
-                    placeholder={t('Member ID...')}
-                    aria-label={t('Member ID')}
-                    className="aw-input"
-                  />
-                  <button type="button" onClick={handleMemberLookup} className="aw-input-action" aria-label={t('Search members')} data-tip={t('Search members')} data-tip-pos="bottom-end">
-                    <Search size={13} />
-                  </button>
-                </div>
-                <button type="button" onClick={() => handleSearch()} disabled={!memberNumber.trim() || isLoading}
-                  className="aw-btn aw-btn-primary" style={{ width: '100%' }}>
-                  <Database size={13} /> {t('Scan Balance')}
-                </button>
-                {error && <div className="aw-alert aw-alert-danger aw-fade-in" role="alert" style={{ marginBottom: 0 }}>{error}</div>}
-              </div>
-            </section>
-
-            {/* Member Profile */}
-            {memberData && (
-              <section className="aw-card aw-fade-in">
-                <div className="aw-panel aw-panel-accent" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span className="aw-avatar"><User size={16} /></span>
-                  <div className="min-w-0">
-                    <p className="aw-strong" style={{ textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{memberData.memberName}</p>
-                    <span className="aw-meta">{memberData.memberNo}</span>
-                  </div>
-                </div>
-                <div className="aw-rows" style={{ marginTop: 8 }}>
-                  <div className="aw-row">
-                    <span className="aw-row-label">{t('Status')}</span>
-                    <span className={`aw-pill ${memberData.isActive ? 'tone-success' : 'tone-danger'}`}>
-                      {memberData.isActive ? t('Active') : t('Suspended')}
-                    </span>
-                  </div>
-                  <div className="aw-row">
-                    <span className="aw-row-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><Building2 size={13} /> {t('Office')}</span>
-                    <span className="aw-row-value" style={{ textTransform: 'uppercase', textAlign: 'right' }}>{memberData.officeName}</span>
-                  </div>
-                  <div className="aw-row">
-                    <span className="aw-row-label" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}><IndianRupee size={13} /> {t('Basic')}</span>
-                    <span className="aw-row-value">₹{parseFloat(memberData.basicPay).toLocaleString('en-IN')}</span>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {/* Position Summary */}
-            {balances.length > 0 && (
-              <section className="aw-card aw-fade-in">
-                <div className="aw-card-head">
-                  <span className="aw-card-icon"><PieChart size={14} /></span>
-                  <h2 className="aw-card-title">{t('Position summary')}</h2>
-                </div>
-                <div className="aw-stack">
-                  <div className="aw-stat aw-stat-left tone-success">
-                    <div className="aw-stat-head" style={{ justifyContent: 'space-between' }}>
-                      <span className="aw-stat-label">{t('Gross Assets')}</span>
-                      <ArrowUpRight size={14} />
-                    </div>
-                    <div className="aw-stat-value">₹{totalAssets.toLocaleString('en-IN')}</div>
-                  </div>
-                  <div className="aw-stat aw-stat-left tone-danger">
-                    <div className="aw-stat-head" style={{ justifyContent: 'space-between' }}>
-                      <span className="aw-stat-label">{t('Gross Liabilities')}</span>
-                      <ArrowDownRight size={14} />
-                    </div>
-                    <div className="aw-stat-value">₹{totalLiabilities.toLocaleString('en-IN')}</div>
-                  </div>
-                  <div className={`aw-stat aw-stat-left ${totalBalance >= 0 ? '' : 'tone-danger'}`}>
-                    <div className="aw-stat-head" style={{ justifyContent: 'space-between' }}>
-                      <span className="aw-stat-label">{t('Net Liquidity')}</span>
-                      <ShieldCheck size={14} />
-                    </div>
-                    <div className="aw-stat-value">
-                      ₹{Math.abs(totalBalance).toLocaleString('en-IN')}
-                      <small>{totalBalance >= 0 ? t('Surplus') : t('Deficit')}</small>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            )}
-
-          </div>
-
-          {/* Main Ledger Panel */}
-          <section className="aw-card aw-main">
-            <div className="aw-main-head aw-noprint">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="aw-card-icon"><FileText size={14} /></span>
-                <div>
-                  <h2 className="aw-card-title">{t('Global ledger stream')}</h2>
-                  {memberData && <p className="aw-meta">{t('Snapshot:')} {memberData.balanceDate}</p>}
-                </div>
-              </div>
-              {balances.length > 0 && (
-                <button type="button" onClick={() => window.print()} className="aw-btn aw-btn-secondary" data-tip={t('Print this balance')} data-tip-pos="bottom-end">
-                  <Printer size={13} /> {t('Print')}
-                </button>
-              )}
-            </div>
-
-            <div className="aw-main-body">
-              {balances.length > 0 ? (
-                <div className="aw-fade-in">
-                  <table className="aw-table">
-                    <thead>
-                      <tr>
-                        {['Code', 'Account Structure', 'Class', 'Balance'].map((h, i) => (
-                          <th key={h} className={i === 3 ? 'is-right' : i === 2 ? 'is-center' : ''}>{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {balances.map(item => (
-                        <tr key={item.code}>
-                          <td><span className="aw-code font-mono">{item.code}</span></td>
-                          <td>
-                            <span style={{ textTransform: 'uppercase' }}>{item.headName}</span>
-                            <span className="aw-meta" style={{ textTransform: 'uppercase' }}>{t('Ref_')}{item.code}</span>
-                          </td>
-                          <td className="is-center">
-                            <span className={`aw-pill ${item.type === 'asset' ? 'tone-success' : 'tone-danger'}`} style={{ textTransform: 'uppercase' }}>
-                              {item.type}
-                            </span>
-                          </td>
-                          <td className={`is-right ${item.balance >= 0 ? 'is-success' : 'is-danger'}`}>
-                            ₹{Math.abs(item.balance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                            {item.balance < 0 && <span className="aw-meta" style={{ display: 'inline', marginLeft: 4 }}>Dr</span>}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-
-                  <div className="aw-totals">
-                    <div>
-                      <span className="aw-label">{t('Computation')}</span>
-                      <span className="aw-strong">{t('Dynamic')}</span>
-                    </div>
-                    <div>
-                      <span className="aw-label">{t('Final Position')}</span>
-                      <span className={`aw-total-value ${totalBalance >= 0 ? '' : 'tone-danger'}`}>
-                        ₹{Math.abs(totalBalance).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        <small>{totalBalance >= 0 ? 'CR' : 'DR'}</small>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ) : isSearched && !isLoading ? (
-                <div className="aw-empty" style={{ minHeight: '100%' }}>
-                  <Calculator size={40} />
-                  <strong className="aw-strong">{t('Zero Balance')}</strong>
-                  <span>{error ? t('System error occurred.') : t('All accounts at zero.')}</span>
-                  <button type="button" onClick={clearSearch} className="aw-btn aw-btn-primary" style={{ marginTop: 8 }}>
-                    {t('Select Another')}
-                  </button>
-                </div>
-              ) : (
-                <div className="aw-empty" style={{ minHeight: '100%' }}>
-                  <Calculator size={48} />
-                  <strong className="aw-strong">{t('Sync Member Ledger')}</strong>
-                  <span>{t('Enter')} <strong style={{ color: 'var(--aw-accent)' }}>{t('Member ID')}</strong> {t('to initialize balance discovery')}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="aw-main-foot aw-noprint">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <span><i className="aw-status-dot" />{t('Recon Online')}</span>
-                <span>{t('Integrity:')} <span style={{ color: 'var(--aw-success)' }}>{t('Verified')}</span></span>
-              </div>
-              <span className="aw-pill">RECON_V12.1</span>
-            </div>
-          </section>
-
+        <div className="cx-result">
+          {balances.length > 0 && memberData ? (
+            <>
+              <Hero label={net >= 0 ? t('Net position, surplus') : t('Net position, deficit')} value={inr(Math.abs(net))}
+                sub={`${t('As on')} ${memberData.balanceDate}`} />
+              <Facts items={[{ label: t('Holds'), value: inr(assets) }, { label: t('Owes'), value: inr(liabilities) }]} />
+              <DataTable label={t('Balances')} rows={balances} cols={[
+                { key: 'c', label: t('Code'), muted: true },
+                { key: 'h', label: t('Account'), strong: true, render: (r) => t(r.headName) },
+                { key: 't', label: t('Kind'), render: (r) => (r.type === 'asset' ? t('Holds') : t('Owes')) },
+                { key: 'b', label: t('Balance'), num: true, render: (r) => `${inr(Math.abs(r.balance))} ${r.balance < 0 ? 'Dr' : 'Cr'}` },
+              ]} foot={['', t('Net'), '', `${inr(Math.abs(net))} ${net < 0 ? 'Dr' : 'Cr'}`]} />
+            </>
+          ) : isSearched && !isLoading && !error ? (
+            <Notice tone="info">{t('Every account of this member is at zero.')}</Notice>
+          ) : !error ? (
+            <Waiting icon={<Wallet size={24} strokeWidth={1.5} />} text={t('Pick a member to see the balances.')} />
+          ) : null}
         </div>
       </div>
     </div>

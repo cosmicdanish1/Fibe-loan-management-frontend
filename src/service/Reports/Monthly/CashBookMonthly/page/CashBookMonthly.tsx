@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { DatePicker } from 'antd';
 import { Printer, FileDown, Settings, RefreshCw, FileText } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
-import dayjs, { Dayjs } from 'dayjs';
+import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
+import dayjs from 'dayjs';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { csvCell, round2 } from '@/utils/csv';
 import { escapeHtml } from '@/utils/html';
@@ -91,7 +92,8 @@ function buildCashBookMonthlyLines(
 }
 
 const CashBookMonthly: React.FC = () => {
-  const [selectedMonth, setSelectedMonth] = useState<Dayjs | null>(dayjs());
+  // As the legacy: the month opens on the month of the Day-End working date
+  const { toDate: selectedMonth, setToDate: setSelectedMonth, resetPeriod } = useWorkingReportPeriod('month');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [data, setData] = useState<CashBookData[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
@@ -238,7 +240,7 @@ const CashBookMonthly: React.FC = () => {
       switcher={<ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />}
       actions={
         <>
-          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => setSelectedMonth(dayjs())}><RefreshCw size={14} /> Reset</button>
+          <button type="button" className="aw-btn aw-btn-ghost" onClick={resetPeriod}><RefreshCw size={14} /> Reset</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handleExportCSV} disabled={data.length === 0}><FileDown size={14} /> CSV</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={data.length === 0}><Printer size={14} /> Print</button>
         </>

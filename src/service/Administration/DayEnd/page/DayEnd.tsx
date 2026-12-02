@@ -19,6 +19,7 @@ import type { DayendDisplayProps } from '../interface/dayend';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
+import DateInput from '../../../../components/shared/kit/DateInput';
 
 const MetricCard: React.FC<DayendDisplayProps & { icon: React.ReactNode; tone?: string }> = ({
   label,
@@ -135,7 +136,7 @@ const DayEnd: React.FC = () => {
               </p>
               <div>
                 <label className="aw-label" htmlFor="de-init">{t('Current Working Date')}</label>
-                <input id="de-init" type="date" value={initDate} onChange={(e) => setInitDate(e.target.value)} className="aw-input" />
+                <DateInput id="de-init"  value={initDate} onChange={(e) => setInitDate(e.target.value)} className="aw-input" />
               </div>
               <button
                 type="button"
@@ -345,10 +346,8 @@ const DayEnd: React.FC = () => {
         <div className="aw-stack">
           <div>
             <label className="aw-label" htmlFor="de-next">{t('Date')}</label>
-            <input
-              id="de-next"
-              type="date"
-              value={nextWorkingDate}
+            <DateInput
+              id="de-next"  value={nextWorkingDate}
               onChange={(e) => setNextWorkingDate(e.target.value)}
               min={getDefaultNextDate()}
               className="aw-input"

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ClipboardCopy, Delete, History, RotateCcw } from 'lucide-react';
+import { Check, ClipboardCopy, Delete, RotateCcw } from 'lucide-react';
+import { Explainer, Notice } from '../../../../components/calc/CalcKit';
 import { copyText } from '../lib/format';
 
 /**
@@ -73,50 +74,49 @@ const ScratchPadTab: React.FC<{ rules?: unknown }> = () => {
   const add = (k: string) => { setExpr((x) => x + k); setError(null); ref.current?.focus(); };
 
   return (
-    <div className="aw-fit" style={{ display: 'flex', justifyContent: 'center', padding: 'var(--aw-pad)' }}>
-      <div className="aw-two" style={{ width: '100%', maxWidth: 920, alignItems: 'start' }}>
-        <section className="aw-card">
-          <div className="aw-card-head"><span className="aw-card-icon"><Delete size={14} /></span><h2 className="aw-card-title">{t('Scratch-pad')}</h2></div>
-          <div className="aw-stack">
-            <input ref={ref} className="aw-input" style={{ fontSize: 20, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }} value={expr} autoFocus
-              aria-label={t('Expression')} placeholder="12500 × 12% + 300"
-              onChange={(e) => { setExpr(e.target.value.replace(/[^0-9+\-*/×÷−%().,\s]/g, '')); setError(null); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); equals(); } if (e.key === 'Escape') setExpr(''); }} />
-            <div className="aw-stat aw-stat-left tone-info" aria-live="polite">
-              <span className="aw-stat-label">{t('Result')}</span>
-              <div className="aw-stat-value">{live === null ? '—' : fmt(live)}</div>
-            </div>
-            {error && <p className="aw-muted" role="alert" style={{ color: 'var(--aw-danger)' }}>{error}</p>}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-              {KEYS.map((k) => <button key={k} type="button" className="aw-btn aw-btn-secondary" onClick={() => add(k)}>{k}</button>)}
-              <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setExpr(''); setError(null); }}><RotateCcw size={13} /> C</button>
-              <button type="button" className="aw-btn aw-btn-ghost" onClick={() => setExpr((x) => x.slice(0, -1))}><Delete size={13} /></button>
-              <button type="button" className="aw-btn aw-btn-primary" style={{ gridColumn: 'span 2' }} onClick={equals}>=</button>
-            </div>
-            <p className="aw-muted">{t('Type or tap. Enter = equals, Esc = clear. 10% means 0.10, so 5000 × 12% = 600.')}</p>
-          </div>
+    <>
+      <section className="cx-panel" aria-label={t('Scratch-pad')}>
+        <input ref={ref} className="cx-pad-display" value={expr} autoFocus
+          aria-label={t('Expression')} placeholder="12500 × 12% + 300"
+          onChange={(e) => { setExpr(e.target.value.replace(/[^0-9+\-*/×÷−%().,\s]/g, '')); setError(null); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); equals(); } if (e.key === 'Escape') setExpr(''); }} />
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        <div className="cx-pad-keys">
+          {KEYS.map((k) => <button key={k} type="button" className="aw-btn aw-btn-secondary" onClick={() => add(k)}>{k}</button>)}
+          <button type="button" className="aw-btn aw-btn-ghost" aria-label={t('Clear')} onClick={() => { setExpr(''); setError(null); }}><RotateCcw size={14} strokeWidth={1.5} /> C</button>
+          <button type="button" className="aw-btn aw-btn-ghost" aria-label={t('Delete last')} onClick={() => setExpr((x) => x.slice(0, -1))}><Delete size={14} strokeWidth={1.5} /></button>
+          <button type="button" className="aw-btn aw-btn-primary" style={{ gridColumn: 'span 2' }} onClick={equals}>=</button>
+        </div>
+        <Explainer label={t('Keys and percent')}>{t('Type or tap. Enter = equals, Esc = clear. 10% means 0.10, so 5000 × 12% = 600.')}</Explainer>
+      </section>
+
+      <div className="cx-result">
+        <section className="cx-hero" aria-live="polite">
+          <p className="cx-hero-label">{t('Result')}</p>
+          <p className="cx-hero-value">{live === null ? '—' : fmt(live)}</p>
         </section>
-        <section className="aw-card">
-          <div className="aw-card-head">
-            <span className="aw-card-icon"><History size={14} /></span><h2 className="aw-card-title">{t('History')}</h2>
-          </div>
-          <div className="aw-stack">
-            {hist.length === 0 && <p className="aw-muted">{t('Your calculations in this window appear here. Nothing is saved.')}</p>}
-            {hist.map((h, i) => (
-              <div key={i} className="aw-row" style={{ cursor: 'pointer' }} onClick={() => setExpr(String(h.r))} role="button" tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter') setExpr(String(h.r)); }}>
-                <span className="aw-row-label">{h.e}</span><span className="aw-row-value">= {fmt(h.r)}</span>
-              </div>
-            ))}
-            {hist.length > 0 && (
+
+        <section className="cx-panel">
+          <div className="cx-result-head">
+            <h2 className="cx-result-title">{t('History')}</h2>
+            {hist.length > 0 ? (
               <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={async () => {
                 if (await copyText(hist.slice().reverse().map((h) => `${h.e} = ${fmt(h.r)}`).join('\n'))) { setCopied(true); setTimeout(() => setCopied(false), 1800); }
-              }}>{copied ? <Check size={13} /> : <ClipboardCopy size={13} />} {copied ? t('Copied') : t('Copy history')}</button>
-            )}
+              }}>{copied ? <Check size={14} strokeWidth={1.5} /> : <ClipboardCopy size={14} strokeWidth={1.5} />} {copied ? t('Copied') : t('Copy')}</button>
+            ) : null}
           </div>
+          {hist.length === 0 ? <p className="cx-label" style={{ margin: 0 }}>{t('Your sums appear here. Nothing is saved.')}</p> : (
+            <div className="cx-history">
+              {hist.map((h, i) => (
+                <button key={i} type="button" className="cx-history-row" onClick={() => setExpr(String(h.r))}>
+                  <span>{h.e}</span><span>= {fmt(h.r)}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       </div>
-    </div>
+    </>
   );
 };
 

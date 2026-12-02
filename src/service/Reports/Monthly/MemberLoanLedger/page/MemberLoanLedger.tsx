@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { DatePicker, Select } from 'antd';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { Printer, FileDown, Settings, RefreshCw, FileText, Search } from 'lucide-react';
-import dayjs, { Dayjs } from 'dayjs';
+import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
+import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { csvCell } from '@/utils/csv';
@@ -112,8 +113,8 @@ const MemberLoanLedger: React.FC = () => {
   const [memberNo, setMemberNo] = useState<string>('');
   const [loanCaseNo, setLoanCaseNo] = useState<string>('');
   const [memberName, setMemberName] = useState<string>('');
-  const [fromDate, setFromDate] = useState<Dayjs | null>(dayjs().startOf('month'));
-  const [toDate, setToDate] = useState<Dayjs | null>(dayjs());
+  // As the legacy: the period opens on the Day-End working date (From = start of its month)
+  const { fromDate, toDate, setFromDate, setToDate, resetPeriod } = useWorkingReportPeriod('month');
   const [memberInfo, setMemberInfo] = useState<MemberInfo | null>(null);
   const [loanCases, setLoanCases] = useState<string[]>([]);
   const [openingBalance, setOpeningBalance] = useState<number>(0);
@@ -301,7 +302,7 @@ const MemberLoanLedger: React.FC = () => {
       switcher={<ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />}
       actions={
         <>
-          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setMemberNo(''); setMemberName(''); setLoanCaseNo(''); setLoanCases([]); setData([]); setMemberInfo(null); setOpeningBalance(0); setFromDate(dayjs().startOf('month')); setToDate(dayjs()); }}><RefreshCw size={14} /> Reset</button>
+          <button type="button" className="aw-btn aw-btn-ghost" onClick={() => { setMemberNo(''); setMemberName(''); setLoanCaseNo(''); setLoanCases([]); setData([]); setMemberInfo(null); setOpeningBalance(0); resetPeriod(); }}><RefreshCw size={14} /> Reset</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={exportToCSV} disabled={!(data.length > 0)}><FileDown size={14} /> CSV</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!(data.length > 0)}><Printer size={14} /> Print</button>
         </>

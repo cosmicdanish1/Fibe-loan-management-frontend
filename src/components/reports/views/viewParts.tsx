@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import './proViews.css';
 import { fmt, fmtShort } from './format';
 
 /** Bars and the bridge start empty and grow in once, so the day "builds up" on load. */

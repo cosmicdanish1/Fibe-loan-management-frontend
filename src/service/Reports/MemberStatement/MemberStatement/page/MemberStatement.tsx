@@ -11,11 +11,14 @@ import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useMemStmtSpec } from '../views/memStmtPro';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 // ── types ─────────────────────────────────────────────────────────────────────
 interface SummaryItem { headCode: string; headName: string; balance: number; }
 interface MemberStatementData {
   transactions?: any[];
+  openings?: Record<string, number>;
+  headNames?: Record<string, string>;
   summary?: SummaryItem[];
   memberName?: string;
 }
@@ -47,8 +50,9 @@ const isPayment = (item: SummaryItem) =>
 
 // Derive per-head balances from the ledger transactions returned by the backend
 // (asset heads 'A...' e.g. loans: DR - CR; other heads: CR - DR; 'I...' interest/income heads are not balances)
-const deriveSummary = (transactions: any[]): SummaryItem[] => {
-  const map = new Map<string, number>();
+const deriveSummary = (transactions: any[], openings: Record<string, number> = {}, headNames: Record<string, string> = {}): SummaryItem[] => {
+  // the balance the member carried into the ledger (fundsmaster) is part of every balance (ES-718)
+  const map = new Map<string, number>(Object.entries(openings).filter(([, v]) => Number(v)).map(([k, v]) => [k, Number(v)]));
   for (const t of transactions || []) {
     const code = String(t.code || '').trim();
     // Show every head exactly as it sits in the ledger (decision on ES-73): no heads are hidden.
@@ -59,7 +63,7 @@ const deriveSummary = (transactions: any[]): SummaryItem[] => {
     map.set(code, (map.get(code) || 0) + signed);
   }
   return Array.from(map.entries())
-    .map(([headCode, balance]) => ({ headCode, headName: headCode, balance: Math.round(balance * 100) / 100 }))
+    .map(([headCode, balance]) => ({ headCode, headName: headNames[headCode] || headCode, balance: Math.round(balance * 100) / 100 }))
     .filter(s => s.balance !== 0);
 };
 
@@ -189,7 +193,7 @@ const MemberStatement: React.FC = () => {
       }
       const data: MemberStatementData | null = response.data;
       if (data) {
-        const summary = data.summary || deriveSummary(data.transactions || []);
+        const summary = data.summary || deriveSummary(data.transactions || [], data.openings, data.headNames);
         setSummaryData(summary);
         if (data.memberName) setMemberName(data.memberName);
 
@@ -268,7 +272,7 @@ const MemberStatement: React.FC = () => {
             <input className="aw-input" value={memberName} readOnly placeholder="Selected member name" aria-label="Member name" />
             <div>
               <label className="aw-label" htmlFor="ms-date"><Calendar size={11} style={{ marginRight: 4, verticalAlign: -1 }} />As on date</label>
-              <input id="ms-date" type="date" className="aw-input" value={asOnDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setAsOnDate(dayjs(e.target.value))} />
+              <DateInput id="ms-date"  className="aw-input" value={asOnDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setAsOnDate(dayjs(e.target.value))} />
             </div>
             <OutputChoice value={outputType} onChange={setOutputType} id="ms-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={loading} style={{ width: '100%' }}>

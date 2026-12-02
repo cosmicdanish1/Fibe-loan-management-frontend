@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import './proViews.css';
 
 export interface TermCol<T> {
   key: string;

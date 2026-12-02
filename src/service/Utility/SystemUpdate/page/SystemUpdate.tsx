@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { X, RefreshCw, UploadCloud, CheckCircle2, AlertCircle, ServerCog, Trash2, Download, ChevronRight } from 'lucide-react';
+import { Download, RefreshCw, Trash2, UploadCloud } from 'lucide-react';
 import { message } from 'antd';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../services/api';
@@ -7,7 +7,8 @@ import { useAuth } from '../../../../auth/context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import compatibility from '../compatibility.json';
 import releaseNotes from '../../../../features/onboarding/whatsNew/releaseNotes.json';
-import './SystemUpdate.css';
+import { DataTable, Facts, Field, Group, Notice, Reveal, TabSeg } from '../../../../components/calc/CalcKit';
+import '../../../../components/calc/calc.css';
 
 interface AppUpdateState {
   status: 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'error';
@@ -29,7 +30,7 @@ interface AppUpdateState {
 
 interface Notes { title?: string; new?: string[]; improved?: string[]; fixed?: string[] }
 
-const cmpVer = (a: string, b: string): number => {
+export const cmpVer = (a: string, b: string): number => {
   const pa = a.split('.').map((n) => parseInt(n, 10) || 0);
   const pb = b.split('.').map((n) => parseInt(n, 10) || 0);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -38,9 +39,9 @@ const cmpVer = (a: string, b: string): number => {
   }
   return 0;
 };
-const inRange = (backend: string, min: string, max: string | null | undefined) =>
+export const inRange = (backend: string, min: string, max: string | null | undefined) =>
   cmpVer(backend, min) >= 0 && (!max || cmpVer(backend, max) <= 0);
-const rangeLabel = (min: string, max: string | null | undefined) => (max ? `${min} to ${max}` : `${min} or newer`);
+export const rangeLabel = (min: string, max: string | null | undefined) => (max ? `${min} to ${max}` : `${min} or newer`);
 
 const getUpdater = () => (window as any).electronAPI?.updater as undefined | {
   getState: () => Promise<AppUpdateState | null>;
@@ -51,14 +52,14 @@ const getUpdater = () => (window as any).electronAPI?.updater as undefined | {
 };
 
 const NotesBlock: React.FC<{ notes: Notes | null; empty: string }> = ({ notes, empty }) => {
-  if (!notes) return <p className="aw-muted" style={{ margin: 0 }}>{empty}</p>;
+  if (!notes) return <p className="cx-text">{empty}</p>;
   const groups: [string, string[] | undefined][] = [['New', notes.new], ['Improved', notes.improved], ['Fixed', notes.fixed]];
   return (
     <>
       {groups.filter(([, items]) => items && items.length).map(([label, items]) => (
-        <div className="su-notes-group" key={label}>
-          <div className="su-notes-label">{label}</div>
-          <ul className="su-notes-list">{items!.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        <div key={label}>
+          <p className="cx-meta" style={{ margin: '4px 0 2px' }}>{label}</p>
+          <ul className="cx-text" style={{ margin: 0, paddingLeft: 20 }}>{items!.map((x, i) => <li key={i}>{x}</li>)}</ul>
         </div>
       ))}
     </>
@@ -119,13 +120,7 @@ const POLL_GIVE_UP_MS = 15 * 60 * 1000;
 
 const unwrap = (res: any) => (res && typeof res === 'object' && 'data' in res ? res.data : res);
 const errorOf = (res: any, fallback: string) => res?.error || res?.message || fallback;
-const sizeLabel = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`);
-
-const closeWindow = () => {
-  const api = (window as any).electronAPI;
-  if (api?.ipcRenderer?.send) api.ipcRenderer.send('window-close');
-  else window.close();
-};
+export const sizeLabel = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`);
 
 const stateText: Record<LastUpdate['state'], string> = {
   running: 'In progress',
@@ -343,295 +338,208 @@ const SystemUpdate: React.FC = () => {
   else if (status?.remoteConfigured) backLine = { tone: 'warn', text: t('Not checked yet.') };
   else backLine = { tone: 'warn', text: t('Updated by hand on the server PC. Automatic check is not set up here.') };
 
+  const tone = (x: 'ok' | 'new' | 'warn' | 'bad') => (x === 'ok' ? 'is-ok' : x === 'bad' ? 'is-bad' : x === 'warn' ? 'is-warn' : 'is-live');
+
   return (
-    <div className="app-window aw-calm">
+    <div className="app-window aw-calm calc-win">
       <div className="aw-header aw-ambient">
         <div className="min-w-0">
           <h1 className="aw-title">{t('System Update')}</h1>
-          <p className="aw-desc" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ServerCog size={12} /> {t('Versions of this app and the server, what changed, and which pairs work together.')}
-          </p>
+          <p className="aw-desc">{t('This app and the server: versions, changes, and which pairs work together')}</p>
         </div>
         <div className="aw-actions">
-          <button type="button" onClick={() => { void load(); void updater?.check(); }} disabled={loading || applying} className="aw-icon-btn" aria-label={t('Refresh')} data-tip={t('Refresh')} data-tip-pos="bottom-end">
-            <RefreshCw size={14} className={loading ? 'aw-spin' : ''} />
+          <button type="button" onClick={() => { void load(); void updater?.check(); }} disabled={loading || applying} className="aw-btn aw-btn-ghost aw-btn-sm">
+            <RefreshCw size={14} strokeWidth={1.5} className={loading ? 'aw-spin' : undefined} /> {t('Refresh')}
           </button>
-          <button type="button" onClick={closeWindow} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Close')}</button>
         </div>
       </div>
 
-      <div className="aw-content">
+      <div className="cx-body cx-single">
         {!isAdmin ? (
-          <section className="aw-card" style={{ maxWidth: 640, margin: '0 auto' }}>
-            <div className="aw-alert aw-alert-warning"><AlertCircle size={16} /><span>{t('Only an administrator can update the server.')}</span></div>
-          </section>
+          <Notice tone="warn">{t('Only an administrator can update the server.')}</Notice>
         ) : (
-          <div className="aw-stack" style={{ maxWidth: 960, margin: '0 auto' }}>
-            {error && <div className="aw-alert aw-alert-danger" role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
+          <div className="cx-result" style={{ maxWidth: 960, margin: '0 auto', width: '100%' }}>
+            {error ? <Notice tone="error">{error}</Notice> : null}
+            {applying ? (
+              <Notice tone="info">
+                <RefreshCw size={14} strokeWidth={1.5} className="aw-spin" /> {t('Updating the server to')} <strong>{applyTarget}</strong>. {t('The server stops and restarts. Keep this window open and do not switch the server off.')}
+              </Notice>
+            ) : null}
 
-            {applying && (
-              <div className="aw-alert aw-alert-info" role="status">
-                <RefreshCw size={16} className="aw-spin" />
-                <span>
-                  {t('Updating the server to')} <strong>{applyTarget}</strong>. The server will stop and restart, and you will be
-                  signed out of anything that needs it. Please keep this window open and do not switch the server off.
-                </span>
-              </div>
-            )}
-
-            <div className="su-grid">
-              {/* ---- App (frontend) ---- */}
-              <section className="aw-card su-product">
-                <div className="su-product-head">
-                  <div>
-                    <div className="su-product-name">{t('App')}</div>
-                    <div className="su-product-sub">{t('The program installed on this PC')}</div>
-                  </div>
-                  <button type="button" className="aw-btn aw-btn-secondary" disabled={!updater || dev || appBusy || app?.status === 'checking' || app?.status === 'downloading'} onClick={() => void runApp(() => updater?.check())}>
-                    <RefreshCw size={13} className={app?.status === 'checking' ? 'aw-spin' : ''} /> {t('Check')}
-                  </button>
-                </div>
-                <div className="su-versions">
-                  <div><div className="su-ver-label">{t('Installed')}</div><div className="su-ver-num">{installedFront || '…'}</div></div>
-                  <div><div className="su-ver-label">{t('Latest')}</div><div className={`su-ver-num ${frontAvailable ? 'is-new' : 'is-none'}`}>{frontAvailable ?? (app?.checkedAt && !dev ? installedFront : '–')}</div></div>
-                </div>
-                <div className="su-status"><span className={`su-dot ${frontLine.tone}`} /><span>{frontLine.text}</span></div>
-                {appMsg && <div className="aw-alert aw-alert-danger" role="alert"><AlertCircle size={16} /><span>{appMsg}</span></div>}
-                {app?.dayEndInProgress && frontAvailable && <div className="su-status"><span className="su-dot warn" /><span>{t('Day-end is running. Install after it finishes.')}</span></div>}
-                {app?.status === 'downloading' && <div className="su-progress" role="progressbar" aria-valuenow={app.progress ?? 0} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${app.progress ?? 0}%` }} /></div>}
-                <div className="su-actions">
-                  {app?.status === 'available' && (
-                    <button type="button" className="aw-btn aw-btn-primary" disabled={appBusy || app.kind !== 'minor' || !!app.dayEndInProgress} onClick={() => void runApp(() => updater?.download())}>
-                      <Download size={13} /> {t('Download {{1}}', { 1: app.version })}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
+              <section className="cx-panel" aria-label={t('App')}>
+                <Group title={t('App')}>
+                  <p className="cx-meta" style={{ margin: 0 }}>{t('The program installed on this PC')}</p>
+                  <Facts items={[
+                    { label: t('Installed'), value: installedFront || '—' },
+                    { label: t('Latest'), value: frontAvailable ?? (app?.checkedAt && !dev ? installedFront : '—') },
+                  ]} />
+                  <span className={`cx-state ${tone(frontLine.tone)}`}>{frontLine.text}</span>
+                  {appMsg ? <Notice tone="error">{appMsg}</Notice> : null}
+                  {app?.dayEndInProgress && frontAvailable ? <Notice tone="warn">{t('Day-end is running. Install after it finishes.')}</Notice> : null}
+                  {app?.status === 'downloading' ? (
+                    <div className="cx-bar" role="progressbar" aria-label={t('Download progress')} aria-valuenow={app.progress ?? 0} aria-valuemin={0} aria-valuemax={100}>
+                      <span className="cx-bar-b" style={{ width: `${app.progress ?? 0}%` }} />
+                    </div>
+                  ) : null}
+                  <div className="cx-actions-end" style={{ justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+                    <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" disabled={!updater || dev || appBusy || app?.status === 'checking' || app?.status === 'downloading'} onClick={() => void runApp(() => updater?.check())}>
+                      <RefreshCw size={14} strokeWidth={1.5} className={app?.status === 'checking' ? 'aw-spin' : undefined} /> {t('Check')}
                     </button>
-                  )}
-                  {app?.status === 'downloading' && <button type="button" className="aw-btn aw-btn-primary" disabled>{t('Downloading')} {app.progress ?? 0}%</button>}
-                  {app?.status === 'downloaded' && (
-                    <>
-                      <button type="button" className="aw-btn aw-btn-primary" disabled={appBusy || !!app.dayEndInProgress} onClick={() => void runApp(() => updater?.install('now'))}>{t('Restart and install')}</button>
-                      <button type="button" className="aw-btn aw-btn-secondary" disabled={appBusy || app.installOnQuit} onClick={() => void runApp(() => updater?.install('on-quit'))}>{app.installOnQuit ? t('Will install when you close the app') : t('Install when I close the app')}</button>
-                    </>
-                  )}
-                </div>
-                {app?.checkedAt && <div className="su-meta"><span>{t('Last checked')} <strong>{dayjs(app.checkedAt).format('DD MMM YYYY HH:mm')}</strong></span></div>}
+                    {app?.status === 'available' ? (
+                      <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" disabled={appBusy || app.kind !== 'minor' || !!app.dayEndInProgress} onClick={() => void runApp(() => updater?.download())}>
+                        <Download size={14} strokeWidth={1.5} /> {t('Download {{1}}', { 1: app.version })}
+                      </button>
+                    ) : null}
+                    {app?.status === 'downloading' ? <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" disabled>{t('Downloading')} {app.progress ?? 0}%</button> : null}
+                    {app?.status === 'downloaded' ? (
+                      <>
+                        <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" disabled={appBusy || !!app.dayEndInProgress} onClick={() => void runApp(() => updater?.install('now'))}>{t('Restart and install')}</button>
+                        <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" disabled={appBusy || app.installOnQuit} onClick={() => void runApp(() => updater?.install('on-quit'))}>{app.installOnQuit ? t('Will install when you close the app') : t('Install when I close the app')}</button>
+                      </>
+                    ) : null}
+                  </div>
+                  {app?.checkedAt ? <p className="cx-meta" style={{ margin: 0 }}>{t('Last checked')} {dayjs(app.checkedAt).format('DD MMM YYYY, HH:mm')}</p> : null}
+                </Group>
               </section>
 
-              {/* ---- Server (backend) ---- */}
-              <section className="aw-card su-product">
-                <div className="su-product-head">
-                  <div>
-                    <div className="su-product-name">{t('Server')}</div>
-                    <div className="su-product-sub">{t('The program on the server PC, with the database')}</div>
+              <section className="cx-panel" aria-label={t('Server')}>
+                <Group title={t('Server')}>
+                  <p className="cx-meta" style={{ margin: 0 }}>{t('The program on the server PC, with the database')}</p>
+                  <Facts items={[
+                    { label: t('Installed'), value: status?.currentVersion ?? '—' },
+                    { label: t('Latest'), value: remote?.latest?.version ?? '—' },
+                  ]} />
+                  <span className={`cx-state ${tone(backLine.tone)}`}>{backLine.text}</span>
+                  <p className="cx-meta" style={{ margin: 0 }}>
+                    Node {status?.nodeVersion ?? '—'} · {t('Backup tool')} {status ? (status.pgDumpFound ? t('found') : t('not found')) : '—'}
+                  </p>
+                  <div className="cx-actions-end" style={{ justifyContent: 'flex-start' }}>
+                    <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" disabled={!status?.remoteConfigured || checking || applying || job?.state === 'downloading'} onClick={() => void checkRemote()} data-tip={status?.remoteConfigured ? undefined : t('No update token on this server')}>
+                      <RefreshCw size={14} strokeWidth={1.5} className={checking ? 'aw-spin' : undefined} /> {t('Check')}
+                    </button>
                   </div>
-                  <button type="button" className="aw-btn aw-btn-secondary" disabled={!status?.remoteConfigured || checking || applying || job?.state === 'downloading'} onClick={() => void checkRemote()} data-tip={status?.remoteConfigured ? undefined : t('No update token on this server')}>
-                    <RefreshCw size={13} className={checking ? 'aw-spin' : ''} /> {t('Check')}
-                  </button>
-                </div>
-                <div className="su-versions">
-                  <div><div className="su-ver-label">{t('Installed')}</div><div className="su-ver-num">{status?.currentVersion ?? '…'}</div></div>
-                  <div><div className="su-ver-label">{t('Latest')}</div><div className={`su-ver-num ${backendHasNew ? 'is-new' : 'is-none'}`}>{remote?.latest?.version ?? '–'}</div></div>
-                </div>
-                <div className="su-status"><span className={`su-dot ${backLine.tone}`} /><span>{backLine.text}</span></div>
-                <div className="su-meta">
-                  <span>Node <strong>{status?.nodeVersion ?? '…'}</strong></span>
-                  <span>{t('Backup tool')} <strong>{status ? (status.pgDumpFound ? t('Found') : t('Not found')) : '…'}</strong></span>
-                </div>
+                </Group>
               </section>
             </div>
 
-            {/* ---- Compatibility ---- */}
-            <section className="aw-card">
-              <div className="su-section-head">
-                <span className="su-section-title">{t('Which app works with which server')}</span>
-                <span className="su-section-hint">{t('Install the server first, then the app')}</span>
-              </div>
-              {pairOk !== null && (
-                <div className="su-pair">
-                  <span className={`su-dot ${pairOk ? 'ok' : 'bad'}`} style={{ marginTop: 0 }} />
-                  <span>{pairOk
-                    ? t('App {{1}} and server {{2}} work together.', { 1: installedFront, 2: backendNow })
-                    : t('App {{1}} needs server {{2}}. This server is {{3}}.', { 1: installedFront, 2: rangeLabel(myRow!.backendMin, myRow!.backendMax), 3: backendNow })}</span>
-                </div>
-              )}
-              <table className="su-table">
-                <thead><tr><th>{t('App version')}</th><th>{t('Works with server')}</th></tr></thead>
-                <tbody>
-                  {shownRows.map((r) => (
-                    <tr key={r.frontend} className={r.frontend === installedFront ? 'is-current' : ''}>
-                      <td>{r.frontend}{r.frontend === installedFront && <span className="su-tag">{t('installed')}</span>}{r.frontend === frontAvailable && <span className="su-tag">{t('available')}</span>}</td>
-                      <td>{rangeLabel(r.backendMin, r.backendMax)}{backendNow && inRange(backendNow, r.backendMin, r.backendMax) && <span className="su-tag">{t('matches this server')}</span>}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+            {pairOk !== null ? (
+              <Notice tone={pairOk ? 'info' : 'error'}>
+                {pairOk
+                  ? t('App {{1}} and server {{2}} work together.', { 1: installedFront, 2: backendNow })
+                  : t('App {{1}} needs server {{2}}. This server is {{3}}.', { 1: installedFront, 2: rangeLabel(myRow!.backendMin, myRow!.backendMax), 3: backendNow })}
+              </Notice>
+            ) : null}
 
-            {/* ---- Release notes ---- */}
-            <section className="aw-card">
-              <div className="su-section-head"><span className="su-section-title">{t('What changed')}</span></div>
-              <div className="su-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected={notesTab === 'frontend'} className={`su-tab ${notesTab === 'frontend' ? 'is-on' : ''}`} onClick={() => setNotesTab('frontend')}>{t('App')}</button>
-                <button type="button" role="tab" aria-selected={notesTab === 'backend'} className={`su-tab ${notesTab === 'backend' ? 'is-on' : ''}`} onClick={() => setNotesTab('backend')}>{t('Server')}</button>
-              </div>
+            <Reveal title={t('Which app works with which server')} meta={t('Update the server first')}>
+              <DataTable label={t('Compatibility')} rows={shownRows} cols={[
+                { key: 'f', label: t('App version'), strong: true, render: (r) => <>{r.frontend}{r.frontend === installedFront ? ` · ${t('installed')}` : ''}{r.frontend === frontAvailable ? ` · ${t('available')}` : ''}</> },
+                { key: 'b', label: t('Works with server'), render: (r) => <>{rangeLabel(r.backendMin, r.backendMax)}{backendNow && inRange(backendNow, r.backendMin, r.backendMax) ? ` · ${t('matches this server')}` : ''}</> },
+              ]} />
+            </Reveal>
+
+            <Reveal title={t('What changed')}>
+              <TabSeg label={t('Release notes')} value={notesTab} onChange={setNotesTab} options={[{ value: 'frontend', label: t('App') }, { value: 'backend', label: t('Server') }]} />
               {notesTab === 'frontend' ? (
                 <>
-                  {frontAvailable && (
-                    <div className="su-notes-group">
-                      <p className="su-notes-title">{t('In {{1}}, available now', { 1: frontAvailable })}</p>
+                  {frontAvailable ? (
+                    <>
+                      <p className="cx-strong">{t('In {{1}}, available now', { 1: frontAvailable })}</p>
                       <NotesBlock notes={latestFrontNotes} empty={t('No notes were published for this version.')} />
-                    </div>
-                  )}
-                  <p className="su-notes-title">{t('In {{1}}, installed', { 1: installedFront || '…' })}</p>
+                    </>
+                  ) : null}
+                  <p className="cx-strong">{t('In {{1}}, installed', { 1: installedFront || '—' })}</p>
                   <NotesBlock notes={installedNotes ?? null} empty={t('No notes for this version.')} />
                 </>
               ) : (
                 <>
-                  {backendHasNew && remoteNotes && (
-                    <div className="su-notes-group">
-                      <p className="su-notes-title">{t('In {{1}}, available now', { 1: remote!.latest!.version })}</p>
-                      <p style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: '20px' }}>{remoteNotes}</p>
-                    </div>
-                  )}
-                  {!backendHasNew && <p className="aw-muted" style={{ margin: 0 }}>{status?.remoteConfigured ? t('Press Check on the server card to read the notes of the newest server release.') : t('Server release notes are not available here. They come with the release file you were given.')}</p>}
+                  {backendHasNew && remoteNotes ? (
+                    <>
+                      <p className="cx-strong">{t('In {{1}}, available now', { 1: remote!.latest!.version })}</p>
+                      <p className="cx-text" style={{ whiteSpace: 'pre-wrap' }}>{remoteNotes}</p>
+                    </>
+                  ) : null}
+                  {!backendHasNew ? <p className="cx-text">{status?.remoteConfigured ? t('Press Check on the server card to read the notes of the newest server release.') : t('Server release notes are not available here. They come with the release file you were given.')}</p> : null}
                 </>
               )}
-            </section>
+            </Reveal>
 
-            {/* ---- Server update by file (hand work) ---- */}
-            <section className="aw-card">
-              <details className="su-adv" open={!!pending || (!!last && last.state !== 'success')}>
-                <summary><ChevronRight size={14} /> {t('Update the server from here')}</summary>
-                <div className="su-adv-body">
-                  <p className="aw-muted" style={{ margin: 0 }}>{t('Normally the server is updated by hand on the server PC. This does the same from here: a database backup is taken first, and the old version is restored if anything fails.')}</p>
-                  {status && !status.canSelfUpdate && (
-                    <div className="aw-alert aw-alert-warning">
-                      <AlertCircle size={16} /><span>{t('Updates cannot be applied from here: {{1}}', { 1: status.reason })}</span>
-                    </div>
+            <Reveal title={t('Update the server from here')} defaultOpen={!!pending || (!!last && last.state !== 'success')}>
+              <p className="cx-text">{t('Normally the server is updated by hand on the server PC. This does the same from here: a database backup is taken first, and the old version is restored if anything fails.')}</p>
+              {status && !status.canSelfUpdate ? <Notice tone="warn">{t('Updates cannot be applied from here: {{1}}', { 1: status.reason })}</Notice> : null}
+              {status && status.canSelfUpdate && !status.pgDumpFound ? <Notice tone="warn">{t('The database backup tool was not found. The update will stop before changing anything. Set PG_DUMP_PATH in the server settings.')}</Notice> : null}
+
+              {last ? (
+                <Group title={t('Last update')}>
+                  <span className={`cx-state ${last.state === 'success' ? 'is-ok' : last.state === 'running' ? 'is-live' : 'is-bad'}`}>
+                    {stateText[last.state]}{last.from && last.to ? `: ${last.from} → ${last.to}` : ''}{last.finishedAt ? ` (${dayjs(last.finishedAt).format('DD MMM YYYY, HH:mm')})` : ''}
+                  </span>
+                  {last.error ? <p className="cx-text">{last.error}</p> : null}
+                  {last.note ? <p className="cx-text">{last.note}</p> : null}
+                  {last.backup ? <p className="cx-meta">{t('Database backup: {{1}}', { 1: last.backup })}</p> : null}
+                </Group>
+              ) : null}
+
+              {!pending ? (
+                <Group title={`1. ${t('Get the release')}`}>
+                  {status?.remoteConfigured ? (
+                    <>
+                      <p className="cx-text">{t('The server can look for the newest published release itself and download it. The file is checked against its checksum before it can be used.')}</p>
+                      <div className="cx-actions-end" style={{ justifyContent: 'flex-start' }}>
+                        <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" disabled={checking || uploading || applying || job?.state === 'downloading' || !status?.canSelfUpdate} onClick={() => void checkRemote()}>
+                          {checking ? t('Checking') : t('Check for updates')}
+                        </button>
+                      </div>
+                      {remote && !remote.latest ? <Notice tone="info">{t('No published release was found yet.')}</Notice> : null}
+                      {remote && remote.latest && !remote.updateAvailable ? <Notice tone="info">{t('This server is up to date (version {{1}}).', { 1: remote.installed })}</Notice> : null}
+                      {remote && remote.latest && remote.updateAvailable ? (
+                        <Group>
+                          <p className="cx-strong">{t('Version')} {remote.latest.version} · {sizeLabel(remote.latest.zipSize)}</p>
+                          <p className="cx-meta">{t('You have {{1}}.', { 1: remote.installed })}</p>
+                          <div className="cx-actions-end" style={{ justifyContent: 'flex-start' }}>
+                            <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" disabled={job?.state === 'downloading'} onClick={() => void downloadRemote()}>
+                              <Download size={14} strokeWidth={1.5} /> {t('Download version {{1}}', { 1: remote.latest.version })}
+                            </button>
+                          </div>
+                        </Group>
+                      ) : null}
+                      {job?.state === 'downloading' ? (
+                        <p className="cx-meta"><UploadCloud size={14} strokeWidth={1.5} /> {t('Downloading')} {job.version}: {sizeLabel(job.received)}{job.total ? ` / ${sizeLabel(job.total)}` : ''}</p>
+                      ) : null}
+                      <p className="cx-meta">{t('No internet on this server? Choose a release file you were given:')}</p>
+                    </>
+                  ) : (
+                    <p className="cx-text">{t('Automatic download is not set up on this server (no update token in its settings). Choose the release .zip file you were given. It is checked first; nothing on the server changes yet.')}</p>
                   )}
-                  {status && status.canSelfUpdate && !status.pgDumpFound && (
-                    <div className="aw-alert aw-alert-warning">
-                      <AlertCircle size={16} /><span>{t('The database backup tool was not found. The update will stop before changing anything. Set PG_DUMP_PATH in the server settings.')}</span>
-                    </div>
-                  )}
-                    {last && (
-                      <section className="aw-card">
-                        <div className="aw-card-head"><span className="aw-card-title">{t('Last update')}</span></div>
-                        <div className={`aw-alert ${last.state === 'success' ? 'aw-alert-success' : last.state === 'running' ? 'aw-alert-info' : 'aw-alert-danger'}`}>
-                          {last.state === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
-                          <span>
-                            <strong>{stateText[last.state]}</strong>{last.from && last.to ? `: ${last.from} → ${last.to}` : ''}
-                            {last.finishedAt ? ` (${dayjs(last.finishedAt).format('DD MMM YYYY HH:mm')})` : ''}
-                          </span>
-                        </div>
-                        {last.error && <p className="aw-muted" style={{ margin: '8px 0 0' }}>{last.error}</p>}
-                        {last.note && <p className="aw-muted" style={{ margin: '4px 0 0' }}>{last.note}</p>}
-                        {last.backup && <p className="aw-muted" style={{ margin: '4px 0 0' }}>{t('Database backup: {{1}}', { 1: last.backup })}</p>}
-                      </section>
-                    )}
-
-                    {!pending && (
-                      <section className="aw-card">
-                        <div className="aw-card-head"><span className="aw-card-title">1. {t('Get the release')}</span></div>
-
-                        {status?.remoteConfigured ? (
-                          <>
-                            <p className="aw-muted" style={{ margin: '0 0 12px' }}>
-                              {t('The server can look for the newest published release itself and download it. The file is checked against its checksum before it can be used.')}
-                            </p>
-                            <div className="aw-actions">
-                              <button type="button" className="aw-btn aw-btn-primary" disabled={checking || uploading || applying || job?.state === 'downloading' || !status?.canSelfUpdate} onClick={() => void checkRemote()}>
-                                {checking ? t('Checking…') : t('Check for updates')}
-                              </button>
-                            </div>
-                            {remote && !remote.latest && (
-                              <div className="aw-alert aw-alert-info" style={{ marginTop: 12 }}><AlertCircle size={16} /><span>{t('No published release was found yet.')}</span></div>
-                            )}
-                            {remote && remote.latest && !remote.updateAvailable && (
-                              <div className="aw-alert aw-alert-success" style={{ marginTop: 12 }}><CheckCircle2 size={16} /><span>{t('This server is up to date (version {{1}}).', { 1: remote.installed })}</span></div>
-                            )}
-                            {remote && remote.latest && remote.updateAvailable && (
-                              <div className="aw-panel" style={{ marginTop: 12 }}>
-                                <p style={{ margin: 0 }}><strong>{t('Version')} {remote.latest.version}</strong> is available ({sizeLabel(remote.latest.zipSize)}). You have {remote.installed}.</p>
-                                {remote.latest.notes && <p className="aw-muted" style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap' }}>{remote.latest.notes}</p>}
-                                <div className="aw-actions" style={{ marginTop: 12 }}>
-                                  <button type="button" className="aw-btn aw-btn-primary" disabled={job?.state === 'downloading'} onClick={() => void downloadRemote()}>{t('Download version {{1}}', { 1: remote.latest.version })}</button>
-                                </div>
-                              </div>
-                            )}
-                            {job?.state === 'downloading' && (
-                              <p className="aw-muted" style={{ margin: '12px 0 0', display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <UploadCloud size={14} /> {t('Downloading')} {job.version}: {sizeLabel(job.received)}{job.total ? ` of ${sizeLabel(job.total)}` : ''}…
-                              </p>
-                            )}
-                            <p className="aw-muted" style={{ margin: '16px 0 8px' }}>{t('Or, if this server has no internet access, choose a release file you were given:')}</p>
-                          </>
-                        ) : (
-                          <p className="aw-muted" style={{ margin: '0 0 12px' }}>
-                            {t('Automatic download is not set up on this server (no update token in its settings). Choose the')} <strong>fibe-backend-x.y.z.zip</strong> file you were given.
-                            It is checked first; nothing on the server changes yet.
-                          </p>
-                        )}
-                        <input
-                          ref={fileRef}
-                          type="file"
-                          accept=".zip"
-                          disabled={uploading || applying || !status?.canSelfUpdate}
-                          onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }}
-                        />
-                        {uploading && (
-                          <p className="aw-muted" style={{ margin: '12px 0 0', display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <UploadCloud size={14} /> {t('Uploading and checking, this can take a few minutes for a large file…')}
-                          </p>
-                        )}
-                      </section>
-                    )}
-
-                    {pending && (
-                      <section className="aw-card">
-                        <div className="aw-card-head"><span className="aw-card-title">2. {t('Check and apply')}</span></div>
-                        <div className="aw-facts">
-                          <div><span className="aw-muted">{t('New version')}</span> <strong>{pending.manifest.version}</strong></div>
-                          <div><span className="aw-muted">{t('File size')}</span> <strong>{sizeLabel(pending.size)}</strong></div>
-                          <div><span className="aw-muted">{t('Uploaded by')}</span> <strong>{pending.uploadedBy ?? 'unknown'}</strong></div>
-                          <div><span className="aw-muted">{t('Database changes')}</span> <strong>{t('{{1}} files checked on start', { 1: pending.manifest.migrations?.length ?? 0 })}</strong></div>
-                        </div>
-                        <p className="aw-muted" style={{ margin: '12px 0 4px' }}>
-                          Checksum (compare with the <strong>.sha256</strong> file next to the release you downloaded):
-                        </p>
-                        <code style={{ display: 'block', wordBreak: 'break-all', fontSize: 12 }}>{pending.sha256}</code>
-                        <button type="button" className="aw-btn aw-btn-ghost" style={{ marginTop: 8 }} onClick={() => copy(pending.sha256)}>{t('Copy checksum')}</button>
-
-                        <div className="aw-alert aw-alert-warning" style={{ margin: '16px 0 12px' }}>
-                          <AlertCircle size={16} />
-                          <span>
-                            {t('Applying stops the server for a few minutes and signs everyone out. Do it when nobody is working and day-end is not running. If anything goes wrong the previous version is restored automatically.')}
-                          </span>
-                        </div>
-
-                        <span className="aw-label">{t('Type')} <strong>{CONFIRM_WORD}</strong> {t('to confirm')}</span>
-                        <input
-                          className="aw-input"
-                          value={confirmText}
-                          disabled={applying}
-                          onChange={(e) => setConfirmText(e.target.value)}
-                          placeholder={CONFIRM_WORD}
-                          autoComplete="off"
-                          style={{ maxWidth: 220 }}
-                        />
-                        <div className="aw-actions" style={{ marginTop: 12 }}>
-                          <button type="button" className="aw-btn aw-btn-primary" disabled={!canApply} onClick={() => void apply()}>
-                            {t('Apply update')}
-                          </button>
-                          <button type="button" className="aw-btn aw-btn-secondary" disabled={applying} onClick={() => void discard()}>
-                            <Trash2 size={13} /> {t('Discard')}
-                          </button>
-                        </div>
-                      </section>
-                    )}
-
-                </div>
-              </details>
-            </section>
+                  <input ref={fileRef} type="file" accept=".zip" aria-label={t('Release file')} disabled={uploading || applying || !status?.canSelfUpdate}
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
+                  {uploading ? <p className="cx-meta"><UploadCloud size={14} strokeWidth={1.5} /> {t('Uploading and checking. A large file can take a few minutes.')}</p> : null}
+                </Group>
+              ) : (
+                <Group title={`2. ${t('Check and apply')}`}>
+                  <Facts items={[
+                    { label: t('New version'), value: pending.manifest.version },
+                    { label: t('File size'), value: sizeLabel(pending.size) },
+                    { label: t('Uploaded by'), value: pending.uploadedBy ?? '—' },
+                    { label: t('Database changes'), value: String(pending.manifest.migrations?.length ?? 0), sub: t('files checked on start') },
+                  ]} />
+                  <Field label={t('Checksum')} explain={t('Compare it with the .sha256 file next to the release you downloaded.')}>
+                    <code style={{ display: 'block', wordBreak: 'break-all', fontSize: 12 }}>{pending.sha256}</code>
+                  </Field>
+                  <div className="cx-actions-end" style={{ justifyContent: 'flex-start' }}>
+                    <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" onClick={() => copy(pending.sha256)}>{t('Copy checksum')}</button>
+                  </div>
+                  <Notice tone="warn">{t('Applying stops the server for a few minutes and signs everyone out. Do it when nobody is working and day-end is not running. If anything goes wrong the previous version is restored automatically.')}</Notice>
+                  <Field id="su-confirm" label={`${t('Type')} ${CONFIRM_WORD} ${t('to confirm')}`}>
+                    <input id="su-confirm" className="aw-input" value={confirmText} disabled={applying} onChange={(e) => setConfirmText(e.target.value)} placeholder={CONFIRM_WORD} autoComplete="off" style={{ maxWidth: 220 }} />
+                  </Field>
+                  <div className="cx-actions-end" style={{ justifyContent: 'flex-start' }}>
+                    <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" disabled={!canApply} onClick={() => void apply()}>{t('Apply update')}</button>
+                    <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" disabled={applying} onClick={() => void discard()}><Trash2 size={14} strokeWidth={1.5} /> {t('Discard')}</button>
+                  </div>
+                </Group>
+              )}
+            </Reveal>
           </div>
         )}
       </div>

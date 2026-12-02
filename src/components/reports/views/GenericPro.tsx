@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import './proViews.css';
 import { BarChart3, Search } from 'lucide-react';
 import ProTerminal, { type TermCol } from './ProTerminal';
 import { RankList, useGrown, type RankItem } from './viewParts';

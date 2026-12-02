@@ -1,14 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import {
-  Search,
-  FileText,
-  RefreshCw
-} from 'lucide-react';
+import { RotateCcw, Search, SearchX } from 'lucide-react';
 import { getApiBaseUrl } from '../../../../services/apiVersionConfig';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
+import { DataTable, Group, Notice, Seg, Status, Waiting } from '../../../../components/calc/CalcKit';
 
-interface SearchResult {
+export interface SearchResult {
   id: string;
   memberNo?: string;
   name?: string;
@@ -22,17 +19,16 @@ interface SearchResult {
   details: string;
 }
 
-
 const SEARCH_TYPE_LABELS: Record<string, string> = {
-  memberNo: 'Member No',
-  accountNo: 'A/C Number',
-  memberName: 'Member Name',
+  memberNo: 'Member no',
+  accountNo: 'Account no',
+  memberName: 'Name',
   // Head Code / Head Name are not offered: the backend search endpoint has no head-of-account search.
 };
 
 // Maps the flat array returned by GET /search/global (backend/src/modules/search —
 // items are {id, type, title, subtitle, details}) into the row shape this screen renders.
-const flattenSearchResults = (items: any): SearchResult[] => {
+export const flattenSearchResults = (items: any): SearchResult[] => {
   if (!Array.isArray(items)) return [];
   return items
     .filter((r: any) => r && (r.type === 'member' || r.type === 'account' || r.type === 'loan'))
@@ -78,16 +74,20 @@ const showNotFoundDialog = async (term: string, typeLabel: string) => {
   }
 };
 
+const dash = (v?: string) => v || '—';
+
 const Find: React.FC = () => {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchType, setSearchType] = useState('memberNo');
   const [isLoading, setIsLoading] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [searched, setSearched] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const performSearch = useCallback(async () => {
-    if (!searchQuery.trim()) { setResults([]); return; }
+    const term = searchQuery.trim();
+    if (!term) { setResults([]); return; }
     setIsLoading(true);
     setError(null);
     try {
@@ -97,10 +97,10 @@ const Find: React.FC = () => {
       };
       const backendTypes = typeMapping[searchType] || ['member'];
       const base = await getApiBaseUrl();
-      const responses = await Promise.all(backendTypes.map(async (t) => {
-        const searchUrl = `${base}/search/global?q=${encodeURIComponent(searchQuery.trim())}&type=${t}&limit=100`;
+      const responses = await Promise.all(backendTypes.map(async (kind) => {
+        const searchUrl = `${base}/search/global?q=${encodeURIComponent(term)}&type=${kind}&limit=100`;
         const response = await fetch(searchUrl, {
-          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         });
         if (!response.ok) throw new Error(`Search failed: ${response.status}`);
         const body = await response.json();
@@ -109,163 +109,81 @@ const Find: React.FC = () => {
         if (body?.success === false || inner?.success === false) throw new Error(body?.message || 'Search failed');
         return Array.isArray(inner) ? inner : inner?.data;
       }));
-      const actualData: SearchResult[] = flattenSearchResults(responses.flat());
-      setResults(actualData);
-      if (actualData.length === 0) {
-        setError('No results found for your search.');
-        const typeLabel = SEARCH_TYPE_LABELS[searchType] || 'the selected search type';
-        await showNotFoundDialog(searchQuery.trim(), typeLabel);
-      }
-    } catch (error: any) {
-      setError(`Search failed: ${error.message || 'Unknown error'}`);
+      const found: SearchResult[] = flattenSearchResults(responses.flat());
+      setResults(found);
+      setSearched(term);
+      if (found.length === 0) await showNotFoundDialog(term, SEARCH_TYPE_LABELS[searchType] || 'the selected search type');
+    } catch (e: any) {
+      setError(`${t('Search failed')}: ${e.message || t('Unknown error')}`);
       setResults([]);
+      setSearched('');
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, searchType]);
-
-  const handleSearch = useCallback(() => {
-    if (searchQuery.trim()) performSearch();
-  }, [searchQuery, performSearch]);
+  }, [searchQuery, searchType, t]);
 
   const clearSearch = useCallback(() => {
-    setSearchQuery(''); setResults([]); setSearchType('memberNo'); setError(null);
+    setSearchQuery(''); setResults([]); setSearchType('memberNo'); setError(null); setSearched('');
   }, []);
 
-  const handleKeyPress = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') handleSearch();
-  }, [handleSearch]);
-
-  const SEARCH_TYPES = Object.entries(SEARCH_TYPE_LABELS).map(([value, label]) => ({ value, label }));
+  const types = Object.entries(SEARCH_TYPE_LABELS).map(([value, label]) => ({ value, label: t(label) }));
 
   return (
-    <div className="app-window aw-calm">
-
-      {/* Header */}
+    <div className="app-window aw-calm calc-win">
       <div className="aw-header aw-ambient">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Find')}</h1>
-          <p className="aw-desc">{t('Global Member & Account Search')}</p>
+          <p className="aw-desc">{t('Members and accounts')}</p>
         </div>
         <div className="aw-actions">
-          {isLoading && (
-            <span className="aw-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} role="status">
-              <RefreshCw size={12} className="aw-spin" /> {t('Searching...')}
-            </span>
-          )}
-          <button type="button" onClick={clearSearch} className="aw-btn aw-btn-secondary">
-            <RefreshCw size={13} /> {t('Clear')}
+          <button type="button" onClick={clearSearch} className="aw-btn aw-btn-secondary aw-btn-sm">
+            <RotateCcw size={14} strokeWidth={1.5} /> {t('Clear')}
           </button>
         </div>
       </div>
 
-      {/* Body */}
-      <div className="aw-fit">
-        <div className="aw-column">
+      <div className="cx-body cx-single">
+        <section className="cx-panel" aria-label={t('Search')}>
+          <Group>
+            <Seg label={t('Find by')} value={searchType} onChange={setSearchType} options={types}
+              explain={t('Member no and Name search members. Account no searches savings, deposit and loan accounts.')} />
+            <div className="cx-searchbar">
+              <input
+                type="text" className="aw-input" value={searchQuery} autoFocus
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && searchQuery.trim() && !isLoading) performSearch(); }}
+                placeholder={t('Type and press Enter')} aria-label={t('Search term')}
+              />
+              <button type="button" onClick={performSearch} disabled={!searchQuery.trim() || isLoading} className="aw-btn aw-btn-primary">
+                <Search size={16} strokeWidth={1.5} /> {t('Find')}
+              </button>
+            </div>
+            <Status loading={isLoading} error={error} />
+          </Group>
+        </section>
 
-          {/* Search Config Card */}
-          <section className="aw-card" style={{ flex: 'none' }}>
-            <div className="aw-card-head">
-              <span className="aw-card-icon"><Search size={14} /></span>
-              <h2 className="aw-card-title">{t('Search parameters')}</h2>
+        {results.length > 0 ? (
+          <section className="cx-result" aria-live="polite">
+            <div className="cx-result-head">
+              <h2 className="cx-result-title">{t('Results')}</h2>
+              <span className="cx-meta">{t('{{1}} found', { 1: results.length })}</span>
             </div>
-            <div className="aw-stack">
-              <div>
-                <span className="aw-label" id="find-what-label">{t('Find What')}</span>
-                <div className="aw-chips" role="radiogroup" aria-labelledby="find-what-label">
-                  {SEARCH_TYPES.map(opt => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={searchType === opt.value}
-                      onClick={() => setSearchType(opt.value)}
-                      className="aw-chip"
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="aw-inline">
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={handleKeyPress}
-                  placeholder={t('Enter search term...')}
-                  aria-label={t('Search term')}
-                  className="aw-input"
-                />
-                <button
-                  type="button"
-                  onClick={handleSearch}
-                  disabled={!searchQuery.trim() || isLoading}
-                  className="aw-btn aw-btn-primary">
-                  <Search size={13} /> {isLoading ? t('Searching...') : t('Find')}
-                </button>
-              </div>
-              {error && (
-                <div className="aw-alert aw-alert-danger aw-fade-in" role="alert" style={{ marginBottom: 0 }}>
-                  {error}
-                </div>
-              )}
-            </div>
+            <DataTable label={t('Results')} rows={results} cols={[
+              { key: 'm', label: t('Member'), strong: true, render: (r) => dash(r.memberNo) },
+              { key: 'n', label: t('Name'), render: (r) => r.name || r.title },
+              { key: 'w', label: t('Wing'), muted: true, render: (r) => dash(r.wing) },
+              { key: 'd', label: t('Division'), muted: true, render: (r) => dash(r.division) },
+              { key: 'a', label: t('Account'), muted: true, render: (r) => dash(r.accountNo) },
+              { key: 's', label: t('Sr no'), muted: true, render: (r) => dash(r.srNo) },
+            ]} />
           </section>
-
-          {/* Results Card */}
-          {results.length > 0 ? (
-            <section className="aw-card aw-main" style={{ flex: 1 }}>
-              <div className="aw-main-head">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span className="aw-card-icon"><FileText size={14} /></span>
-                  <h2 className="aw-card-title">{t('Results')}</h2>
-                </div>
-                <span className="aw-pill">{t('{{1}} record(s)', { 1: results.length })}</span>
-              </div>
-              <div className="aw-main-body" style={{ padding: 0 }}>
-                <table className="aw-table">
-                  <thead>
-                    <tr>
-                      {['MB No', 'Name', 'Wing', 'Division', 'A/C No', 'SR No'].map(h => (
-                        <th key={h}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {results.map((result, index) => (
-                      <tr key={result.id + index} className="is-clickable">
-                        <td className="is-accent">{result.memberNo || '—'}</td>
-                        <td>{result.name || result.title}</td>
-                        <td className="is-muted">{result.wing || '—'}</td>
-                        <td className="is-muted">{result.division || '—'}</td>
-                        <td className="is-muted">{result.accountNo || '—'}</td>
-                        <td className="is-muted">{result.srNo || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ) : !isLoading && (
-            <section className="aw-card" style={{ flex: 1, justifyContent: 'center' }}>
-              {searchQuery ? (
-                <div className="aw-empty">
-                  <Search size={34} />
-                  <strong className="aw-strong">{t('No Results Found')}</strong>
-                  <span>{t('Try adjusting your search criteria')}</span>
-                </div>
-              ) : (
-                <div className="aw-empty">
-                  <FileText size={34} />
-                  <strong className="aw-strong">{t('Ready to Search')}</strong>
-                  <span>{t('Select a search type and enter your query')}</span>
-                </div>
-              )}
-            </section>
-          )}
-
-        </div>
+        ) : !isLoading && !error ? (
+          searched ? (
+            <Notice tone="info">{t('Nothing matches "{{1}}".', { 1: searched })}</Notice>
+          ) : (
+            <Waiting icon={<SearchX size={24} strokeWidth={1.5} />} text={t('Choose what to look for, then type.')} />
+          )
+        ) : null}
       </div>
     </div>
   );

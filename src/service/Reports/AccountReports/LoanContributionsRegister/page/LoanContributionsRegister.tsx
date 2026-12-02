@@ -4,6 +4,7 @@ import { DatePicker, message } from 'antd';
 import { Printer, Search, RotateCcw, Briefcase, User, Calendar } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { isFromAfterTo } from '@/utils/dates';
 import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
@@ -109,8 +110,12 @@ const printReportText = (text: string) => {
 const LoanContributionsRegister: React.FC = () => {
   const [memberNo, setMemberNo]     = useState('');
   const [memberName, setMemberName] = useState('');
-  const [fromDate, setFromDate]     = useState<dayjs.Dayjs>(dayjs().startOf('month'));
-  const [toDate, setToDate]         = useState<dayjs.Dayjs>(dayjs());
+  // Opens on the Day-End working date: From = the start of its financial year, To = the working date
+  const period = useWorkingReportPeriod('financialYear');
+  const fromDate: dayjs.Dayjs = period.fromDate ?? dayjs();
+  const toDate: dayjs.Dayjs = period.toDate ?? dayjs();
+  const setFromDate = period.setFromDate;
+  const setToDate = period.setToDate;
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
   const [reportText, setReportText] = useState('');
@@ -167,8 +172,7 @@ const LoanContributionsRegister: React.FC = () => {
   const handleReset = useCallback(() => {
     setMemberNo('');
     setMemberName('');
-    setFromDate(dayjs().startOf('month'));
-    setToDate(dayjs());
+    period.resetPeriod();
     setReportText('');
     setData(null);
   }, []);

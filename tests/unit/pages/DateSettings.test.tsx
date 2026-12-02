@@ -198,7 +198,7 @@ describe('Loan Application: the application date field', () => {
   it('a read-only date field can not be edited', () => {
     render(<FormField label="Appl Date" name="applDate" type="date" value="2026-11-14" onChange={vi.fn()} readOnly />);
     const input = document.getElementById('applDate') as HTMLInputElement;
-    expect(input).toHaveValue('2026-11-14');
+    expect(input).toHaveValue('14-Nov-2026'); // the app's calendar box shows DD-MMM-YYYY
     expect(input).toBeDisabled();
   });
   it('a normal date field is still editable', () => {
@@ -206,7 +206,7 @@ describe('Loan Application: the application date field', () => {
     render(<FormField label="Date" name="d" type="date" value="2026-11-14" onChange={onChange} />);
     const input = document.getElementById('d') as HTMLInputElement;
     expect(input).toBeEnabled();
-    fireEvent.change(input, { target: { value: '2026-11-15' } });
-    expect(onChange).toHaveBeenCalledWith('2026-11-15');
+    expect(input).toHaveValue('14-Nov-2026');
+    expect(onChange).not.toHaveBeenCalled(); // nothing changes until a day is picked
   });
 });

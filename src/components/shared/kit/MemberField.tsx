@@ -20,6 +20,8 @@ interface MemberFieldProps {
   shortcuts?: boolean;
   /** Clicking the box opens the lookup (a legacy behavior of some windows). */
   openOnClick?: boolean;
+  /** Only list members that hold this in the lookup ("cd" = a compulsory deposit). */
+  has?: string;
 }
 
 /**
@@ -28,7 +30,7 @@ interface MemberFieldProps {
  * usually, `onSubmit`; they do not build their own dialog or search button.
  */
 const MemberField: React.FC<MemberFieldProps> = ({
-  value, onChange, onSelect, onSubmit, placeholder = 'Member No.', ariaLabel = 'Member number', id, disabled, digitsOnly, shortcuts, openOnClick,
+  value, onChange, onSelect, onSubmit, placeholder = 'Member No.', ariaLabel = 'Member number', id, disabled, digitsOnly, shortcuts, openOnClick, has,
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -62,7 +64,7 @@ const MemberField: React.FC<MemberFieldProps> = ({
           <Search size={13} />
         </button>
       </div>
-      <MemberLookupDialog open={open} onClose={() => setOpen(false)} onSelect={onSelect} />
+      <MemberLookupDialog open={open} onClose={() => setOpen(false)} onSelect={onSelect} {...(has ? { has } : {})} />
     </>
   );
 };

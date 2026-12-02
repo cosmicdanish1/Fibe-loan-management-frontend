@@ -6,11 +6,13 @@ import dayjs, { Dayjs } from 'dayjs';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import { renderCrDrText } from '../../../../components/shared/CrDrIndicator';
 import { isFromAfterTo } from '@/utils/dates';
+import { useWorkingReportPeriod } from '../../../../hooks/useWorkingReportPeriod';
 import { ReportShell, ParamCard, OutputChoice, ReportEmpty } from '../../../../components/reports/views/ReportShell';
 import ReportViewSwitcher from '../../../../components/reports/views/ReportViewSwitcher';
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../components/reports/views/reportViews';
 import { useDetailLedgerSpec } from '../views/detailPro';
+import DateInput from '../../../../components/shared/kit/DateInput';
 
 // ── layout constants ─────────────────────────────────────────────────────────
 const W_DATE    = 14;
@@ -177,8 +179,12 @@ const printReportText = (text: string) => {
 const MemberDetailLedger: React.FC = () => {
   const [memberNo,   setMemberNo]   = useState('');
   const [memberName, setMemberName] = useState('');
-  const [fromDate,   setFromDate]   = useState<Dayjs>(dayjs().startOf('month'));
-  const [toDate,     setToDate]     = useState<Dayjs>(dayjs());
+  // The legacy opens on the Day-End working date: From = start of its financial year, To = the working date
+  const period = useWorkingReportPeriod('financialYear');
+  const fromDate: Dayjs = period.fromDate ?? dayjs();
+  const toDate: Dayjs = period.toDate ?? dayjs();
+  const setFromDate = period.setFromDate;
+  const setToDate = period.setToDate;
   const [outputType, setOutputType] = useState('screen');
   const [reportText, setReportText] = useState('');
   const [isLoading,  setIsLoading]  = useState(false);
@@ -193,13 +199,12 @@ const MemberDetailLedger: React.FC = () => {
   const handleReset = useCallback(() => {
     setMemberNo('');
     setMemberName('');
-    setFromDate(dayjs().startOf('month'));
-    setToDate(dayjs());
+    period.resetPeriod();
     setOutputType('screen');
     setReportText('');
     setDetail(null);
     reportTextRef.current = '';
-  }, []);
+  }, [period.resetPeriod]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGenerate = useCallback(async () => {
     if (!memberNo) { message.warning('Please enter a Member Number'); return; }
@@ -281,11 +286,11 @@ const MemberDetailLedger: React.FC = () => {
           <input className="aw-input" value={memberName} readOnly placeholder="Member name" aria-label="Member name" />
           <div>
             <label className="aw-label" htmlFor="mdl-from">From date</label>
-            <input id="mdl-from" type="date" className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+            <DateInput id="mdl-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
           </div>
           <div>
             <label className="aw-label" htmlFor="mdl-to">To date</label>
-            <input id="mdl-to" type="date" className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+            <DateInput id="mdl-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
           </div>
           <OutputChoice value={outputType === 'printer' ? 'printer' : 'screen'} onChange={setOutputType} id="mdl-output" />
           <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={isLoading} style={{ width: '100%' }}>
@@ -307,8 +312,8 @@ const MemberDetailLedger: React.FC = () => {
             <span className="aw-card-title">Detail Ledger — Member: {memberNo || 'N/A'}</span>
             <span className="aw-meta">{range}</span>
           </div>
-          <div style={{ padding: 'var(--aw-pad)', overflow: 'auto', minHeight: 160 }}>
-            <pre className="report-doc font-mono fz-caption select-text" style={{ margin: 0, whiteSpace: 'pre', lineHeight: 1.5, color: 'var(--aw-text)' }}>{renderCrDrText(reportText)}</pre>
+          <div style={{ padding: 'var(--aw-pad)', overflow: 'auto', minHeight: 160, display: 'flex', justifyContent: 'center' }}>
+            <pre className="report-doc font-mono fz-caption select-text" style={{ margin: '0 auto', whiteSpace: 'pre', lineHeight: 1.5, color: 'var(--aw-text)' }}>{renderCrDrText(reportText)}</pre>
           </div>
         </section>
       )}

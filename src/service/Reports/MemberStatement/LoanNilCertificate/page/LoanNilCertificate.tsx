@@ -34,7 +34,7 @@ const LoanNilCertificate: React.FC = () => {
 
   const [societyInfo] = useState({
     name: 'Espat Karmchari Co-Operative Credit Society Limited.',
-    address: 'Avenue A, Sahakari Sadan, Sector-C, AT Post:Bhilai Nagar,Dist:DURG-490006',
+    address: 'Avenue A, Sahakari Sadan, Sector-6, AT Post:Bhilai Nagar,Dist:DURG-490006',
     regNo: 'A.R/DRG/1796',
     tel: '0788-2298736'
   });

@@ -1,18 +1,25 @@
 import React, { useState, useCallback } from 'react';
 import { isFailure, notifyError } from '@/utils/dialog';
 import { message } from 'antd';
-import { Printer, Search, RotateCcw, BadgePercent, User } from 'lucide-react';
+import { Printer, Search, RotateCcw, BadgePercent, User, Calendar } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import { ReportShell, ParamCard, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
 import MemberField from '../../../../../components/shared/kit/MemberField';
+import DateInput from '../../../../../components/shared/kit/DateInput';
+import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
+import { escapeHtml } from '@/utils/html';
+import { isFromAfterTo } from '@/utils/dates';
 import dayjs from 'dayjs';
 
-interface InterestData {
+export interface InterestData {
   memberNo: string;
   memberName: string;
   pfNo: string;
   officeName: string;
+  fromDate: string;
+  toDate: string;
   year: number;
+  loanRepaid: number;
   totalInterest: number;
 }
 
@@ -26,21 +33,23 @@ const center = (s: string, w = SEP_W) => {
   return ' '.repeat(p) + t;
 };
 
-const row = (k: string, v: string, kw = 14) =>
+const row = (k: string, v: string, kw = 16) =>
   `  ${k.padEnd(kw)}: ${v}`;
 
-const fmtAmt = (n: number) =>
-  (n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const fmtAmt = (n: number) =>
+  (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const SOCIETY = {
   name: 'ESPAT KARMCHARI CO-OPERATIVE CREDIT SOCIETY LTD.',
-  addr: 'Avenue A, Sahakari Sadan, Sector-C, Bhilai Nagar, DURG-490006',
+  addr: 'Avenue A, Sahakari Sadan, Sector-6, Bhilai Nagar, DURG-490006',
   reg:  'Reg No: A.R/DRG/1796     Tel: 0788-2298736',
 };
 
-const buildCertificate = (data: InterestData): string => {
-  const certNo = `IC-${data.memberNo}-${data.year}`;
-  const issueDate = dayjs().format('DD-MMM-YYYY');
+/** The certificate: the interest the member paid on the regular loan, and the loan repaid through demand receipts, in the period. */
+export const buildCertificate = (data: InterestData, issueDate: string = dayjs().format('DD-MMM-YYYY')): string => {
+  const from = dayjs(data.fromDate).format('DD-MMM-YYYY');
+  const to = dayjs(data.toDate).format('DD-MMM-YYYY');
+  const certNo = `IC-${data.memberNo}-${dayjs(data.fromDate).format('YYYYMMDD')}`;
   const lines: string[] = [];
 
   lines.push(DSEP);
@@ -64,13 +73,14 @@ const buildCertificate = (data: InterestData): string => {
   lines.push('');
   lines.push(SEP);
   lines.push('');
-  lines.push(`  has earned the following interest during the financial year ${data.year}:`);
+  lines.push(`  has paid the following to the Society from ${from} to ${to}:`);
   lines.push('');
-  lines.push(`  ${'Total Interest'.padEnd(14)}: Rs.  ${fmtAmt(data.totalInterest).padStart(14)}`);
+  lines.push(`  ${'Loan repaid'.padEnd(16)}: Rs.  ${fmtAmt(data.loanRepaid).padStart(14)}   (regular loan, demand receipts)`);
+  lines.push(`  ${'Interest paid'.padEnd(16)}: Rs.  ${fmtAmt(data.totalInterest).padStart(14)}   (interest on regular loan)`);
   lines.push('');
   lines.push(SEP);
   lines.push('');
-  lines.push(`  Financial Year  : ${data.year} (01-Apr-${data.year - 1} to 31-Mar-${data.year})`);
+  lines.push(`  Period          : ${from} to ${to}`);
   lines.push('');
   lines.push('');
   lines.push('');
@@ -88,7 +98,7 @@ const printCertificate = (text: string) => {
   const html = `<html><head><style>
     @page{size:portrait;margin:12mm}
     body{font-family:'Courier New',monospace;font-size:11px;white-space:pre}
-  </style></head><body><pre>${text}</pre></body></html>`;
+  </style></head><body><pre>${escapeHtml(text)}</pre></body></html>`;
   const iframe = document.createElement('iframe');
   iframe.style.display = 'none';
   document.body.appendChild(iframe);
@@ -99,16 +109,13 @@ const printCertificate = (text: string) => {
   setTimeout(() => document.body.removeChild(iframe), 1500);
 };
 
-const currentYear = dayjs().year();
-const yearOptions = Array.from({ length: 10 }, (_, i) => currentYear - i).map(y => ({
-  value: y,
-  label: `${y} (FY ${y - 1}-${String(y).slice(2)})`,
-}));
-
 const InterestCertificate: React.FC = () => {
   const [memberNo, setMemberNo]     = useState('');
   const [memberName, setMemberName] = useState('');
-  const [year, setYear]             = useState<number>(currentYear);
+  // As the legacy (From / To): opens on the Day-End working date, From = the start of its financial year
+  const period = useWorkingReportPeriod('financialYear');
+  const fromDate = period.fromDate ?? dayjs();
+  const toDate = period.toDate ?? dayjs();
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
   const [certText, setCertText]     = useState('');
@@ -123,13 +130,21 @@ const InterestCertificate: React.FC = () => {
       message.warning('Please enter Member Number');
       return;
     }
+    if (isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
+      message.warning('From date cannot be after To date');
+      return;
+    }
     setLoading(true);
     try {
-      const response = await apiService.post('/reports/interest-certificate', { memberNo, year });
-      if (isFailure(response)) { await notifyError(response, 'load the interest certificate'); return; }
+      const response = await apiService.post('/reports/interest-certificate', {
+        memberNo: memberNo.trim(),
+        fromDate: fromDate.format('YYYY-MM-DD'),
+        toDate: toDate.format('YYYY-MM-DD'),
+      });
+      if (isFailure(response)) { await notifyError(response, 'load the interest certificate'); setCertText(''); return; }
       const data: InterestData = (response as any).data || response;
       if (!data || !data.memberNo) {
-        message.error('No interest data found for this member and year');
+        message.error('Member not found');
         setCertText('');
         return;
       }
@@ -145,20 +160,22 @@ const InterestCertificate: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [memberNo, memberName, year, outputType]);
+  }, [memberNo, memberName, fromDate, toDate, outputType]);
 
   const handleReset = useCallback(() => {
     setMemberNo('');
     setMemberName('');
-    setYear(currentYear);
+    period.resetPeriod();
     setCertText('');
-  }, []);
+  }, [period.resetPeriod]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rangeLabel = `${fromDate.format('DD-MMM-YYYY')} to ${toDate.format('DD-MMM-YYYY')}`;
 
   return (
     <ReportShell
       className="intcert-page aw-calm"
       title="Interest Certificate"
-      desc="Interest paid to a member in a financial year"
+      desc="Loan repaid and interest paid by a member in a period"
       actions={
         <>
           <button type="button" className="aw-btn aw-btn-ghost" onClick={handleReset}><RotateCcw size={14} /> Reset</button>
@@ -166,33 +183,39 @@ const InterestCertificate: React.FC = () => {
         </>
       }
       aside={
-        <ParamCard title="Certificate" icon={<User size={14} />}>
-          <div>
-            <label className="aw-label" htmlFor="ic-member">Member No.</label>
-            <MemberField id="ic-member" value={memberNo} onChange={setMemberNo} onSelect={handleMemberSelect} onSubmit={() => handleGenerate()} />
-          </div>
-          <input className="aw-input" value={memberName} readOnly placeholder="Member name" aria-label="Member name" />
-          <div>
-            <label className="aw-label" htmlFor="ic-year">Financial year</label>
-            <select id="ic-year" className="aw-input" value={year} onChange={e => setYear(Number(e.target.value))}>
-              {yearOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </div>
-          <OutputChoice value={outputType} onChange={setOutputType} id="ic-output" />
-          <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={loading} style={{ width: '100%' }}>
-            <Search size={14} className={loading ? 'aw-spin' : undefined} /> {loading ? 'Loading…' : 'Generate'}
-          </button>
-        </ParamCard>
+        <>
+          <ParamCard title="Certificate" icon={<User size={14} />}>
+            <div>
+              <label className="aw-label" htmlFor="ic-member">Member No.</label>
+              <MemberField id="ic-member" value={memberNo} onChange={setMemberNo} onSelect={handleMemberSelect} onSubmit={() => handleGenerate()} />
+            </div>
+            <input className="aw-input" value={memberName} readOnly placeholder="Member name" aria-label="Member name" />
+          </ParamCard>
+          <ParamCard title="Period" icon={<Calendar size={14} />}>
+            <div>
+              <label className="aw-label" htmlFor="ic-from">From</label>
+              <DateInput id="ic-from" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && period.setFromDate(dayjs(e.target.value))} />
+            </div>
+            <div>
+              <label className="aw-label" htmlFor="ic-to">To</label>
+              <DateInput id="ic-to" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && period.setToDate(dayjs(e.target.value))} />
+            </div>
+            <OutputChoice value={outputType} onChange={setOutputType} id="ic-output" />
+            <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={loading} style={{ width: '100%' }}>
+              <Search size={14} className={loading ? 'aw-spin' : undefined} /> {loading ? 'Loading…' : 'Generate'}
+            </button>
+          </ParamCard>
+        </>
       }
       footerLeft="Interest Certificate"
-      footerRight={memberNo ? `Member ${memberNo} · Year ${year}` : ''}
+      footerRight={memberNo ? `Member ${memberNo} · ${rangeLabel}` : ''}
     >
       <LegacyDocument
         title={`Interest Certificate — Member: ${memberNo || 'N/A'}`}
-        meta={`Year ${year}`}
+        meta={rangeLabel}
         text={certText}
         loading={loading}
-        empty={<ReportEmpty icon={<BadgePercent size={34} />} title="No Certificate" hint="Enter member number, select year, and generate certificate" />}
+        empty={<ReportEmpty icon={<BadgePercent size={34} />} title="No Certificate" hint="Enter member number, choose the period, and generate the certificate" />}
       />
     </ReportShell>
   );

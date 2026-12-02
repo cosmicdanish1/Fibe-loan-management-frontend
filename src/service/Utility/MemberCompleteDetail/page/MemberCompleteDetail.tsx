@@ -1,7 +1,11 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { User, X, Search, RefreshCw, Printer, Download, Database, FileText } from 'lucide-react';
+import React, { useState, useCallback, useMemo } from 'react';
+import { Download, Printer, RotateCcw, UserSearch } from 'lucide-react';
 import { API_ROUTES, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 import { useTranslation } from 'react-i18next';
+import DateInput from '../../../../components/shared/kit/DateInput';
+import MemberField from '../../../../components/shared/kit/MemberField';
+import { DataTable, Explainer, Field, Group, Hero, Notice, Reveal, Status, Waiting } from '../../../../components/calc/CalcKit';
+import '../../../../components/calc/calc.css';
 
 /**
  * Member Complete Detail (ES-550): read-only 360 degree view of one member.
@@ -28,7 +32,7 @@ const omit = (o: Row | null | undefined, keys: string[]) => {
   return r;
 };
 
-const SECTIONS: Section[] = [
+export const SECTIONS: Section[] = [
   { id: 'summary', label: 'Balance Summary', blocks: d => [
     { title: 'Member balances', kind: 'kv', data: d.balances },
     { title: 'Funds (opening and current)', kind: 'kv', data: d.funds },
@@ -87,10 +91,10 @@ const SECTIONS: Section[] = [
   { id: 'ledger', label: 'Ledger', blocks: d => [{ title: 'Ledger entries', kind: 'table', data: d.ledger }] },
 ];
 
-const prettify = (k: string) => k.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b\w/g, c => c.toUpperCase());
+export const prettify = (k: string) => k.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b\w/g, c => c.toUpperCase());
 const MONEY = /(amt|amount|bal|balance|pay|salary|deposit|share|principal|interest|fund|credit|debit|charge|lien|surplus)/i;
 
-const fmt = (key: string, v: any): string => {
+export const fmt = (key: string, v: any): string => {
   if (v === null || v === undefined || v === '') return '—';
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) {
@@ -120,15 +124,10 @@ const MemberCompleteDetail: React.FC = () => {
   const [section, setSection] = useState('summary');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
-  const [lastSpace, setLastSpace] = useState(0);
-
-  const openLookup = useCallback(() => {
-    if (window.electronAPI?.openNewWindow) window.electronAPI.openNewWindow('/common/member-lookup');
-  }, []);
 
   const load = useCallback(async (mbNo?: string) => {
-    const no = (mbNo || memberNumber).trim();
-    if (!no) { setError('Please enter a member number'); return; }
+    const no = (mbNo ?? memberNumber).trim();
+    if (!no) { setError(t('Enter a member number')); return; }
     setLoading(true); setError(null);
     try {
       const token = localStorage.getItem('accessToken');
@@ -143,42 +142,27 @@ const MemberCompleteDetail: React.FC = () => {
       if (d && d.data && d.memberNo === undefined) d = d.data;
       setData(d);
     } catch (e: any) {
-      setData(null); setError(e.message || 'Failed to load member');
+      setData(null); setError(e.message || t('Could not load the member'));
     } finally { setLoading(false); }
-  }, [memberNumber, fromDate, toDate]);
+  }, [memberNumber, fromDate, toDate, t]);
 
-  useEffect(() => {
-    if (window.electronAPI) {
-      const handler = (_: any, d: any) => { setMemberNumber(String(d.memberNo)); load(String(d.memberNo)); };
-      window.electronAPI.ipcRenderer?.on('member-selected', handler);
-      return () => { window.electronAPI.ipcRenderer?.removeListener?.('member-selected', handler); };
-    }
-  }, [load]);
+  const reset = () => { setMemberNumber(''); setData(null); setError(null); setSection('summary'); setFromDate(''); setToDate(''); };
 
-  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    const now = Date.now();
-    if (e.key === ' ') {
-      if (now - lastSpace < 500) { e.preventDefault(); openLookup(); setLastSpace(0); } else setLastSpace(now);
-    } else if (e.key === 'Enter') load();
-  };
-
-  const reset = () => { setMemberNumber(''); setData(null); setError(null); setSection('summary'); };
-
-  const current = SECTIONS.find(s => s.id === section) ?? SECTIONS[0]!;
+  const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0]!;
   const blocks = useMemo(() => (data ? current.blocks(data) : []), [data, current]);
-  const count = (s: Section) => data ? s.blocks(data).reduce((n, b) => n + (Array.isArray(b.data) ? b.data.length : b.data && Object.keys(b.data).length ? 1 : 0), 0) : 0;
+  const count = (s: Section) => (data ? s.blocks(data).reduce((n, b) => n + (Array.isArray(b.data) ? b.data.length : b.data && Object.keys(b.data).length ? 1 : 0), 0) : 0);
 
   const exportCsv = () => {
     if (!data) return;
     const lines: string[] = [];
-    blocks.forEach(b => {
+    blocks.forEach((b) => {
       lines.push(csvCell(b.title));
       if (b.kind === 'kv' && b.data && !Array.isArray(b.data)) {
         Object.entries(b.data).forEach(([k, v]) => lines.push(`${csvCell(prettify(k))},${csvCell(fmt(k, v))}`));
       } else if (Array.isArray(b.data) && b.data.length) {
         const cols = Object.keys(b.data[0]);
-        lines.push(cols.map(c => csvCell(prettify(c))).join(','));
-        b.data.forEach(r => lines.push(cols.map(c => csvCell(fmt(c, r[c]))).join(',')));
+        lines.push(cols.map((c) => csvCell(prettify(c))).join(','));
+        b.data.forEach((r) => lines.push(cols.map((c) => csvCell(fmt(c, r[c]))).join(',')));
       }
       lines.push('');
     });
@@ -192,137 +176,95 @@ const MemberCompleteDetail: React.FC = () => {
 
   const renderBlock = (b: Block) => {
     const isEmpty = !b.data || (Array.isArray(b.data) ? b.data.length === 0 : Object.keys(b.data).length === 0);
+    const rows = Array.isArray(b.data) ? b.data : [];
+    const cols = Object.keys(rows[0] ?? {});
     return (
-      <section key={b.title} className="aw-card" style={{ marginBottom: 12 }}>
-        <div className="aw-card-head">
-          <span className="aw-card-icon"><FileText size={14} /></span>
-          <h2 className="aw-card-title">{t(b.title)}</h2>
-          {Array.isArray(b.data) && <span className="aw-pill" style={{ marginLeft: 'auto' }}>{b.data.length}</span>}
-        </div>
+      <Reveal key={b.title} title={t(b.title)} meta={isEmpty ? t('None') : Array.isArray(b.data) ? String(b.data.length) : undefined}
+        defaultOpen={!isEmpty && (b.kind === 'kv' || rows.length <= 8)}>
         {isEmpty ? (
-          <p className="aw-meta" style={{ padding: '6px 2px' }}>{t('No records for this member')}</p>
+          <p className="cx-text">{t('Nothing on record for this member.')}</p>
         ) : b.kind === 'kv' && !Array.isArray(b.data) ? (
-          <div className="aw-rows">
+          <div className="cx-lines">
             {Object.entries(b.data as Row).map(([k, v]) => (
-              <div className="aw-row" key={k}>
-                <span className="aw-row-label">{prettify(k)}</span>
-                <span className="aw-row-value" style={{ textAlign: 'right', wordBreak: 'break-word' }}>{fmt(k, v)}</span>
-              </div>
+              <div className="cx-line" key={k}><span>{prettify(k)}</span><b>{fmt(k, v)}</b></div>
             ))}
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="aw-table">
-              <thead><tr>{Object.keys(((b.data as Row[])[0] ?? {})).map(c => <th key={c}>{prettify(c)}</th>)}</tr></thead>
-              <tbody>
-                {(b.data as Row[]).map((r, i) => (
-                  <tr key={i}>{Object.keys(((b.data as Row[])[0] ?? {})).map(c => <td key={c}>{fmt(c, r[c])}</td>)}</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable label={t(b.title)} rows={rows} cols={cols.map((c) => ({
+            key: c, label: prettify(c), num: MONEY.test(c) && !/(no|code|rate|pct|id)$/i.test(c), render: (r: Row) => fmt(c, r[c]),
+          }))} />
         )}
-      </section>
+      </Reveal>
     );
   };
 
+  const name = data?.personal?.full_name || data?.personal?.f_name;
+
   return (
-    <div className="app-window aw-calm">
+    <div className="app-window aw-calm calc-win">
       <div className="aw-header aw-ambient aw-noprint">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Member Complete Detail')}</h1>
-          <p className="aw-desc">{t('Everything held for one member in a single view')}</p>
+          <p className="aw-desc">{t('Everything held for one member')}</p>
         </div>
         <div className="aw-actions">
-          {loading && <span className="aw-meta" role="status"><RefreshCw size={12} className="aw-spin" /> {t('Loading...')}</span>}
-          {data && <button type="button" onClick={exportCsv} className="aw-btn aw-btn-secondary"><Download size={13} /> {t('Export CSV')}</button>}
-          {data && <button type="button" onClick={() => window.print()} className="aw-btn aw-btn-secondary"><Printer size={13} /> {t('Print')}</button>}
-          <button type="button" onClick={reset} className="aw-btn aw-btn-secondary"><RefreshCw size={13} /> {t('Reset')}</button>
-          <button type="button" onClick={() => window.close()} className="aw-icon-btn" aria-label={t('Close window')}><X size={16} /></button>
+          {data ? <button type="button" onClick={exportCsv} className="aw-btn aw-btn-secondary aw-btn-sm"><Download size={14} strokeWidth={1.5} /> {t('CSV')}</button> : null}
+          {data ? <button type="button" onClick={() => window.print()} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button> : null}
+          <button type="button" onClick={reset} className="aw-btn aw-btn-ghost aw-btn-sm"><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>
         </div>
       </div>
 
-      <div className="aw-fit">
-        <div className="aw-split">
-          <div className="aw-side aw-noprint">
-            <section className="aw-card">
-              <div className="aw-card-head">
-                <span className="aw-card-icon"><Search size={14} /></span>
-                <h2 className="aw-card-title">{t('Member lookup')}</h2>
-              </div>
-              <div className="aw-stack">
-                <div className="aw-input-wrap has-icon has-action">
-                  <User size={13} />
-                  <input type="text" value={memberNumber} className="aw-input" placeholder={t('Member ID...')} aria-label={t('Member ID')}
-                    onChange={e => { setMemberNumber(e.target.value.replace(/[^0-9]/g, '')); setError(null); }}
-                    onKeyDown={onKey} />
-                  <button type="button" onClick={openLookup} className="aw-input-action" aria-label={t('Search members')}><Search size={13} /></button>
-                </div>
-                <label className="aw-meta">{t('Ledger from')}<input type="date" className="aw-input" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
-                <label className="aw-meta">{t('Ledger to')}<input type="date" className="aw-input" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
-                <button type="button" onClick={() => load()} disabled={!memberNumber.trim() || loading} className="aw-btn aw-btn-primary" style={{ width: '100%' }}>
-                  <Database size={13} /> {t('Load Member')}
-                </button>
-                {error && <div className="aw-alert aw-alert-danger" role="alert" style={{ marginBottom: 0 }}>{error}</div>}
-              </div>
-            </section>
+      <div className="cx-body cx-with-rail-lite">
+        <section className="cx-panel aw-noprint" aria-label={t('Member')}>
+          <Group>
+            <Field id="mcd-member" label={t('Member')}>
+              <MemberField id="mcd-member" value={memberNumber} digitsOnly shortcuts ariaLabel={t('Member number')}
+                onChange={(v) => { setMemberNumber(v); setError(null); }}
+                onSelect={(m) => { const no = String(m.memberNo || m.mbno || ''); setMemberNumber(no); load(no); }}
+                onSubmit={(v) => { if (v.trim()) load(v); }} />
+            </Field>
+            <Field id="mcd-from" label={t('Ledger from')} explain={t('Narrow the ledger entries to a period. Leave both empty for the latest entries.')}>
+              <DateInput id="mcd-from" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+            </Field>
+            <Field id="mcd-to" label={t('Ledger to')}>
+              <DateInput id="mcd-to" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+            </Field>
+            <button type="button" onClick={() => load()} disabled={!memberNumber.trim() || loading} className="aw-btn aw-btn-primary">
+              <UserSearch size={16} strokeWidth={1.5} /> {t('Load member')}
+            </button>
+            <Status loading={loading} error={error} />
+          </Group>
 
-            {data && (
-              <section className="aw-card aw-fade-in">
-                <div className="aw-panel aw-panel-accent" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span className="aw-avatar"><User size={16} /></span>
-                  <div className="min-w-0">
-                    <p className="aw-strong" style={{ textTransform: 'uppercase' }}>{data.personal?.full_name || data.personal?.f_name}</p>
-                    <span className="aw-meta">{data.memberNo} · {data.personal?.office_name || '—'}</span>
-                  </div>
-                </div>
-                <div className="aw-stack" style={{ marginTop: 8, gap: 2 }}>
-                  {SECTIONS.map(s => {
-                    const n = count(s);
-                    return (
-                      <button key={s.id} type="button" onClick={() => setSection(s.id)}
-                        className={`aw-btn ${section === s.id ? 'aw-btn-primary' : 'aw-btn-secondary'}`}
-                        style={{ width: '100%', justifyContent: 'space-between' }}>
-                        <span>{t(s.label)}</span>
-                        {s.id !== 'summary' && <span className="aw-pill">{n}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-          </div>
+          {data ? (
+            <Group title={t('Sections')}>
+              <nav className="cx-nav" role="tablist" aria-label={t('Sections')} aria-orientation="vertical">
+                {SECTIONS.map((s) => {
+                  const n = count(s);
+                  return (
+                    <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className="cx-rail-item" onClick={() => setSection(s.id)}>
+                      <span className="cx-grow">{t(s.label)}</span>
+                      {s.id !== 'summary' ? <span className="cx-meta">{n}</span> : null}
+                    </button>
+                  );
+                })}
+              </nav>
+            </Group>
+          ) : null}
+        </section>
 
-          <section className="aw-card aw-main">
-            <div className="aw-main-head">
-              <h2 className="aw-card-title">{data ? t(current.label) : t('Member Complete Detail')}</h2>
-              {data && <span className="aw-meta">{t('As of')} {new Date(data.generatedAt).toLocaleString('en-IN')}</span>}
-            </div>
-            <div className="aw-main-body" style={{ overflowY: 'auto' }}>
-              {data ? (
-                <div className="aw-fade-in">
-                  {data.warnings?.length > 0 && (
-                    <div className="aw-alert aw-alert-danger" role="alert">
-                      {t('Some sections could not be read:')} {data.warnings.join(' | ')}
-                    </div>
-                  )}
-                  {section === 'ledger' && data.ledgerLimited && (
-                    <div className="aw-alert">{t('Showing the latest 2000 entries. Use the Ledger from / to dates to narrow.')}</div>
-                  )}
-                  {section === 'frs' && (
-                    <div className="aw-alert">{t('FRS = FRS1 (MD, head L1002) + FRS2 (MD1, head L1045). "Opening plus ledger net" is a computed figure, shown next to its parts.')}</div>
-                  )}
-                  {blocks.map(renderBlock)}
-                </div>
-              ) : (
-                <div className="aw-empty" style={{ minHeight: '100%' }}>
-                  <User size={48} />
-                  <strong className="aw-strong">{t('No member loaded')}</strong>
-                  <span>{t('Enter a Member ID and press Load Member')}</span>
-                </div>
-              )}
-            </div>
-          </section>
+        <div className="cx-result">
+          {data ? (
+            <>
+              <Hero label={`${data.memberNo} · ${data.personal?.office_name || '—'}`} value={name || String(data.memberNo)}
+                sub={data.generatedAt ? `${t('As of')} ${new Date(data.generatedAt).toLocaleString('en-IN')}` : undefined} />
+              {data.warnings?.length > 0 ? <Notice tone="error">{t('Some sections could not be read:')} {data.warnings.join(' | ')}</Notice> : null}
+              {section === 'ledger' && data.ledgerLimited ? <Notice>{t('Showing the latest 2000 entries. Use the ledger dates to narrow.')}</Notice> : null}
+              {section === 'frs' ? <Explainer label={t('About FRS')}>{t('FRS = FRS1 (MD, head L1002) + FRS2 (MD1, head L1045). "Opening plus ledger net" is a computed figure, shown next to its parts.')}</Explainer> : null}
+              {blocks.map(renderBlock)}
+            </>
+          ) : !error ? (
+            <Waiting icon={<UserSearch size={24} strokeWidth={1.5} />} text={t('Pick a member and press Load member.')} />
+          ) : null}
         </div>
       </div>
     </div>

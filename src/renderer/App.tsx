@@ -45,7 +45,13 @@ const WindowReadySignal: React.FC = () => {
 };
 
 // Loading component
-const Loading = () => (
+// The main window sits behind the intro shutter, so it shows no loader of its own.
+const isMainWindowHash = () => {
+  const h = window.location.hash;
+  return h === '' || h === '#/' || h === '#/dashboard';
+};
+
+const Loading = () => isMainWindowHash() ? null : (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
     <LoadingAnimation height={160} />
   </div>
@@ -103,6 +109,7 @@ const DividendPayment = lazy(() => import('../service/Transaction/Receipt&Paymen
 const MemberLedgerReport = lazy(() => import('../service/Reports/MemberLedgerReport/page/page/MemberLedgerReport'));
 const GeneralLedger = lazy(() => import('../service/Reports/GeneralLedger/page/GeneralLedger'));
 const MemberDetailLedger = lazy(() => import('../service/Reports/MemberDetailLedger/page/MemberDetailLedger'));
+const JottingReport = lazy(() => import('../service/Reports/JottingReport/page/JottingReport'));
 // Lazy load more report components
 const AccountBalance = lazy(() => import('../service/Reports/AccountBalance/page/AccountBalance'));
 const SuretyRegisterReport = lazy(() => import('../service/Reports/MemberStatement/SuretyRegisterReport/page/SuretyRegisterReport'));
@@ -370,6 +377,7 @@ const App: React.FC = () => {
                   <Route path="/reports/member-ledger" element={<MemberLedgerReport />} />
                   <Route path="/reports/general-ledger" element={<GeneralLedger />} />
                   <Route path="/reports/member-detail-ledger" element={<MemberDetailLedger />} />
+                  <Route path="/reports/jotting-report" element={<JottingReport />} />
                   <Route path="/reports/account-balance" element={<AccountBalance />} />
                   <Route path="/reports/surety-register" element={<SuretyRegisterReport />} />
                   <Route path="/reports/deposit-due-date-register" element={<DepositDueDateRegister />} />

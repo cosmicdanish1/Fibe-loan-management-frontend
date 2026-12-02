@@ -98,6 +98,7 @@ export const ROUTES = {
     MEMBER_LEDGER_REPORT_LOOKUP: '/common/member-lookup',
     GENERAL_LEDGER: '/reports/general-ledger',
     MEMBER_DETAIL_LEDGER: '/reports/member-detail-ledger',
+    JOTTING_REPORT: '/reports/jotting-report',
     ACCOUNT_BALANCE: '/reports/account-balance',
     SURETY_REGISTER: '/reports/surety-register',
     DEPOSIT_DUE_DATE_REGISTER: '/reports/deposit-due-date-register',

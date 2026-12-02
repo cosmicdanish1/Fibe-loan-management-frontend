@@ -75,7 +75,7 @@ describe('Loan Application: opening', () => {
     render(<LoanApplication />);
     expect(screen.getByRole('heading', { name: 'Loan Application' })).toBeInTheDocument();
     for (const tab of ['Loan details', 'Nominee details', 'Loan Against RD']) expect(screen.getByRole('tab', { name: tab })).toBeInTheDocument();
-    await waitFor(() => expect(document.getElementById('applDate')).toHaveValue('2026-08-25'));
+    await waitFor(() => expect(document.getElementById('applDate')).toHaveValue('25-Aug-2026'));
     expect(document.getElementById('applDate')).toBeDisabled();
     expect(api.getPostingDate).toHaveBeenCalledWith('LOAN_APP');
   });
@@ -248,7 +248,7 @@ describe('Loan Application: saving', () => {
     expect(detail).toMatch(/LOAN CASE NO\.\s+: 889400/);
     expect(detail).toMatch(/LOAN CATEGORY\s+: EMERGENCY LOAN/);
     await waitFor(() => expect(document.getElementById('memberNo')).toHaveValue(''));
-    expect(document.getElementById('applDate')).toHaveValue('2026-08-25');   // reset keeps the window's date
+    expect(document.getElementById('applDate')).toHaveValue('25-Aug-2026');   // reset keeps the window's date
     expect(amountBox()).toHaveValue('');
   });
 

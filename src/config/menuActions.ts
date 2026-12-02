@@ -99,6 +99,7 @@ export const ACTION_ROUTE_MAP: Record<string, { route: string; electronMethod: s
   'MEMBER_LEDGER_REPORT': { route: '/reports/member-ledger', electronMethod: 'openNewWindow' },
   'GENERAL_LEDGER': { route: '/reports/general-ledger', electronMethod: 'openNewWindow' },
   'MEMBER_DETAIL_LEDGER': { route: '/reports/member-detail-ledger', electronMethod: 'openNewWindow' },
+  'JOTTING_REPORT': { route: '/reports/jotting-report', electronMethod: 'openNewWindow' },
   'ACCOUNT_BALANCE': { route: '/reports/account-balance', electronMethod: 'openNewWindow' },
   'SURETY_REGISTER': { route: '/reports/surety-register', electronMethod: 'openNewWindow' },
   'DEPOSIT_DUE_DATE_REGISTER': { route: '/reports/deposit-due-date-register', electronMethod: 'openNewWindow' },

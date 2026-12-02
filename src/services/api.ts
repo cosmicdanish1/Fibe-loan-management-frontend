@@ -2030,6 +2030,19 @@ class ApiService {
     return this.request(`/general-ledger/report?${params.toString()}`);
   }
 
+  // Jotting Report: every member's balance on one account head as on a date
+  async getJottingHeads(): Promise<ApiResponse> {
+    return this.request('/jotting-report/head-masters');
+  }
+
+  async getJottingReport(p: { headCode: string; asOnDate: string; wingNo?: string; officeNo?: string; sortBy?: string }): Promise<ApiResponse> {
+    const params = new URLSearchParams({ headCode: p.headCode, asOnDate: p.asOnDate });
+    if (p.wingNo) params.append('wingNo', p.wingNo);
+    if (p.officeNo) params.append('officeNo', p.officeNo);
+    if (p.sortBy) params.append('sortBy', p.sortBy);
+    return this.request(`/jotting-report?${params.toString()}`);
+  }
+
   async getGeneralLedgerHeadMasters(): Promise<ApiResponse> {
     return this.request('/general-ledger/head-masters');
   }
@@ -2138,6 +2151,12 @@ class ApiService {
     if (opts?.includeZeroTransaction !== undefined) q.set('includeZeroTransaction', String(opts.includeZeroTransaction));
     const qs = q.toString();
     return this.request(`/reports/balance-sheet${qs ? `?${qs}` : ''}`);
+  }
+
+  async getProfitLoss(fromDate: string, toDate: string, opts?: { includeZeroTransaction?: boolean }): Promise<ApiResponse> {
+    const q = new URLSearchParams({ fromDate, toDate });
+    if (opts?.includeZeroTransaction !== undefined) q.set('includeZeroTransaction', String(opts.includeZeroTransaction));
+    return this.request(`/reports/profit-loss?${q.toString()}`);
   }
 
   async getFinancialSummary(

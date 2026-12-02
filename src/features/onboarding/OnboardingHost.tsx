@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Presentation, Sparkles } from 'lucide-react';
+import { Presentation } from 'lucide-react';
 import { useAuth } from '../../auth/context/AuthContext';
 import {
   markProgress, ONBOARDING_REPLAY_EVENT, ONBOARDING_SLIDES_EVENT, ONBOARDING_WHATSNEW_EVENT, onboardingApi, OnboardingStatus, trackEvent,
@@ -11,7 +11,7 @@ import ChecklistWidget from './ChecklistWidget';
 import SlideDeck from './slides/SlideDeck';
 import { HOW_IT_WORKS_SLIDES } from './slides/howItWorksSlides';
 import { availableTourSteps, TOUR_STEP_PREFIX, TourStep } from './tourSteps';
-import { buildWhatsNewSlides } from './whatsNew/WhatsNewSlides';
+import WhatsNewDialog from './whatsNew/WhatsNewDialog';
 import { compareVersions, getAppVersion, isUpgrade, Release, RELEASES, selectLatest, selectUnseen } from './whatsNew/whatsNew';
 import { useCalm } from './calm';
 import { useFocusTrap } from './useFocusTrap';
@@ -210,13 +210,11 @@ export const OnboardingHost: React.FC = () => {
     );
   } else if (whatsNew && user) {
     content = (
-      <SlideDeck heading={t("What's new")} icon={<Sparkles size={22} />}
-        slides={buildWhatsNewSlides(whatsNew.releases, (v) => t("What's new in {{1}}", { 1: v }))}
+      <WhatsNewDialog releases={whatsNew.releases}
         onClose={() => {
           if (isUpgrade(whatsNew.current, statusRef.current?.lastSeenVersion ?? null)) markWhatsNewSeen(whatsNew.current);
           setWhatsNew(null);
-        }}
-        doneLabel={t('Got it')} />
+        }} />
     );
   } else if (tour && user) {
     content = (

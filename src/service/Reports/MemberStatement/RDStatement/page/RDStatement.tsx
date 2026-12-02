@@ -3,6 +3,7 @@ import { FileText, Printer, Search, RotateCcw, User, Calendar } from 'lucide-rea
 import { message } from 'antd';
 import { apiService } from '../../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
+import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { isFromAfterTo } from '@/utils/dates';
 import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
@@ -11,6 +12,7 @@ import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useRdStmtSpec } from '../views/rdStmtPro';
+import DateInput from '../../../../../components/shared/kit/DateInput';
 
 // ── types ────────────────────────────────────────────────────────────────────
 // One row per FINANCIAL YEAR the member has RD activity in — the real RD
@@ -143,8 +145,12 @@ const RDStatement: React.FC = () => {
 
   const [memberNo,   setMemberNo]   = useState('');
   const [memberName, setMemberName] = useState('');
-  const [fromDate,   setFromDate]   = useState<Dayjs>(dayjs().startOf('year'));
-  const [toDate,     setToDate]     = useState<Dayjs>(dayjs());
+  // Opens on the Day-End working date: From = start of its financial year (the RD/CD years are financial years), To = the working date
+  const period = useWorkingReportPeriod('financialYear');
+  const fromDate: Dayjs = period.fromDate ?? dayjs();
+  const toDate: Dayjs = period.toDate ?? dayjs();
+  const setFromDate = period.setFromDate;
+  const setToDate = period.setToDate;
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [reportText, setReportText] = useState('');
   const [isLoading,  setIsLoading]  = useState(false);
@@ -158,13 +164,12 @@ const RDStatement: React.FC = () => {
 
   const handleReset = useCallback(() => {
     setMemberNo(''); setMemberName('');
-    setFromDate(dayjs().startOf('year'));
-    setToDate(dayjs());
+    period.resetPeriod();
     setOutputType('screen');
     setReportText('');
     setRdYears([]);
     reportTextRef.current = '';
-  }, []);
+  }, [period.resetPeriod]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGenerate = useCallback(async () => {
     if (!memberNo) { message.warning('Please enter a Member Number'); return; }
@@ -184,7 +189,7 @@ const RDStatement: React.FC = () => {
       if (response.success && response.data) {
         const years: RDYearRecord[] = Array.isArray(response.data) ? response.data : [];
         if (years.length === 0) {
-          message.info('No RD activity found for this member in the selected range');
+          message.info({ content: 'No RD activity found for this member in the selected range', key: 'rd-no-activity' }); // one toast, however often Generate fires
           setReportText('');
           setRdYears([]);
           reportTextRef.current = '';
@@ -247,18 +252,18 @@ const RDStatement: React.FC = () => {
           <ParamCard title="Member" icon={<User size={14} />}>
             <div>
               <label className="aw-label" htmlFor="rdstmt-page-member">Member No.</label>
-              <MemberField id="rdstmt-page-member" value={memberNo} onChange={setMemberNo} onSelect={handleMemberSelect} onSubmit={() => handleGenerate()} />
+              <MemberField id="rdstmt-page-member" value={memberNo} onChange={setMemberNo} onSelect={handleMemberSelect} onSubmit={() => handleGenerate()} has="cd" />
             </div>
             <input className="aw-input" value={memberName} readOnly placeholder="Selected member name" aria-label="Member name" />
           </ParamCard>
           <ParamCard title="Period" icon={<Calendar size={14} />}>
             <div>
               <label className="aw-label" htmlFor="rdstmt-page-from">From</label>
-              <input id="rdstmt-page-from" type="date" className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+              <DateInput id="rdstmt-page-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="rdstmt-page-to">To</label>
-              <input id="rdstmt-page-to" type="date" className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+              <DateInput id="rdstmt-page-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
             </div>
             <OutputChoice value={outputType} onChange={setOutputType} id="rdstmt-page-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={isLoading} style={{ width: '100%' }}>

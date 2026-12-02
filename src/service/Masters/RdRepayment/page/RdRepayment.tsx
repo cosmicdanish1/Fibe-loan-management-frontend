@@ -5,6 +5,7 @@ import AwDialog from '../../../../components/shared/kit/AwDialog';
 import { useAuth } from '../../../../auth/context/AuthContext';
 import { useRdRepayment, RdPendingInstallmentRow } from '../hooks/useRdRepayment';
 import { useTranslation } from 'react-i18next';
+import DateInput from '../../../../components/shared/kit/DateInput';
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const MONTH_NAMES = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -306,7 +307,7 @@ const RdRepayment: React.FC = () => {
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="rr-date">{t('Payment date')}</label>
-                                <input id="rr-date" type="date" value={payDate} max={toInputDate(new Date())}
+                                <DateInput id="rr-date"  value={payDate} max={toInputDate(new Date())}
                                     onChange={e => setPayDate(e.target.value)} className="aw-input" />
                             </div>
                         </div>

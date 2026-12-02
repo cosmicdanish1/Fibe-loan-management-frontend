@@ -18,15 +18,14 @@ const W_SHR  = 13;
 const W_CD   = 13;
 const W_RL   = 13;
 const W_EL   = 13;
-const W_RD   = 11;
 const W_FRS  = 11;
 const W_NET  = 13;
-const SEP_W  = W_NO + W_NAME + W_SHR + W_CD + W_RL + W_EL + W_RD + W_FRS + W_NET; // 125
+const SEP_W  = W_NO + W_NAME + W_SHR + W_CD + W_RL + W_EL + W_FRS + W_NET; // 125
 const SEP    = '-'.repeat(SEP_W);
 const DSEP   = '='.repeat(SEP_W);
 
 // ── types ────────────────────────────────────────────────────────────────────
-interface BalanceItem {
+export interface BalanceItem {
   key: string;
   memberNo: string;
   memberName: string;
@@ -34,7 +33,6 @@ interface BalanceItem {
   compulsoryDeposit: number;
   regularLoan: number;
   emergencyLoan: number;
-  rdAmount: number;
   frsBalance: number;
   netBalance: number;
 }
@@ -52,7 +50,7 @@ const fmtT = (n: number) =>
 const hdr = (lbl: string, w: number) => lbl.padStart(w);
 
 // ── report builder ───────────────────────────────────────────────────────────
-const buildReportText = (
+export const buildReportText = (
   rows: BalanceItem[],
   fromNo: string,
   toNo: string,
@@ -74,20 +72,18 @@ const buildReportText = (
       hdr('Comp.Dep', W_CD) +
       hdr('Reg.Loan', W_RL) +
       hdr('Emg.Loan', W_EL) +
-      hdr('RD Amt', W_RD) +
       hdr('FRS Bal', W_FRS) +
       hdr('Net Bal', W_NET),
     SEP,
   ];
 
-  let tShr = 0, tCd = 0, tRl = 0, tEl = 0, tRd = 0, tFrs = 0, tNet = 0;
+  let tShr = 0, tCd = 0, tRl = 0, tEl = 0, tFrs = 0, tNet = 0;
 
   for (const r of rows) {
     tShr += r.shares;
     tCd  += r.compulsoryDeposit;
     tRl  += r.regularLoan;
     tEl  += r.emergencyLoan;
-    tRd  += r.rdAmount;
     tFrs += r.frsBalance;
     tNet += r.netBalance;
 
@@ -98,7 +94,6 @@ const buildReportText = (
       fmt(r.compulsoryDeposit).padStart(W_CD) +
       fmt(r.regularLoan).padStart(W_RL) +
       fmt(r.emergencyLoan).padStart(W_EL) +
-      fmt(r.rdAmount).padStart(W_RD) +
       fmt(r.frsBalance).padStart(W_FRS) +
       fmt(r.netBalance).padStart(W_NET),
     );
@@ -111,7 +106,6 @@ const buildReportText = (
       fmtT(tCd).padStart(W_CD) +
       fmtT(tRl).padStart(W_RL) +
       fmtT(tEl).padStart(W_EL) +
-      fmtT(tRd).padStart(W_RD) +
       fmtT(tFrs).padStart(W_FRS) +
       fmtT(tNet).padStart(W_NET),
     DSEP,

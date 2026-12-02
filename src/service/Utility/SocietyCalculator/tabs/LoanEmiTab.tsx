@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Banknote, Calendar, CalendarClock, Check, ClipboardCopy, IndianRupee, ListOrdered, Percent, RotateCcw, Scale, Sparkles, TrendingUp, Wallet, AlertTriangle,
-} from 'lucide-react';
-import { CalcStatus, ChipGroup, DateField, Kpi, NumField, SectionHead, WaitingForInput } from '../components/parts';
+import { Banknote, Check, ClipboardCopy, RotateCcw } from 'lucide-react';
+import { DataTable, Explainer, Facts, Group, Hero, More, Notice, Reveal, Seg, SplitBar, Status, Steps, TabSeg, Waiting } from '../../../../components/calc/CalcKit';
+import { DateField, NumField } from '../components/parts';
 import { copyText, dateLabel, money, monthLabel, num2, toNum, todayYmd } from '../lib/format';
 import { useServerCalc } from '../lib/useServerCalc';
 import type { CalculatorRules, LoanEmiResult, LoanTypeCode, RoundingMode } from '../lib/types';
@@ -11,7 +10,7 @@ import type { CalculatorRules, LoanEmiResult, LoanTypeCode, RoundingMode } from 
 type TypeChoice = LoanTypeCode | 'CUSTOM';
 type View = 'member' | 'rb' | 'bank';
 
-const buildStatement = (r: LoanEmiResult): string => [
+export const buildStatement = (r: LoanEmiResult): string => [
   'SOCIETY CALCULATOR - LOAN EMI (society method)',
   `Loan amount        : ${money(r.inputs.loanAmount)}`,
   `Rate / installments: ${r.inputs.annualRate} % / ${r.inputs.installments}`,
@@ -84,197 +83,149 @@ const LoanEmiTab: React.FC<{ rules: CalculatorRules | null }> = ({ rules }) => {
   const liveRounding = rules?.roundingMode ?? 'NEAREST';
 
   return (
-    <div className="aw-split">
-      {/* ── inputs ── */}
-      <div className="aw-side">
-        <section className="aw-card">
-          <div className="aw-card-head">
-            <span className="aw-card-icon"><Banknote size={14} /></span>
-            <h2 className="aw-card-title">{t('Loan')}</h2>
-          </div>
-          <div className="aw-stack">
-            <ChipGroup<TypeChoice>
-              label={t('Loan type')} value={type} onChange={setType}
-              options={[
-                { value: 'CUSTOM', label: t('Custom') },
-                { value: 'RLN', label: t('Regular'), tip: rules ? `${rules.loanTypes.RLN.rate} %` : undefined },
-                { value: 'ALN', label: t('Emergency'), tip: rules ? `${rules.loanTypes.ALN.rate} %` : undefined },
-                { value: 'ELN', label: t('Against RD'), tip: rules ? `${rules.loanTypes.ELN.rate} %` : undefined },
-              ]}
-            />
-            <NumField id="sc-amt" label={t('Loan amount (₹)')} value={amount} onChange={setAmount} prefix={<IndianRupee size={13} />}
-              hint={typeRules ? t('Limit {{1}}', { 1: money(typeRules.maxAmount) }) : undefined} />
-            <NumField id="sc-rate" label={t('Interest rate (% per year)')} value={rate} onChange={(v) => { setRate(v); }} prefix={<Percent size={13} />}
-              hint={typeRules ? t('From Business Rules. Edit to try another rate.') : undefined} />
-            <NumField id="sc-n" label={t('Installments (months)')} value={months} onChange={setMonths} kind="int" prefix={<ListOrdered size={13} />}
-              hint={typeRules ? t('Limit {{1}}', { 1: typeRules.maxInstallments }) : undefined} />
-            {limitWarning && (
-              <div className="aw-alert aw-alert-warning aw-fade-in" role="status"><AlertTriangle size={14} /><span>{limitWarning}</span></div>
-            )}
-          </div>
-        </section>
+    <>
+      <section className="cx-panel" aria-label={t('Loan details')}>
+        <Group>
+          <Seg<TypeChoice>
+            label={t('Loan type')} value={type} onChange={setType}
+            options={[
+              { value: 'CUSTOM', label: t('Custom') },
+              { value: 'RLN', label: t('Regular'), tip: rules ? `${rules.loanTypes.RLN.rate} %` : undefined },
+              { value: 'ALN', label: t('Emergency'), tip: rules ? `${rules.loanTypes.ALN.rate} %` : undefined },
+              { value: 'ELN', label: t('Against RD'), tip: rules ? `${rules.loanTypes.ELN.rate} %` : undefined },
+            ]}
+          />
+          <NumField id="sc-amt" label={t('Amount')} value={amount} onChange={setAmount} prefix="₹"
+            hint={typeRules ? t('Limit {{1}}', { 1: money(typeRules.maxAmount) }) : undefined} />
+          <NumField id="sc-rate" label={t('Rate per year')} value={rate} onChange={setRate} suffix="%"
+            hint={typeRules ? t('From Business Rules. Edit to try another rate.') : undefined} />
+          <NumField id="sc-n" label={t('Installments')} value={months} onChange={setMonths} kind="int" suffix={t('months')}
+            hint={typeRules ? t('Limit {{1}}', { 1: typeRules.maxInstallments }) : undefined} />
+          {limitWarning ? <Notice>{limitWarning}</Notice> : null}
+        </Group>
 
-        <section className="aw-card">
-          <div className="aw-card-head">
-            <span className="aw-card-icon"><Calendar size={14} /></span>
-            <h2 className="aw-card-title">{t('Dates')}</h2>
-          </div>
-          <div className="aw-stack">
-            <DateField id="sc-app" label={t('Application date')} value={appDate} onChange={setAppDate}
-              hint={t('The day of the month decides Slot 1 or Slot 2.')} />
-            <DateField id="sc-disb" label={t('Payout (disbursement) date')} value={disbDate || appDate} onChange={setDisbDate}
-              hint={t('Decides the month of installment 1.')} />
-          </div>
-        </section>
+        <Group title={t('Dates')}>
+          <DateField id="sc-app" label={t('Applied on')} value={appDate} onChange={setAppDate}
+            hint={t('The day of the month decides Slot 1 or Slot 2.')} />
+          <DateField id="sc-disb" label={t('Paid out on')} value={disbDate || appDate} onChange={setDisbDate}
+            hint={t('Decides the month of installment 1.')} />
+        </Group>
 
-        <section className="aw-card">
-          <div className="aw-card-head">
-            <span className="aw-card-icon"><Sparkles size={14} /></span>
-            <h2 className="aw-card-title">{t('Options')}</h2>
-          </div>
-          <div className="aw-stack">
-            <ChipGroup<'LIVE' | RoundingMode>
-              label={t('Rounding of monthly interest')} value={rounding} onChange={setRounding}
-              options={[
-                { value: 'LIVE', label: `${t('Live')} (${liveRounding})`, tip: t('The rule set in Business Rules') },
-                { value: 'NEAREST', label: t('Nearest') }, { value: 'UP', label: t('Up') },
-                { value: 'DOWN', label: t('Down') }, { value: 'NONE', label: t('Paise') },
-              ]}
-            />
-            <NumField id="sc-carried" label={t('Carried interest (re-agreement) ₹')} value={carried} onChange={setCarried}
-              placeholder="0" hint={t('Leave empty for a new loan.')} />
-          </div>
-        </section>
-      </div>
+        <More title={t('More options')}>
+          <Seg<'LIVE' | RoundingMode>
+            label={t('Rounding')} value={rounding} onChange={setRounding}
+            explain={t('How the monthly interest is rounded. Live uses the rule set in Business Rules.')}
+            options={[
+              { value: 'LIVE', label: `${t('Live')} (${liveRounding})` },
+              { value: 'NEAREST', label: t('Nearest') }, { value: 'UP', label: t('Up') },
+              { value: 'DOWN', label: t('Down') }, { value: 'NONE', label: t('Paise') },
+            ]}
+          />
+          <NumField id="sc-carried" label={t('Carried interest')} value={carried} onChange={setCarried} prefix="₹" placeholder="0"
+            hint={t('Interest carried into a re-agreed loan. Leave empty for a new loan.')} />
+        </More>
+      </section>
 
-      {/* ── result ── */}
-      <section className="aw-card aw-main">
-        <div className="aw-main-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <span className="aw-strong">{t('Society-method EMI')}</span>
-          <div className="aw-actions">
+      <div className="cx-result">
+        <div className="cx-result-head">
+          <h2 className="cx-result-title">{t('Monthly EMI')}</h2>
+          <div className="cx-btns">
             <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={copy} disabled={!data}>
-              {copied ? <Check size={13} /> : <ClipboardCopy size={13} />} {copied ? t('Copied') : t('Copy statement')}
+              {copied ? <Check size={14} strokeWidth={1.5} /> : <ClipboardCopy size={14} strokeWidth={1.5} />} {copied ? t('Copied') : t('Copy')}
             </button>
-            <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" onClick={reset}><RotateCcw size={13} /> {t('Reset')}</button>
+            <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" onClick={reset}><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>
           </div>
         </div>
 
-        <div className="aw-main-body">
-          <div className="aw-stack">
-            <CalcStatus loading={loading} error={error} fieldErrors={fieldErrors} />
+        <Status loading={loading} error={error} fieldErrors={fieldErrors} />
 
-            {!data ? (
-              !error && <WaitingForInput icon={<Wallet size={20} />} text={t('Enter the loan amount, rate, installments and dates to see the EMI.')} />
-            ) : (
-              <div className="aw-stack aw-fade-in" style={{ opacity: loading ? 0.65 : 1, transition: 'opacity .15s' }}>
-                <div className="aw-stats aw-stats-4">
-                  <Kpi icon={<TrendingUp size={14} />} label={t('Monthly EMI')} value={money(data.emi)} tone="tone-info" sub={`${money(data.monthlyPrincipal)} + ${money(data.monthlyInterest)}`} />
-                  <Kpi icon={<Percent size={14} />} label={t('Monthly interest')} value={money(data.monthlyInterest)} tone="tone-warning" sub={`${t('before rounding')} ${num2(data.monthlyInterestUnrounded)}`} />
-                  <Kpi icon={<Wallet size={14} />} label={t('Total payable')} value={money(data.totalPayable)} tone="tone-success" sub={`${data.inputs.installments} × ${money(data.emi)}`} />
-                  <Kpi icon={<Scale size={14} />} label={t('Total interest')} value={money(data.totalInterestPaid)} tone="tone-danger" sub={`${t('delay interest')} ${money(data.delayInterest)}`} />
-                </div>
+        {!data ? (
+          error ? null : <Waiting icon={<Banknote size={24} strokeWidth={1.5} />} text={t('Enter the amount, rate and months to see the EMI.')} />
+        ) : (
+          <>
+            <Hero label={t('Monthly EMI')} value={money(data.emi)} pending={loading}
+              sub={`${money(data.monthlyPrincipal)} ${t('principal')} + ${money(data.monthlyInterest)} ${t('interest')}`} />
 
-                <div className="aw-panel aw-panel-accent">
-                  <SectionHead icon={<CalendarClock size={14} style={{ color: 'var(--aw-accent)' }} />} title={t('How this EMI is built')}
-                    right={<span className="aw-pill">{data.slot.label}</span>} />
-                  <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {data.steps.map((s, i) => <li key={i} className="aw-muted" style={{ lineHeight: 1.5 }}>{s}</li>)}
-                  </ol>
-                  <dl className="aw-facts aw-facts-4" style={{ marginTop: 12 }}>
-                    <div><dt>{t('First installment')}</dt><dd>{monthLabel(data.firstDueMonth)}</dd></div>
-                    <div><dt>{t('Last installment')}</dt><dd>{monthLabel(data.lastDueMonth)}</dd></div>
-                    <div><dt>{t('Delay interest')}</dt><dd>{money(data.delayInterest)}</dd></div>
-                    <div><dt>{t('True RB interest')}</dt><dd>{money(data.totalRbInterest)}</dd></div>
-                  </dl>
-                </div>
+            <Facts items={[
+              { label: t('Total payable'), value: money(data.totalPayable), sub: `${data.inputs.installments} × ${money(data.emi)}` },
+              { label: t('Total interest'), value: money(data.totalInterestPaid) },
+              { label: t('First installment'), value: monthLabel(data.firstDueMonth) },
+              { label: t('Last installment'), value: monthLabel(data.lastDueMonth) },
+            ]} />
 
-                <div className="aw-chips" role="tablist" aria-label={t('Schedule view')}>
-                  {([['member', t('Member installment schedule')], ['rb', t('True reducing-balance schedule')], ['bank', t('Compare with bank-style EMI')]] as Array<[View, string]>).map(([v, label]) => (
-                    <button key={v} type="button" role="tab" aria-selected={view === v} aria-checked={view === v} className="aw-chip" onClick={() => setView(v)}>{label}</button>
-                  ))}
-                </div>
+            <SplitBar ariaLabel={t('Principal versus interest')}
+              a={{ label: t('Principal'), value: data.inputs.loanAmount, text: money(data.inputs.loanAmount) }}
+              b={{ label: t('Interest'), value: data.totalInterestPaid, text: money(data.totalInterestPaid) }} />
+
+            <Reveal title={t('How this EMI is built')} meta={data.slot.label}>
+              <div className="cx-group">
+                <Steps steps={data.steps} />
+                <Facts items={[
+                  { label: t('Delay interest'), value: money(data.delayInterest) },
+                  { label: t('True RB interest'), value: money(data.totalRbInterest) },
+                  { label: t('Interest before rounding'), value: num2(data.monthlyInterestUnrounded) },
+                ]} />
+              </div>
+            </Reveal>
+
+            <Reveal title={t('Schedules')} meta={`${data.inputs.installments} ${t('installments')}`}>
+              <div className="cx-group">
+                <TabSeg<View> label={t('Schedule view')} value={view} onChange={setView}
+                  options={[{ value: 'member', label: t('Member pays') }, { value: 'rb', label: t('Reducing balance') }, { value: 'bank', label: t('Bank style') }]} />
 
                 {view === 'member' && (
-                  <div className="aw-table-wrap aw-fade-in">
-                    <table className="aw-table">
-                      <thead>
-                        <tr>
-                          <th>#</th><th>{t('Due')}</th><th className="is-right">{t('Opening')}</th><th className="is-right">{t('Principal')}</th>
-                          <th className="is-right">{t('Interest')}</th><th className="is-right">{t('Installment')}</th><th className="is-right">{t('Balance')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.schedule.map((row) => (
-                          <tr key={row.no}>
-                            <td className="is-accent">{row.no}</td>
-                            <td>{row.dueDate ? dateLabel(row.dueDate) : monthLabel(row.dueMonth)}</td>
-                            <td className="is-right is-muted">{money(row.openingBalance)}</td>
-                            <td className="is-right">{money(row.principal)}</td>
-                            <td className="is-right is-accent">{money(row.interest)}</td>
-                            <td className="is-right">{money(row.installment)}</td>
-                            <td className="is-right is-muted">{money(row.closingBalance)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <DataTable label={t('Member installment schedule')} rows={data.schedule} cols={[
+                    { key: 'no', label: '#', strong: true },
+                    { key: 'due', label: t('Due'), render: (x) => (x.dueDate ? dateLabel(x.dueDate) : monthLabel(x.dueMonth)) },
+                    { key: 'open', label: t('Opening'), num: true, muted: true, render: (x) => money(x.openingBalance) },
+                    { key: 'p', label: t('Principal'), num: true, render: (x) => money(x.principal) },
+                    { key: 'i', label: t('Interest'), num: true, render: (x) => money(x.interest) },
+                    { key: 'e', label: t('Installment'), num: true, strong: true, render: (x) => money(x.installment) },
+                    { key: 'c', label: t('Balance'), num: true, muted: true, render: (x) => money(x.closingBalance) },
+                  ]} />
                 )}
 
                 {view === 'rb' && (
-                  <div className="aw-fade-in aw-stack">
-                    <p className="aw-muted">{t('This is the loan\'s true economics (equal principal, interest on the falling balance). The member never pays this table: it sizes the EMI above and is used when a loan is closed early.')}</p>
-                    <div className="aw-table-wrap">
-                      <table className="aw-table">
-                        <thead>
-                          <tr><th>#</th><th className="is-right">{t('Opening')}</th><th className="is-right">{t('RB interest')}</th><th className="is-right">{t('Principal')}</th><th className="is-right">{t('Closing')}</th></tr>
-                        </thead>
-                        <tbody>
-                          {data.rbSchedule.map((row) => (
-                            <tr key={row.no}>
-                              <td className="is-accent">{row.no}</td>
-                              <td className="is-right is-muted">{money(row.openingBalance)}</td>
-                              <td className="is-right is-accent">{money(row.rbInterest)}</td>
-                              <td className="is-right">{money(row.principal)}</td>
-                              <td className="is-right is-muted">{money(row.closingBalance)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  <>
+                    <Explainer label={t('True reducing balance')}>
+                      {t('The loan\'s true economics: equal principal, interest on the falling balance. The member never pays this table. It sizes the EMI above and is used when a loan is closed early.')}
+                    </Explainer>
+                    <DataTable label={t('Reducing-balance schedule')} rows={data.rbSchedule} cols={[
+                      { key: 'no', label: '#', strong: true },
+                      { key: 'open', label: t('Opening'), num: true, muted: true, render: (x) => money(x.openingBalance) },
+                      { key: 'i', label: t('RB interest'), num: true, render: (x) => money(x.rbInterest) },
+                      { key: 'p', label: t('Principal'), num: true, render: (x) => money(x.principal) },
+                      { key: 'c', label: t('Closing'), num: true, muted: true, render: (x) => money(x.closingBalance) },
+                    ]} />
+                  </>
                 )}
 
                 {view === 'bank' && (
-                  <div className="aw-two aw-fade-in">
-                    <div className="aw-compare-card">
-                      <div className="aw-compare-head"><span className="aw-strong">{t('Society method (charged)')}</span><span className="aw-pill">{t('real')}</span></div>
-                      <div className="aw-compare-body">
-                        <div className="aw-rows">
-                          <div className="aw-row"><span className="aw-row-label">{t('EMI')}</span><span className="aw-row-value" style={{ color: 'var(--aw-accent)' }}>{money(data.emi)}</span></div>
-                          <div className="aw-row"><span className="aw-row-label">{t('Total payable')}</span><span className="aw-row-value">{money(data.totalPayable)}</span></div>
-                          <div className="aw-row"><span className="aw-row-label">{t('Total interest')}</span><span className="aw-row-value">{money(data.totalInterestPaid)}</span></div>
-                        </div>
-                      </div>
+                  <div className="cx-two">
+                    <div className="cx-lines">
+                      <p className="cx-lines-title">{t('Society method (charged)')}</p>
+                      <div className="cx-line"><span>{t('EMI')}</span><b>{money(data.emi)}</b></div>
+                      <div className="cx-line"><span>{t('Total payable')}</span><b>{money(data.totalPayable)}</b></div>
+                      <div className="cx-line"><span>{t('Total interest')}</span><b>{money(data.totalInterestPaid)}</b></div>
                     </div>
-                    <div className="aw-compare-card">
-                      <div className="aw-compare-head"><span className="aw-strong">{t('Bank-style EMI (not charged)')}</span><span className="aw-pill">{t('old Calculator')}</span></div>
-                      <div className="aw-compare-body">
-                        <div className="aw-rows">
-                          <div className="aw-row"><span className="aw-row-label">{t('EMI')}</span><span className="aw-row-value">{money(data.bankStyle.emi)}</span></div>
-                          <div className="aw-row"><span className="aw-row-label">{t('Total payable')}</span><span className="aw-row-value">{money(data.bankStyle.totalPayable)}</span></div>
-                          <div className="aw-row"><span className="aw-row-label">{t('Total interest')}</span><span className="aw-row-value">{money(data.bankStyle.totalInterest)}</span></div>
-                        </div>
+                    <div className="cx-lines">
+                      <p className="cx-lines-title">{t('Bank style (not charged)')}</p>
+                      <div className="cx-line"><span>{t('EMI')}</span><b>{money(data.bankStyle.emi)}</b></div>
+                      <div className="cx-line"><span>{t('Total payable')}</span><b>{money(data.bankStyle.totalPayable)}</b></div>
+                      <div className="cx-line"><span>{t('Total interest')}</span><b>{money(data.bankStyle.totalInterest)}</b></div>
+                      <div className="cx-line is-total">
+                        <span>{data.bankStyle.emiDifference >= 0 ? t('Society EMI is higher by') : t('Society EMI is lower by')}</span>
+                        <b>{money(Math.abs(data.bankStyle.emiDifference))}</b>
                       </div>
-                      <div className="aw-compare-total"><span>{data.bankStyle.emiDifference >= 0 ? t('Society EMI is higher by') : t('Society EMI is lower by')}</span><span>{money(Math.abs(data.bankStyle.emiDifference))}</span></div>
                     </div>
                   </div>
                 )}
               </div>
-            )}
-          </div>
-        </div>
-      </section>
-    </div>
+            </Reveal>
+          </>
+        )}
+      </div>
+    </>
   );
 };
 

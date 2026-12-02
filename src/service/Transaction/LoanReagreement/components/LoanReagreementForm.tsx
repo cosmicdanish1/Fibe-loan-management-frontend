@@ -11,6 +11,7 @@ import { fmtDate, fmtMoney, fmtMonth, ReagreementDto, STATUS_LABEL, STATUS_TONE 
 import type { LoanReagreementHook } from '../hook/useLoanReagreement';
 import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
+import DateInput from '../../../../components/shared/kit/DateInput';
 
 const TYPE_LABEL: Record<string, string> = { RLN: 'Regular Loan', ALN: 'Emergency Loan', ELN: 'Loan Against RD' };
 
@@ -189,7 +190,7 @@ const LoanReagreementForm: React.FC<LoanReagreementHook> = ({
                                     </div>
                                     <div>
                                         <label className="aw-label" htmlFor="lra-d">{t('Application date')}</label>
-                                        <input id="lra-d" type="date" className="aw-input" value={form.applicationDate}
+                                        <DateInput id="lra-d"  className="aw-input" value={form.applicationDate}
                                             onChange={e => updateForm('applicationDate', e.target.value)} aria-invalid={!!dateErr}
                                             style={dateErr ? { borderColor: 'var(--aw-danger)' } : undefined} />
                                         {dateErr && <p className="aw-meta" style={{ color: 'var(--aw-danger)', marginTop: 3 }}>{dateErr}</p>}

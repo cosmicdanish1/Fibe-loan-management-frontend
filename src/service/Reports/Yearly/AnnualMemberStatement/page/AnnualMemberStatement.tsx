@@ -2,6 +2,9 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { isFailure, notifyError, toastError } from '@/utils/dialog';
 import { FileText, Printer, Search, RotateCcw, Building } from 'lucide-react';
 import dayjs from 'dayjs';
+import { DatePicker } from 'antd';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
+import { branchLabel, divisionNames, branchesOf, pickDivision, pickBranch, type OfficeRef } from '../../MembersList/VotersWithdrawalList/utils/officeModel';
 import { apiService } from '../../../../../services/api';
 import { escapeHtml } from '@/utils/html';
 import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
@@ -30,41 +33,35 @@ interface AnnualStatementItem {
 }
 
 const AnnualMemberStatement: React.FC = () => {
-  const [wings, setWings]               = useState<{ wingNo: string; name: string }[]>([]);
-  const [offices, setOffices]           = useState<any[]>([]);
-  const [selectedWing, setSelectedWing] = useState<string>('');
+  // As the legacy: Division / RO and Branch move together (BHILAI + 1-BHILAI-BHILAI-61) and the date opens on the working date
+  const [offices, setOffices]           = useState<Array<OfficeRef & { wingNo?: string }>>([]);
+  const [selectedDivision, setSelectedDivision] = useState<string>('');
   const [selectedOffice, setSelectedOffice] = useState<string>('');
-  const [asOnDate, setAsOnDate]         = useState<dayjs.Dayjs>(dayjs());
+  const [workingDate, setPickedDate]     = useWorkingReportDate();
+  const asOnDate = workingDate;
+  const setAsOnDate = (d: dayjs.Dayjs) => setPickedDate(d);
+  // the wing number the statement endpoint wants, from the chosen branch (or the chosen division)
+  const selectedWing = selectedOffice
+    ? String(offices.find(o => String(o.officeNo) === selectedOffice)?.wingNo ?? '1')
+    : (selectedDivision ? String(branchesOf(offices, selectedDivision)[0] ? (offices.find(o => o.name === selectedDivision)?.wingNo ?? '1') : '1') : '');
   const [outputMode, setOutputMode]     = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]           = useState<boolean>(false);
   const [data, setData]                 = useState<AnnualStatementItem[]>([]);
 
-  // Load wings on mount
+  // Division / Branch come from the office master once; the first office (BHILAI, 1) is the starting choice, as the legacy
   useEffect(() => {
-    apiService.getWingList().then((res: any) => {
-      if (isFailure(res)) toastError(res, 'load the wing list');
-      if (res?.success) {
-        const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
-        setWings(list.map((w: any) => ({ wingNo: String(w.wingNo ?? ''), name: w.name ?? '' })));
-      }
+    let cancelled = false;
+    apiService.getDivisionList().then((res: any) => {
+      if (isFailure(res)) toastError(res, 'load the division list');
+      if (cancelled || !res?.success) return;
+      const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+      const mapped = list.filter((o: any) => o && o.name).map((o: any) => ({ officeNo: o.officeNo, name: String(o.name), city: o.city, divNo: o.divNo, wingNo: String(o.wingNo ?? '1') }));
+      setOffices(mapped);
+      const first = [...mapped].sort((x: any, y: any) => Number(x.officeNo) - Number(y.officeNo))[0];
+      if (first) { setSelectedDivision(first.name); setSelectedOffice(String(first.officeNo)); }
     }).catch(() => {});
+    return () => { cancelled = true; };
   }, []);
-
-  // Load offices when wing changes
-  useEffect(() => {
-    if (selectedWing) {
-      apiService.getReportOffices(selectedWing).then((res: any) => {
-        if (res?.success) {
-          const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
-          setOffices(list);
-        }
-      }).catch(() => {});
-      setSelectedOffice('');
-    } else {
-      setOffices([]);
-      setSelectedOffice('');
-    }
-  }, [selectedWing]);
 
   const handleGenerate = useCallback(async (): Promise<AnnualStatementItem[]> => {
     setLoading(true);
@@ -89,7 +86,7 @@ const AnnualMemberStatement: React.FC = () => {
     }
     setData([]);
     return [];
-  }, [selectedWing, selectedOffice, asOnDate]);
+  }, [selectedWing, selectedOffice, asOnDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleLoad = async () => {
     const rows = await handleGenerate();
@@ -97,9 +94,10 @@ const AnnualMemberStatement: React.FC = () => {
   };
 
   const handleReset = () => {
-    setSelectedWing('');
-    setSelectedOffice('');
-    setAsOnDate(dayjs());
+    const first = [...offices].sort((x, y) => Number(x.officeNo) - Number(y.officeNo))[0];
+    setSelectedDivision(first ? first.name : '');
+    setSelectedOffice(first ? String(first.officeNo) : '');
+    setPickedDate(workingDate);
     setData([]);
     setOutputMode('screen');
   };
@@ -116,7 +114,7 @@ const AnnualMemberStatement: React.FC = () => {
 
   const totalPages = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
 
-  const wingName   = wings.find(w => w.wingNo === selectedWing)?.name ?? selectedWing;
+  const wingName   = selectedDivision;
   const officeName = offices.find((o: any) => String(o.officeNo) === selectedOffice)?.name ?? '';
   const officeLabel = selectedOffice
     ? `${selectedOffice}-${officeName}`
@@ -254,21 +252,21 @@ const AnnualMemberStatement: React.FC = () => {
           <ParamCard title="Parameters" icon={<Building size={14} />}>
             <div>
               <label className="aw-label" htmlFor="ams-wing">Division / RO</label>
-              <select id="ams-wing" className="aw-input" value={selectedWing} onChange={e => setSelectedWing(e.target.value)}>
-                <option value="">All wings</option>
-                {wings.map(w => <option key={w.wingNo} value={w.wingNo}>{w.name}</option>)}
+              <select id="ams-wing" className="aw-input" value={selectedDivision} onChange={e => { const p = pickDivision(offices, e.target.value, selectedOffice); setSelectedDivision(p.division); setSelectedOffice(p.branch); }}>
+                <option value="">All divisions</option>
+                {divisionNames(offices).map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
             <div>
               <label className="aw-label" htmlFor="ams-office">Branch</label>
-              <select id="ams-office" className="aw-input" value={selectedOffice} onChange={e => setSelectedOffice(e.target.value)} disabled={!selectedWing}>
-                <option value="">{selectedWing ? 'All offices' : 'Select a wing first'}</option>
-                {offices.map((o: any) => <option key={o.officeNo} value={String(o.officeNo)}>{o.officeNo}-{o.name}</option>)}
+              <select id="ams-office" className="aw-input" value={selectedOffice} onChange={e => { const p = pickBranch(offices, e.target.value); setSelectedDivision(p.division); setSelectedOffice(p.branch); }}>
+                <option value="">All branches</option>
+                {branchesOf(offices, selectedDivision).map(o => <option key={String(o.officeNo)} value={String(o.officeNo)}>{branchLabel(o)}</option>)}
               </select>
             </div>
             <div>
               <label className="aw-label" htmlFor="ams-date">As on date</label>
-              <input id="ams-date" type="date" className="aw-input" value={asOnDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setAsOnDate(dayjs(e.target.value))} />
+              <DatePicker id="ams-date" className="aw-picker" popupClassName="aw-select-popup" style={{ width: '100%' }} value={asOnDate} allowClear={false} format="DD-MMM-YYYY" onChange={v => v && setAsOnDate(v)} />
             </div>
             <OutputChoice value={outputMode} onChange={setOutputMode} id="ams-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={handleLoad} disabled={loading} style={{ width: '100%' }}>

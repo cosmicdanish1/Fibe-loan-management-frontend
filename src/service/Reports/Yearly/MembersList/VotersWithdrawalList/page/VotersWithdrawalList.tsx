@@ -11,6 +11,7 @@ import { escapeHtml } from '@/utils/html';
 import { useProRows } from '../../../../../../components/reports/views/ProIsland';
 import { useReportViews } from '../../../../../../components/reports/views/reportViews';
 import { useVotersSpec } from '../views/votersPro';
+import { branchLabel, divisionNames, branchesOf, pickDivision, pickBranch, type OfficeRef } from '../utils/officeModel';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 
 interface MemberData {
@@ -32,8 +33,7 @@ const VotersWithdrawalList: React.FC = () => {
   const [sortBy, setSortBy] = useState<string>('MBNO');
   const [loading, setLoading] = useState<boolean>(false);
   const [data, setData] = useState<MemberData[]>([]);
-  const [divisions, setDivisions] = useState<string[]>([]);
-  const [branches, setBranches] = useState<string[]>([]);
+  const [offices, setOffices] = useState<OfficeRef[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(100);
   const [totalRecords, setTotalRecords] = useState<number>(0);
@@ -54,8 +54,7 @@ const VotersWithdrawalList: React.FC = () => {
         const res: any = await apiService.getDivisionList();
         const list: any[] = Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.data) ? res.data.data : [];
         if (cancelled || !res?.success) return;
-        setDivisions([...new Set(list.map((o: any) => o.name).filter(Boolean))].map(String).sort());
-        setBranches([...new Set(list.map((o: any) => String(o.officeNo ?? '')).filter(Boolean))].sort());
+        setOffices(list.filter((o: any) => o && o.name).map((o: any) => ({ officeNo: o.officeNo, name: String(o.name), city: o.city, divNo: o.divNo })));
       } catch (error) {
         console.error('Error loading division/branch masters:', error);
       }
@@ -320,16 +319,16 @@ const VotersWithdrawalList: React.FC = () => {
             </div>
             <div>
               <label className="aw-label" htmlFor="vwl-div">Division</label>
-              <select id="vwl-div" className="aw-input" value={selectedDivision} onChange={e => setSelectedDivision(e.target.value)}>
+              <select id="vwl-div" className="aw-input" value={selectedDivision} onChange={e => { const p = pickDivision(offices, e.target.value, selectedBranch); setSelectedDivision(p.division); setSelectedBranch(p.branch); }}>
                 <option value="">All divisions</option>
-                {divisions.map(d => <option key={d} value={d}>{d}</option>)}
+                {divisionNames(offices).map(d => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
             <div>
               <label className="aw-label" htmlFor="vwl-branch">Branch</label>
-              <select id="vwl-branch" className="aw-input" value={selectedBranch} onChange={e => setSelectedBranch(e.target.value)}>
+              <select id="vwl-branch" className="aw-input" value={selectedBranch} onChange={e => { const p = pickBranch(offices, e.target.value); setSelectedDivision(p.division); setSelectedBranch(p.branch); }}>
                 <option value="">All branches</option>
-                {branches.map(b => <option key={b} value={b}>Office {b}</option>)}
+                {branchesOf(offices, selectedDivision).map(o => <option key={String(o.officeNo)} value={String(o.officeNo)}>{branchLabel(o)}</option>)}
               </select>
             </div>
             <div>
