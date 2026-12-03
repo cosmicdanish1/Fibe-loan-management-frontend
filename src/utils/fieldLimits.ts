@@ -106,12 +106,19 @@ export function validateNumberText(text: string, rule: NumberRule): string | nul
   return null;
 }
 
+/** Overrides that are `undefined` mean "keep the table value" (a component passes min / max through even when unset). */
+const withOverrides = (base: NumberRule, over: Partial<NumberRule>): NumberRule => {
+  const out: NumberRule = { ...base };
+  for (const [k, v] of Object.entries(over)) if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
+  return out;
+};
+
 export const amountRule = (label = 'Amount', over: Partial<NumberRule> = {}): NumberRule =>
-  ({ label, ...NUMBER_LIMITS.amount, ...over });
+  withOverrides({ label, ...NUMBER_LIMITS.amount }, over);
 export const percentRule = (label = 'Rate', over: Partial<NumberRule> = {}): NumberRule =>
-  ({ label, ...NUMBER_LIMITS.percent, ...over });
+  withOverrides({ label, ...NUMBER_LIMITS.percent }, over);
 export const wholeRule = (key: NumberLimitKey, label: string, over: Partial<NumberRule> = {}): NumberRule =>
-  ({ label, ...NUMBER_LIMITS[key], ...over });
+  withOverrides({ label, ...NUMBER_LIMITS[key] }, over);
 
 export const amountError = (text: string, label = 'Amount', over: Partial<NumberRule> = {}) => validateNumberText(text, amountRule(label, over));
 export const percentError = (text: string, label = 'Rate', over: Partial<NumberRule> = {}) => validateNumberText(text, percentRule(label, over));

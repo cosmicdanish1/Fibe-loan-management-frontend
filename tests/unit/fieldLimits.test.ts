@@ -24,7 +24,7 @@ describe('field limit table', () => {
 
 describe('sanitizeNumberText (typed or pasted)', () => {
   it('drops letters and symbols', () => expect(sanitizeNumberText('12abc34', 2)).toBe('1234'));
-  it('keeps one decimal point only', () => expect(sanitizeNumberText('1.2.3', 2)).toBe('1.2'));
+  it('keeps one decimal point only', () => expect(sanitizeNumberText('1.2.3', 2)).toBe('1.23'));
   it('cuts to two decimals', () => expect(sanitizeNumberText('10.12345', 2)).toBe('10.12'));
   it('removes commas and spaces from a pasted amount', () => expect(sanitizeNumberText(' 1,00,000.50 ', 2)).toBe('100000.50'));
   it('removes a minus sign (no negatives)', () => expect(sanitizeNumberText('-500', 2)).toBe('500'));

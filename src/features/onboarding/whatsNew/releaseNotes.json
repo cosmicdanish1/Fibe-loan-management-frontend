@@ -2,6 +2,16 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.25.1",
+      "date": "2026-12-04",
+      "title": "Default limits kept when a window leaves minimum or maximum empty",
+      "new": [],
+      "improved": [],
+      "fixed": [
+        "All data-entry windows: windows that pass an empty minimum or maximum to the shared amount, percentage or whole-number limit no longer lose the default limit; the standard limit now applies."
+      ]
+    },
+    {
       "version": "1.25.0",
       "date": "2026-12-04",
       "title": "Safer entry boxes, field limits in every window, clearer messages",
