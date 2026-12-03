@@ -2,6 +2,19 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.24.0",
+      "date": "2026-12-03",
+      "title": "Quick Search finds accounts, clearer report load errors",
+      "new": [
+        "Quick Search: type a loan case, savings or RD account number (3 or more digits) to see the member, the outstanding amount or balance and the status in the list. Press Enter to copy the account number. Type a: before the number to search accounts only."
+      ],
+      "improved": [
+        "Report windows: when a report cannot load, the window now shows \"Could not load <report name>\" with the reason in plain words and a Try again button, instead of looking like an empty report (ES-472).",
+        "Quick Search: the hint line at the bottom now lists the a: accounts prefix."
+      ],
+      "fixed": []
+    },
+    {
       "version": "1.23.0",
       "date": "2026-12-03",
       "title": "Society Calendar, Quick Search, automatic backup settings, working-date postings",

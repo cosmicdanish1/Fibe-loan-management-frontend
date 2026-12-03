@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, CornerDownLeft, User as UserIcon, LogOut, AppWindow, Star, Moon, Sun, RefreshCw, Maximize2, Calculator } from 'lucide-react';
+import { Search, CornerDownLeft, User as UserIcon, LogOut, AppWindow, Star, Moon, Sun, RefreshCw, Maximize2, Calculator, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/context/AuthContext';
@@ -20,10 +20,13 @@ import { tLabel } from '../i18n';
 type Row =
   | { kind: 'window' | 'command'; id: string; title: string; hint: string; icon: React.ReactNode; run: () => void; pinned: boolean }
   | { kind: 'member'; id: string; title: string; hint: string; icon: React.ReactNode; memberNo: string; pinned?: undefined }
+  | { kind: 'account'; id: string; title: string; hint: string; icon: React.ReactNode; accountNo: string; pinned?: undefined }
   | { kind: 'calc'; id: string; title: string; hint: string; icon: React.ReactNode; run: () => void; pinned?: undefined };
 
 interface Group { label: string; list: Row[] }
 interface MemberHit { memberNo: string; memberName: string; officeName?: string }
+interface AccountHit { kind: 'loan' | 'sb' | 'rd'; accountNo: string; memberNo: string; memberName: string; balance: number; status: string; extra: string }
+const ACCOUNT_LABEL: Record<AccountHit['kind'], string> = { loan: 'Loan case', sb: 'Savings account', rd: 'RD account' };
 
 const MAX_ROWS = 9;
 const MAX_RECENT_MEMBERS = 5;
@@ -123,6 +126,7 @@ const QuickSearch: React.FC = () => {
   const [favs, setFavs] = useState<string[]>(() => readFavs());
   const [recentMembers, setRecentMembers] = useState<MemberHit[]>(() => readRecentMembers());
   const [members, setMembers] = useState<MemberHit[]>([]);
+  const [accounts, setAccounts] = useState<AccountHit[]>([]);
   const [note, setNote] = useState('');
   // Look and behaviour come from Settings > Quick Search; the main process sends them each time the box opens.
   const [look, setLook] = useState<Look>(DEFAULT_LOOK);
@@ -131,6 +135,7 @@ const QuickSearch: React.FC = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
+  const accSeq = useRef(0);
 
   const openRoute = useCallback((action: string) => {
     const svc = ACTION_ROUTE_MAP[action];
@@ -203,16 +208,16 @@ const QuickSearch: React.FC = () => {
 
   // Prefixes narrow the search: "m: name" members only, "> text" commands only, "w: text" windows only.
   const raw = query.trim();
-  const prefix = /^(m:|>|w:)\s*(.*)$/i.exec(raw);
-  const mode: 'all' | 'members' | 'commands' | 'windows' =
-    !prefix ? 'all' : prefix[1]!.toLowerCase() === 'm:' ? 'members' : prefix[1] === '>' ? 'commands' : 'windows';
+  const prefix = /^(m:|a:|>|w:)\s*(.*)$/i.exec(raw);
+  const mode: 'all' | 'members' | 'accounts' | 'commands' | 'windows' =
+    !prefix ? 'all' : prefix[1]!.toLowerCase() === 'm:' ? 'members' : prefix[1]!.toLowerCase() === 'a:' ? 'accounts' : prefix[1] === '>' ? 'commands' : 'windows';
   const term = prefix ? prefix[2]!.trim() : raw;
   const q = term.toLowerCase();
   const calcResult = mode === 'all' ? calculate(raw) : null;
 
   // Members: only from 2 characters, debounced, and the newest answer wins.
   useEffect(() => {
-    if (!look.showMembers || mode === 'commands' || mode === 'windows' || q.length < 2) { setMembers([]); return; }
+    if (!look.showMembers || mode === 'commands' || mode === 'windows' || mode === 'accounts' || q.length < 2) { setMembers([]); return; }
     const mine = ++seq.current;
     const timer = window.setTimeout(async () => {
       try {
@@ -227,6 +232,26 @@ const QuickSearch: React.FC = () => {
     }, 180);
     return () => window.clearTimeout(timer);
   }, [q, term, mode, look.showMembers]);
+
+  // Accounts (loan case / savings / RD): a number of 3 or more digits, in the normal list or with "a:".
+  useEffect(() => {
+    const digits = term.replace(/\D/g, '');
+    const numeric = /^\d{3,}$/.test(term.replace(/[\s-]/g, ''));
+    if (mode === 'members' || mode === 'commands' || mode === 'windows' || digits.length < 3 || (mode === 'all' && !numeric)) { setAccounts([]); return; }
+    const mine = ++accSeq.current;
+    const timer = window.setTimeout(async () => {
+      try {
+        const r: any = await apiService.request<any>(`/members/quick-accounts?q=${encodeURIComponent(digits)}`);
+        if (mine !== accSeq.current) return;
+        const d = r?.data;
+        const list = Array.isArray(d) ? d : Array.isArray(d?.data) ? d.data : [];
+        setAccounts(list.slice(0, 8));
+      } catch {
+        if (mine === accSeq.current) setAccounts([]);
+      }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [term, mode]);
 
   const iconFor = (id: string): React.ReactNode => {
     if (id === 'CMD_THEME') return interfaceMode === 'dark' ? <Sun size={15} /> : <Moon size={15} />;
@@ -248,6 +273,14 @@ const QuickSearch: React.FC = () => {
       icon: <UserIcon size={15} />,
     });
 
+    // Quick facts are in the row itself: who, what is outstanding, and the state.
+    const toAccountRow = (a: AccountHit): Row => ({
+      kind: 'account', id: `ACC_${a.kind}_${a.accountNo}`, accountNo: a.accountNo,
+      title: `${t(ACCOUNT_LABEL[a.kind])} ${a.accountNo} · ${a.memberName || a.memberNo}`,
+      hint: `${t('Member')} ${a.memberNo} · ${a.kind === 'loan' ? t('Outstanding') : t('Balance')} ₹${a.balance.toLocaleString('en-IN', { maximumFractionDigits: 2 })}${a.status ? ' · ' + a.status : ''}${a.extra ? ' · ' + a.extra : ''}`,
+      icon: <Wallet size={15} />,
+    });
+
     const scored = (pool: SearchItem[], limit: number) => pool
       .map((i) => { const m = matchScore(i, q); return { i, s: m === 0 ? 0 : m + usageBoost(usage[i.id], q) + (favs.includes(i.id) ? 30 : 0) }; })
       .filter((x) => x.s > 0)
@@ -259,6 +292,9 @@ const QuickSearch: React.FC = () => {
     if (mode === 'members') {
       const list = q ? members.map(toMemberRow) : recentMembers.map(toMemberRow);
       return [{ label: q ? t('Members') : t('Recent members'), list }];
+    }
+    if (mode === 'accounts') {
+      return [{ label: t('Accounts'), list: accounts.map(toAccountRow) }];
     }
     if (mode === 'commands') {
       return [{ label: t('Commands'), list: q ? scored(commandItems, MAX_ROWS) : commandItems.map(toRow) }];
@@ -287,7 +323,7 @@ const QuickSearch: React.FC = () => {
     }
 
     const hits = scored(allItems, 6);
-    const list = [...hits, ...members.map(toMemberRow)].slice(0, MAX_ROWS);
+    const list = [...accounts.map(toAccountRow), ...hits, ...members.map(toMemberRow)].slice(0, MAX_ROWS);
 
     // A sum typed into the box shows its answer first; Enter copies it.
     if (calcResult !== null) {
@@ -300,11 +336,11 @@ const QuickSearch: React.FC = () => {
     }
     return [{ label: t('Best matches'), list }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, mode, calcResult, raw, allItems, windowItems, commandItems, usage, members, favs, recentMembers, look.showFrequent, look.showMembers, interfaceMode, t]);
+  }, [q, mode, calcResult, raw, allItems, windowItems, commandItems, usage, members, accounts, favs, recentMembers, look.showFrequent, look.showMembers, interfaceMode, t]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.list), [groups]);
 
-  useEffect(() => { setActive(0); }, [q, members.length]);
+  useEffect(() => { setActive(0); }, [q, members.length, accounts.length]);
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [active]);
@@ -388,6 +424,11 @@ const QuickSearch: React.FC = () => {
       const ok = await copyText(row.memberNo);
       if (isActionAllowed(user?.allowedActions, 'MEMBER_LEDGER_REPORT')) { openRoute('MEMBER_LEDGER_REPORT'); }
       else { setNote(ok ? t('Member number copied') : ''); }
+      return;
+    }
+    if (row.kind === 'account') {
+      const ok = await copyText(row.accountNo);
+      setNote(ok ? t('Account number copied') : '');
       return;
     }
     row.run();
@@ -499,7 +540,7 @@ const QuickSearch: React.FC = () => {
         </div>
 
         <div className="flex items-center justify-between gap-3 px-4 py-2 border-t border-slate-100 text-[11px] text-slate-400 dark:border-zinc-700">
-          <span className="truncate">{note || t('Enter opens · Ctrl+D pins · m: members · > commands · w: windows')}</span>
+          <span className="truncate">{note || t('Enter opens · Ctrl+D pins · m: members · a: accounts · > commands · w: windows')}</span>
           <span className="truncate">{t('Member: Enter copies the number and opens Member Ledger')}</span>
         </div>
       </div>

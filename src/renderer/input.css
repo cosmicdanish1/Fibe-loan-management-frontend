@@ -872,6 +872,9 @@ html.dark .aw-select-popup.ant-picker-dropdown .ant-picker-panel-container { bac
 .app-window .aw-input[readonly] { background: var(--aw-surface-muted); color: var(--aw-muted); border-color: var(--aw-border); cursor: default; }
 .app-window .aw-input[readonly]:focus { box-shadow: none !important; border-color: var(--aw-border) !important; background: var(--aw-surface-muted) !important; }
 .app-window .aw-input.is-invalid { border-color: var(--aw-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--aw-danger) 18%, transparent); }
+.app-window .aw-field-error { display: block; margin-top: 4px; font-size: 11.5px; line-height: 1.35; color: var(--aw-danger); }
+.app-window .aw-field-count { display: block; margin-top: 3px; text-align: right; font-size: 10.5px; color: var(--aw-muted); font-variant-numeric: tabular-nums; }
+.app-window textarea.aw-input.is-invalid { border-color: var(--aw-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--aw-danger) 18%, transparent); }
 .app-window .aw-month-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .app-window .aw-mini-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: calc(var(--aw-radius) * 1.4); border: 1px solid var(--aw-border); background: var(--aw-surface); box-shadow: var(--aw-shadow); }
 .app-window .aw-bar-strip { padding: 10px calc(var(--aw-pad) * 1.4); background: var(--aw-surface); border-bottom: 1px solid var(--aw-border); flex: none; }

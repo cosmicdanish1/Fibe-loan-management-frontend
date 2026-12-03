@@ -1,5 +1,6 @@
 import React from 'react';
 import { Monitor, Printer, Settings } from 'lucide-react';
+import { ReportError, ReportFailure, toReportError } from './ReportError';
 
 /**
  * Window shell for a report: page header, an optional left column (parameters and
@@ -20,8 +21,16 @@ export const ReportShell: React.FC<{
   footerLeft?: string;
   footerRight?: string;
   className?: string;
+  /** The report could not load: shown as "Could not load <title>: reason [Try again]" instead of the report area (ES-472). */
+  error?: ReportFailure | null;
+  /** Re-runs the failed load. Without it the panel has no Try again button. */
+  onRetry?: () => void;
+  retrying?: boolean;
   children: React.ReactNode;
-}> = ({ title, desc, actions, switcher, aside, asideWidth = 240, footerLeft, footerRight, className = '', children }) => (
+}> = ({ title, desc, actions, switcher, aside, asideWidth = 240, footerLeft, footerRight, className = '', error, onRetry, retrying, children }) => {
+  const failure = toReportError(error, title);
+  const panel = failure ? <ReportError failure={error} reportName={title} onRetry={onRetry} retrying={retrying} /> : null;
+  return (
   <div className={`app-window ${className}`}>
     <div className="aw-header aw-ambient">
       <div className="min-w-0">
@@ -37,7 +46,7 @@ export const ReportShell: React.FC<{
     <div className="aw-content">
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--aw-gap)' }}>
         {aside && <aside className="aw-stack" style={{ width: asideWidth, flex: 'none', position: 'sticky', top: 0 }}>{aside}</aside>}
-        <div className="aw-stack" style={{ flex: 1, minWidth: 0 }}>{children}</div>
+        <div className="aw-stack" style={{ flex: 1, minWidth: 0 }}>{panel}{failure && !failure.filter ? null : children}</div>
       </div>
     </div>
 
@@ -48,7 +57,8 @@ export const ReportShell: React.FC<{
       </div>
     )}
   </div>
-);
+  );
+};
 
 /** The "Parameters" card at the top of the left column. */
 export const ParamCard: React.FC<{ title?: string; icon?: React.ReactNode; children: React.ReactNode }> = ({ title = 'Parameters', icon, children }) => (
