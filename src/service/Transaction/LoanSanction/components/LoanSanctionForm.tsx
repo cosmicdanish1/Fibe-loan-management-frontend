@@ -18,6 +18,8 @@ import ReagreementQuotePanel from '@/components/shared/loan/ReagreementQuotePane
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { AmountInput, PercentInput, WholeNumberInput, LimitedText } from '@/components/shared/kit/ValidatedInputs';
+import { amountError, percentError, wholeError } from '@/utils/fieldLimits';
 
 const Fact: React.FC<{ label: string; tone?: string; span2?: boolean; children: React.ReactNode }> = ({ label, tone, span2, children }) => (
     <div style={span2 ? { gridColumn: 'span 2' } : undefined}>
@@ -50,6 +52,7 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn & { embedded?: boolean }
     isSaving,
     loanDetails,
     sanctionDetails,
+    fieldErrors,
     eligibility,
     handleLoanCaseChange,
     updateSanctionField,
@@ -60,7 +63,14 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn & { embedded?: boolean }
   const { t } = useTranslation();
     // Legacy parity: the global toolbar's Save slot becomes "Sanction" here,
     // triggers the same handler, and mirrors this screen's own disabled state.
-    const canSanction = !!selectedLoanCase && !isSaving && (!reagreement || !!raQuote?.valid);
+    // ES-471: Save stays disabled while a number is outside its limit (the sentence shows under the box).
+    const inputsInvalid = !!(
+        amountError(sanctionDetails.sanctionedAmount, 'Sanction amount', { positive: true, required: true }) ||
+        wholeError(sanctionDetails.noOfInstallments, 'installments', 'Installments', { required: true }) ||
+        percentError(sanctionDetails.rate, 'Rate', { required: true }) ||
+        percentError(sanctionDetails.penalRate, 'Penalty', { required: true })
+    );
+    const canSanction = !!selectedLoanCase && !isSaving && !inputsInvalid && (!reagreement || !!raQuote?.valid);
 
     const surety = (n: 1 | 2) => {
         const gr = n === 1 ? loanDetails.surety1Gr : loanDetails.surety2Gr;
@@ -109,7 +119,7 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn & { embedded?: boolean }
                 </div>
                 <div className="aw-actions">
                     <span className="aw-pill">{t('{{1}} pending', { 1: loanCases.length })}</span>
-                    <button type="button" onClick={handleSanctionSave} disabled={!selectedLoanCase || isSaving || (!!reagreement && !raQuote?.valid)} className="aw-btn aw-btn-primary">
+                    <button type="button" onClick={handleSanctionSave} disabled={!canSanction} className="aw-btn aw-btn-primary">
                         {isSaving ? <RefreshCw size={13} className="aw-spin" /> : <CheckCircle size={13} />}
                         {isSaving ? t('Processing...') : t('Sanction')}
                     </button>
@@ -276,9 +286,9 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn & { embedded?: boolean }
                                         <div>
                                             <label className="aw-label" htmlFor="ls-amt">{reagreement ? t('Principal carried over (locked)') : t('Sanction Amount')}</label>
                                             <div className="aw-input-wrap has-action">
-                                                <input id="ls-amt" className="aw-input" style={{ color: 'var(--aw-success)', fontWeight: 600 }} value={sanctionDetails.sanctionedAmount}
-                                                    readOnly={!!reagreement}
-                                                    onChange={(e) => updateSanctionField('sanctionedAmount', e.target.value)} />
+                                                <AmountInput id="ls-amt" label="Sanction amount" positive style={{ color: 'var(--aw-success)', fontWeight: 600 }} value={sanctionDetails.sanctionedAmount}
+                                                    readOnly={!!reagreement} error={fieldErrors.sanctionedAmount}
+                                                    onChange={(v) => updateSanctionField('sanctionedAmount', v)} />
                                                 <span className="aw-meta" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>INR</span>
                                             </div>
                                         </div>
@@ -286,11 +296,11 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn & { embedded?: boolean }
                                         <div className="aw-two">
                                             <div>
                                                 <label className="aw-label" htmlFor="ls-inst">{t('Installments')}</label>
-                                                <input id="ls-inst" className="aw-input" value={sanctionDetails.noOfInstallments} onChange={(e) => updateSanctionField('noOfInstallments', e.target.value)} />
+                                                <WholeNumberInput id="ls-inst" kind="installments" label="Installments" value={sanctionDetails.noOfInstallments} error={fieldErrors.noOfInstallments} onChange={(v) => updateSanctionField('noOfInstallments', v)} />
                                             </div>
                                             <div>
                                                 <label className="aw-label" htmlFor="ls-rate">{t('Rate %')}</label>
-                                                <input id="ls-rate" className="aw-input" value={sanctionDetails.rate} onChange={(e) => updateSanctionField('rate', e.target.value)} />
+                                                <PercentInput id="ls-rate" label="Rate" value={sanctionDetails.rate} error={fieldErrors.rate} onChange={(v) => updateSanctionField('rate', v)} />
                                                 {!reagreement && rateDefaults && (
                                                     <span className="aw-meta" data-testid="ls-rate-hint">{t('Business Rules: {{1}}%', { 1: rateDefaults.rate })}</span>
                                                 )}
@@ -304,7 +314,7 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn & { embedded?: boolean }
                                             </div>
                                             <div>
                                                 <label className="aw-label" htmlFor="ls-pen">{t('Penalty %')}</label>
-                                                <input id="ls-pen" className="aw-input" style={{ color: 'var(--aw-danger)' }} value={sanctionDetails.penalRate} onChange={(e) => updateSanctionField('penalRate', e.target.value)} />
+                                                <PercentInput id="ls-pen" label="Penalty" style={{ color: 'var(--aw-danger)' }} value={sanctionDetails.penalRate} error={fieldErrors.penalRate} onChange={(v) => updateSanctionField('penalRate', v)} />
                                                 {rateDefaults && (
                                                     <span className="aw-meta" data-testid="ls-pen-hint">{t('Business Rules: {{1}}%', { 1: rateDefaults.penalRate })}</span>
                                                 )}
@@ -317,9 +327,10 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn & { embedded?: boolean }
                                         ) && (
                                             <div>
                                                 <label className="aw-label" htmlFor="ls-reason">{reagreement ? t('Reason for a different penalty (this customer only)') : t('Reason for a different rate / penalty (this customer only)')}</label>
-                                                <input id="ls-reason" className="aw-input" maxLength={200} value={sanctionDetails.rateOverrideReason}
+                                                <LimitedText id="ls-reason" limit="reason" label="Reason" value={sanctionDetails.rateOverrideReason}
                                                     placeholder={t('Required: why this customer differs from Business Rules')}
-                                                    onChange={(e) => updateSanctionField('rateOverrideReason', e.target.value)} />
+                                                    error={fieldErrors.rateOverrideReason}
+                                                    onChange={(v) => updateSanctionField('rateOverrideReason', v)} />
                                             </div>
                                         )}
 

@@ -332,7 +332,7 @@ const LoanRepaymentForm: React.FC<Props> = ({
                                         </div>
                                         <div>
                                             <label className="aw-label" htmlFor="lr-narr">{t('Narration')}</label>
-                                            <input id="lr-narr" type="text" value={form.narration} onChange={e => updateForm('narration', e.target.value)} className="aw-input" />
+                                            <input maxLength={100} id="lr-narr" type="text" value={form.narration} onChange={e => updateForm('narration', e.target.value)} className="aw-input" />
                                         </div>
                                     </div>
 

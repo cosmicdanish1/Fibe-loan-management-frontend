@@ -5,6 +5,7 @@ import { Printer, Search, RotateCcw, Award, User } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import { ReportShell, ParamCard, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
 import MemberField from '../../../../../components/shared/kit/MemberField';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import dayjs from 'dayjs';
 
 interface ShareData {
@@ -108,6 +109,7 @@ const NewShareCertificate: React.FC = () => {
   const [memberName, setMemberName] = useState('');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [certText, setCertText]     = useState('');
 
   const handleMemberSelect = useCallback((member: any) => {
@@ -117,7 +119,7 @@ const NewShareCertificate: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!memberNo.trim()) {
-      message.warning('Please enter Member Number');
+      reportFilter('Please enter Member Number');
       return;
     }
     setLoading(true);
@@ -137,7 +139,7 @@ const NewShareCertificate: React.FC = () => {
         printCertificate(text);
       }
     } catch {
-      message.error('Failed to generate share certificate');
+      reportFail('Failed to generate share certificate');
       setCertText('');
     } finally {
       setLoading(false);
@@ -151,7 +153,7 @@ const NewShareCertificate: React.FC = () => {
   }, []);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="newshare-page aw-calm"
       title="Share Certificate"
       desc="New share certificate for a member"

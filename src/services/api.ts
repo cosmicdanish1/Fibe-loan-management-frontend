@@ -97,6 +97,12 @@ export interface DepositLoanSlabData {
   updatedAt?: string;
 }
 
+/** The latest failed API call, so a report window can say why its load failed without every caller passing the answer along (ES-472). */
+let lastApiFailure: { at: number; failure: ApiResponse } | null = null;
+export function getRecentApiFailure(maxAgeMs = 10000): ApiResponse | null {
+  return lastApiFailure && Date.now() - lastApiFailure.at <= maxAgeMs ? lastApiFailure.failure : null;
+}
+
 class ApiService {
   private token: string | null = null;
 
@@ -258,7 +264,7 @@ class ApiService {
         : network ? NETWORK_MESSAGE
         : rawMessage || 'Something went wrong. Please try again.';
       // Both fields carry the same text — callers vary on which one they read.
-      return {
+      const failed: ApiResponse = {
         success: false,
         error: message,
         message,
@@ -266,6 +272,8 @@ class ApiService {
         ...(network ? { network: true } : {}),
         requestId: failure?.requestId ?? requestId,
       };
+      lastApiFailure = { at: Date.now(), failure: failed };
+      return failed;
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
     }

@@ -12,6 +12,7 @@ import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../c
 import ReportViewSwitcher from '../../../../../components/reports/views/ReportViewSwitcher';
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { useMlrSpec, ProBento, ProTerm, ProEd } from '../views/mlrPro';
 
 interface LedgerEntry {
@@ -171,6 +172,7 @@ const MemberLedgerReport: React.FC = () => {
   const [headOptions, setHeadOptions] = useState<HeadOption[]>([]);
   const [data, setData] = useState<LedgerData | null>(null);
   const [loading, setLoading] = useState(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [loadingHeads, setLoadingHeads] = useState(false);
   const [validatingMember, setValidatingMember] = useState(false);
   const loadedMemberNumber = useRef('');
@@ -223,7 +225,7 @@ const MemberLedgerReport: React.FC = () => {
     } catch {
       if (requestId === memberContextRequest.current) {
         setMemberName('');
-        message.error('Could not load this member’s account-head activity. Please try again.');
+        reportFail('Could not load this member’s account-head activity. Please try again.');
       }
     }
     finally {
@@ -271,9 +273,9 @@ const MemberLedgerReport: React.FC = () => {
         if (res.data.memberName) setMemberName(res.data.memberName);
       } else {
         setData(null);
-        if (!res.success) message.error(res.message || res.error || 'Failed to generate the ledger report.');
+        if (!res.success) reportFail('Failed to generate the ledger report.');
       }
-    } catch { setData(null); message.error('Failed to generate the ledger report.'); }
+    } catch { setData(null); reportFail('Failed to generate the ledger report.'); }
     finally { setLoading(false); }
   };
 
@@ -364,7 +366,7 @@ const MemberLedgerReport: React.FC = () => {
   const period = `${fromDate?.format('DD-MMM-YYYY') ?? ''} to ${toDate?.format('DD-MMM-YYYY') ?? ''}`;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={generateReport} retrying={loading}
       className="mlr-page aw-calm"
       title="Member Ledger"
       desc="Ledger report (personal account)"

@@ -11,6 +11,7 @@ import { useReportViews } from '../../../../../components/reports/views/reportVi
 import '../../../../../components/reports/views/proViews.css';
 import { useBsSpec, ProBento, ProTerm, ProEd } from '../views/bsPro';
 import { unwrapProfitLoss, resultLabel, pairSides, type ProfitLossData } from '../utils/plModel';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 
 interface BalanceSheetItem {
@@ -42,6 +43,7 @@ interface FinancialOptions {
 const PLBalanceSheet: React.FC = () => {
   const [data, setData] = useState<BalanceSheetData | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [report, setReport] = useState<'balance' | 'pl'>('balance');
   const [plData, setPlData] = useState<ProfitLossData | null>(null);
   // As the legacy: the dates follow the financial year of the Day-End working date (From = 1 April, To = the working date)
@@ -80,7 +82,7 @@ const PLBalanceSheet: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching balance sheet data:', error);
-      await showDialog('error', 'Fetch Error', 'Failed to load balance sheet data');
+      reportFail('Failed to load balance sheet data');
       setData(null);
     } finally {
       setLoading(false);
@@ -88,8 +90,8 @@ const PLBalanceSheet: React.FC = () => {
   };
 
   const fetchProfitLoss = async () => {
-    if (!fromDate || !toDate) { await showDialog('warning', 'Validation', 'Please choose the From and To dates'); return; }
-    if (fromDate.isAfter(toDate, 'day')) { await showDialog('warning', 'Validation', 'From date must be on or before the To date'); return; }
+    if (!fromDate || !toDate) { reportFilter('Please choose the From and To dates'); return; }
+    if (fromDate.isAfter(toDate, 'day')) { reportFilter('From date must be on or before the To date'); return; }
     setLoading(true);
     try {
       const response = await apiService.getProfitLoss(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'), { includeZeroTransaction: !options.zeroTransactionAc });
@@ -102,7 +104,7 @@ const PLBalanceSheet: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching profit and loss data:', error);
-      await showDialog('error', 'Fetch Error', 'Failed to load the profit and loss');
+      reportFail('Failed to load the profit and loss');
       setPlData(null);
     } finally {
       setLoading(false);
@@ -138,7 +140,7 @@ const PLBalanceSheet: React.FC = () => {
   const asOn = toDate?.format('DD MMMM YYYY') ?? '';
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={handleShow} retrying={loading}
       className="plbs-page aw-calm"
       title={report === 'pl' ? 'Profit & Loss' : 'Balance Sheet'}
       desc="Espat Karmchari Co-Operative Credit Society Limited."

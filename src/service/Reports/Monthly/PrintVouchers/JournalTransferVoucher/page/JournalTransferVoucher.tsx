@@ -7,6 +7,7 @@ import { useWorkingReportDate } from '../../../../../../hooks/useWorkingReportDa
 import { filterVoucherList, countVoucherList } from '../../shared/voucherList';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { showDialog3 as showDialog, toastError, isFailure } from '@/utils/dialog';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../../components/reports/views/ReportShell';
 
 interface VoucherEntry {
@@ -139,6 +140,7 @@ const JournalTransferVoucher: React.FC = () => {
   const [workingDate, setListDate] = useWorkingReportDate();
   const [allDates, setAllDates] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const { failure, reportFail } = useReportFailure(isLoading);
   const voucherRequestId = useRef(0);
 
   useEffect(() => {
@@ -182,11 +184,11 @@ const JournalTransferVoucher: React.FC = () => {
         }
       } else {
         if (requestId !== voucherRequestId.current) return;
-        await showDialog('warning', 'Not Found', 'Voucher not found');
+        reportFail('Voucher not found');
       }
     } catch (error) {
       if (requestId !== voucherRequestId.current) return;
-      await showDialog('error', 'Error', 'Error loading voucher');
+      reportFail('Error loading voucher');
     } finally {
       if (requestId === voucherRequestId.current) setIsLoading(false);
     }
@@ -276,7 +278,7 @@ const JournalTransferVoucher: React.FC = () => {
   const balanced = Math.abs(totalDebit - totalCredit) < 0.01;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleVoucherSelect(selectVoucher)} retrying={isLoading}
       className="jtv-page aw-calm"
       title="Journal / Transfer Voucher"
       desc="Find a saved journal voucher and print it"

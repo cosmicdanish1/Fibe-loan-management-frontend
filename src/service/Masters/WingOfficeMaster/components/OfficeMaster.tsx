@@ -120,7 +120,7 @@ const OfficeMaster: React.FC<OfficeMasterHookReturn> = ({
           <div className="aw-span-2">
             <label className="aw-label" htmlFor="om-address">{t('Address')}</label>
             <textarea
-              id="om-address"
+ maxLength={200}              id="om-address"
               value={data.address}
               onChange={(e) => updateAddress(e.target.value)}
               placeholder={t('Enter address...')}

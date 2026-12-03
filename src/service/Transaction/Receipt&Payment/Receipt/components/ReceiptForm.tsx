@@ -9,6 +9,8 @@ import MemberLookupDialog from '@/components/shared/kit/MemberLookupDialog';
 import { apiService } from '../../../../../services/api';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import { AmountInput } from '@/components/shared/kit/ValidatedInputs';
+import { amountError } from '@/utils/fieldLimits';
 import { tLabel } from '../../../../../i18n';
 
 interface HeadCode { code: string; name: string; }
@@ -62,10 +64,13 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
 
     const isGeneral = formData.receiptType === 'general';
 
+    // ES-471: Save stays off while an amount is outside its limit (the sentence shows under the box).
+    const rowsInvalid = formData.rows.some((r: ReceiptRow) => !!amountError(String(r.amount ?? ''), 'Amount'));
+
     usePageToolbarActions({
         onSave: handleSave,
         saveLabel: isLoading ? 'Saving…' : 'Save',
-        saveEnabled: !isLoading,
+        saveEnabled: !(isLoading || rowsInvalid),
     });
 
     const fmt = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2 });
@@ -87,7 +92,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                         ))}
                     </div>
                     <button type="button" onClick={handleCancel} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Clear')}</button>
-                    <button type="button" onClick={handleSave} disabled={isLoading} className="aw-btn aw-btn-primary">
+                    <button type="button" onClick={handleSave} disabled={isLoading || rowsInvalid} className="aw-btn aw-btn-primary">
                         {isLoading ? <RotateCcw size={13} className="aw-spin" /> : <Save size={13} />}
                         {isLoading ? t('Saving…') : t('Save')}
                     </button>
@@ -194,7 +199,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                     </div>
                                     <div>
                                         <label className="aw-label" htmlFor="rc-cno">{t('Cheque No')}</label>
-                                        <input id="rc-cno" value={formData.chequeNo} onChange={e => updateField('chequeNo', e.target.value)} placeholder={t('Cheque No...')} className="aw-input" />
+                                        <input id="rc-cno" maxLength={10} value={formData.chequeNo} onChange={e => updateField('chequeNo', e.target.value)} placeholder={t('Cheque No...')} className="aw-input" />
                                     </div>
                                     <div>
                                         <label className="aw-label" htmlFor="rc-bank">{t('Bank')}</label>
@@ -204,7 +209,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                     </div>
                                     <div>
                                         <label className="aw-label" htmlFor="rc-cbank">{t("Customer's Bank")}</label>
-                                        <input id="rc-cbank" value={formData.customerBankName} onChange={e => updateField('customerBankName', e.target.value)} placeholder={t('Customer bank...')} className="aw-input" />
+                                        <input id="rc-cbank" maxLength={100} value={formData.customerBankName} onChange={e => updateField('customerBankName', e.target.value)} placeholder={t('Customer bank...')} className="aw-input" />
                                     </div>
                                 </div>
                             </div>
@@ -250,9 +255,9 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                                     options={headCodes.map(h => ({ value: h.code, label: `${h.code} - ${h.name}` }))}
                                                 />
                                             </td>
-                                            <td className="has-input"><input aria-label={t('Description')} value={record.description} onChange={e => updateRow(record.id, 'description', e.target.value)} placeholder={t('Description...')} className="aw-input" /></td>
-                                            <td className="has-input"><input type="number" aria-label={t('Amount')} value={record.amount} onChange={e => updateRow(record.id, 'amount', e.target.value)} placeholder="0.00" className="aw-input is-right" /></td>
-                                            <td className="has-input"><input aria-label={t('RD Sr.No')} value={record.rdSrNo} onChange={e => updateRow(record.id, 'rdSrNo', e.target.value)} placeholder={t('RD ref...')} className="aw-input" style={{ fontFamily: 'monospace' }} /></td>
+                                            <td className="has-input"><input aria-label={t('Description')} maxLength={100} value={record.description} onChange={e => updateRow(record.id, 'description', e.target.value)} placeholder={t('Description...')} className="aw-input" /></td>
+                                            <td className="has-input"><AmountInput label={t('Amount')} ariaLabel={t('Amount')} value={record.amount} onChange={v => updateRow(record.id, 'amount', v)} placeholder="0.00" className="aw-input is-right" /></td>
+                                            <td className="has-input"><input aria-label={t('RD Sr.No')} maxLength={20} value={record.rdSrNo} onChange={e => updateRow(record.id, 'rdSrNo', e.target.value)} placeholder={t('RD ref...')} className="aw-input" style={{ fontFamily: 'monospace' }} /></td>
                                             <td className="is-center">
                                                 <button type="button" onClick={() => removeRow(record.id)} className="aw-icon-btn is-sm is-danger" aria-label={t('Remove row')} data-tip={t('Remove row')} data-tip-pos="left">
                                                     <Trash2 size={14} />

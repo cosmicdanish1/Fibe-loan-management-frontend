@@ -11,6 +11,7 @@ import { fmtDate, fmtMoney, fmtMonth, ReagreementDto, STATUS_LABEL, STATUS_TONE 
 import type { LoanReagreementHook } from '../hook/useLoanReagreement';
 import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
+import { businessDateBounds } from '@/utils/fieldLimits';
 import DateInput from '../../../../components/shared/kit/DateInput';
 
 const TYPE_LABEL: Record<string, string> = { RLN: 'Regular Loan', ALN: 'Emergency Loan', ELN: 'Loan Against RD' };
@@ -190,7 +191,7 @@ const LoanReagreementForm: React.FC<LoanReagreementHook> = ({
                                     </div>
                                     <div>
                                         <label className="aw-label" htmlFor="lra-d">{t('Application date')}</label>
-                                        <DateInput id="lra-d"  className="aw-input" value={form.applicationDate}
+                                        <DateInput id="lra-d" {...businessDateBounds()}  className="aw-input" value={form.applicationDate}
                                             onChange={e => updateForm('applicationDate', e.target.value)} aria-invalid={!!dateErr}
                                             style={dateErr ? { borderColor: 'var(--aw-danger)' } : undefined} />
                                         {dateErr && <p className="aw-meta" style={{ color: 'var(--aw-danger)', marginTop: 3 }}>{dateErr}</p>}
@@ -486,7 +487,7 @@ const LoanReagreementForm: React.FC<LoanReagreementHook> = ({
                 <div className="aw-stack">
                     <p className="aw-meta">{t('The pending case #{{1}} {{2}}', { 1: cancelTarget?.newLoanCaseNo, 2: t('is removed; the old loan is untouched. The re-agreement record stays in the history as cancelled.') })}</p>
                     <div><label className="aw-label" htmlFor="lra-cr">{t('Reason')}</label>
-                        <input id="lra-cr" className="aw-input" value={cancelReason} onChange={e => setCancelReason(e.target.value)} placeholder={t('Why is it being cancelled?')} /></div>
+                        <input maxLength={200} id="lra-cr" className="aw-input" value={cancelReason} onChange={e => setCancelReason(e.target.value)} placeholder={t('Why is it being cancelled?')} /></div>
                     <div className="aw-btn-row" style={{ justifyContent: 'flex-end' }}>
                         <button type="button" className="aw-btn aw-btn-secondary" onClick={() => setCancelTarget(null)}>{t('Keep it')}</button>
                         <button type="button" className="aw-btn aw-btn-danger" onClick={async () => { if (cancelTarget && await cancelOpen(cancelTarget, cancelReason)) setCancelTarget(null); }}>{t('Cancel re-agreement')}</button>

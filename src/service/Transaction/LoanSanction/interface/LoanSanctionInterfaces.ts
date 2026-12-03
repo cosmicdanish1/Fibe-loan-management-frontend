@@ -71,6 +71,8 @@ export interface LoanSanctionHookReturn {
     isSaving: boolean;
     loanDetails: LoanDetails;
     sanctionDetails: SanctionDetails;
+    /** Backend field sentences from a refused save (field name -> text), shown next to the box. */
+    fieldErrors: Record<string, string>;
     /** Share value / RD requirement for the amount being sanctioned (null until known, and for re-agreements). */
     eligibility: any | null;
     handleLoanCaseChange: (caseNo: string) => void;

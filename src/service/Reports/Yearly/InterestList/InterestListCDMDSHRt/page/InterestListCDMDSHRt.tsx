@@ -9,6 +9,7 @@ import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../.
 import ReportViewSwitcher from '../../../../../../components/reports/views/ReportViewSwitcher';
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../../../components/reports/views/reportViews';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { useInterestSpec } from '../views/interestPro';
 
 interface InterestData {
@@ -30,6 +31,7 @@ const InterestListCDMDSHRt: React.FC = () => {
   const [accountType, setAccountType] = useState<string>('');
   const [financialYear, setFinancialYear] = useState<string>(`${currentYear - 2}-${currentYear - 1}`);
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [rawData, setRawData] = useState<InterestData[]>([]);
   const [wings, setWings] = useState<{ wingNo: string; name: string }[]>([]);
   const [searchText, setSearchText] = useState<string>('');
@@ -68,10 +70,12 @@ const InterestListCDMDSHRt: React.FC = () => {
         setCurrentPage(1);
       } else {
         setRawData([]);
+        reportFail('The interest list could not be loaded.');
       }
     } catch (e: any) {
       console.error('InterestList fetch error:', e);
       setRawData([]);
+      reportFail('The interest list could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -204,7 +208,7 @@ const InterestListCDMDSHRt: React.FC = () => {
   const lastPage = Math.max(1, Math.ceil(filteredData.length / pageSize));
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={fetchData} retrying={loading}
       className="interest-cdmdshr-page aw-calm"
       title="Interest List"
       desc="CD / MD / Share interest distribution register"

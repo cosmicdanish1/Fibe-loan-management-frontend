@@ -6,6 +6,7 @@ import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { ReportShell, ParamCard, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import '../../../../../components/reports/views/proViews.css';
 
 interface ShareData {
@@ -105,6 +106,7 @@ const ShareCertificate: React.FC = () => {
   const [memberName, setMemberName] = useState('');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [certText, setCertText]     = useState('');
 
   const handleMemberSelect = useCallback((member: any) => {
@@ -115,7 +117,7 @@ const ShareCertificate: React.FC = () => {
   const handleGenerate = useCallback(async (override?: string) => {
     const no = (override ?? memberNo).trim();
     if (!no) {
-      message.warning('Please enter Member Number');
+      reportFilter('Please enter Member Number');
       return;
     }
     setLoading(true);
@@ -135,7 +137,7 @@ const ShareCertificate: React.FC = () => {
         message.error('Member not found');
       }
     } catch {
-      message.error('Failed to generate share certificate');
+      reportFail('Failed to generate share certificate');
       setCertText('');
     } finally {
       setLoading(false);
@@ -149,7 +151,7 @@ const ShareCertificate: React.FC = () => {
   }, []);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="share-cert-page aw-calm"
       title="Share Certificate"
       desc="Membership certificate"

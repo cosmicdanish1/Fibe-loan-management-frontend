@@ -9,6 +9,7 @@ import { useReportViews } from '../../../../../components/reports/views/reportVi
 import '../../../../../components/reports/views/proViews.css';
 import LienBento from '../views/LienBento';
 import LienTerminal from '../views/LienTerminal';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { fmt, type LienItem } from '../views/lienModel';
 
 const REPORT_ID = 'account.lien-information';
@@ -93,6 +94,7 @@ const printReportText = (text: string) => {
 const LienAccountInformation: React.FC = () => {
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [reportText, setReportText] = useState('');
   const [recordCount, setRecordCount] = useState(0);
   const [items, setItems]           = useState<LienItem[]>([]);
@@ -107,7 +109,7 @@ const LienAccountInformation: React.FC = () => {
         setReportText('');
         setRecordCount(0);
         setItems([]);
-        message.error(response.message || response.error || 'Failed to load lien account information');
+        reportFail('Failed to load lien account information');
         return;
       }
       const rows: LienItem[] = Array.isArray((response as any)?.data)
@@ -123,7 +125,7 @@ const LienAccountInformation: React.FC = () => {
       if (rows.length === 0) message.info('No lien accounts found');
       else if (outputType === 'printer') printReportText(text);
     } catch {
-      message.error('Failed to load lien account information');
+      reportFail('Failed to load lien account information');
       setReportText('');
       setRecordCount(0);
       setItems([]);
@@ -145,7 +147,7 @@ const LienAccountInformation: React.FC = () => {
   const total = items.reduce((s, r) => s + (Number(r.lienAmount) || 0), 0);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={handleGenerate} retrying={loading}
       className="lai-page aw-calm"
       title="Lien Account Information"
       desc="Secured accounts"

@@ -9,6 +9,8 @@ import MemberLookupDialog from '@/components/shared/kit/MemberLookupDialog';
 import { apiService } from '../../../../../services/api';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import { AmountInput } from '@/components/shared/kit/ValidatedInputs';
+import { amountError } from '@/utils/fieldLimits';
 
 interface HeadCode { code: string; name: string; }
 
@@ -46,10 +48,13 @@ const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
         handleMemberSelect(memberNo, { memberNo, memberName, officeNo });
     };
 
+    // ES-471: Save stays off while an amount is outside its limit (the sentence shows under the box).
+    const rowsInvalid = rows.some((r: RowData) => !!amountError(String(r.amount ?? ''), 'Amount'));
+
     usePageToolbarActions({
         onSave: handleSave,
         saveLabel: isLoading ? 'Saving…' : 'Save',
-        saveEnabled: !isLoading,
+        saveEnabled: !(isLoading || rowsInvalid),
     });
 
     return (
@@ -64,7 +69,7 @@ const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
                     <button type="button" onClick={handleClear} className="aw-btn aw-btn-secondary">
                         <RotateCcw size={13} /> {t('Clear')}
                     </button>
-                    <button type="button" onClick={handleSave} disabled={isLoading} className="aw-btn aw-btn-primary">
+                    <button type="button" onClick={handleSave} disabled={isLoading || rowsInvalid} className="aw-btn aw-btn-primary">
                         {isLoading ? <RotateCcw size={13} className="aw-spin" /> : <Save size={13} />}
                         {isLoading ? t('Saving…') : t('Save')}
                     </button>
@@ -98,7 +103,7 @@ const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
                         <div className="aw-split-fields" style={{ gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(280px, 340px)', alignItems: 'end' }}>
                             <div>
                                 <label className="aw-label" htmlFor="pvc-no">{t('Voucher No.')}</label>
-                                <input id="pvc-no" value={formData.voucherNo} onChange={e => updateField('voucherNo', e.target.value)} placeholder={t('Auto...')} className="aw-input" style={{ fontFamily: 'monospace', fontWeight: 600 }} />
+                                <input id="pvc-no" maxLength={20} value={formData.voucherNo} onChange={e => updateField('voucherNo', e.target.value)} placeholder={t('Auto...')} className="aw-input" style={{ fontFamily: 'monospace', fontWeight: 600 }} />
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="pvc-date">{t('Voucher Date')}</label>
@@ -194,9 +199,9 @@ const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
                                                     options={headCodes.map(h => ({ value: h.code, label: `${h.code} - ${h.name}` }))}
                                                 />
                                             </td>
-                                            <td className="has-input"><input aria-label={t('Name')} value={record.name} onChange={e => updateRow(record.id, 'name', e.target.value)} placeholder={t('Description...')} className="aw-input" /></td>
-                                            <td className="has-input"><input type="number" aria-label={t('Amount')} value={record.amount} onChange={e => updateRow(record.id, 'amount', e.target.value)} placeholder="0.00" className="aw-input is-right" /></td>
-                                            <td className="has-input"><input aria-label={t('RD Sr.No')} value={record.rdSrNo} onChange={e => updateRow(record.id, 'rdSrNo', e.target.value)} placeholder={t('RD ref...')} className="aw-input" /></td>
+                                            <td className="has-input"><input aria-label={t('Name')} maxLength={100} value={record.name} onChange={e => updateRow(record.id, 'name', e.target.value)} placeholder={t('Description...')} className="aw-input" /></td>
+                                            <td className="has-input"><AmountInput label={t('Amount')} ariaLabel={t('Amount')} value={record.amount} onChange={v => updateRow(record.id, 'amount', v)} placeholder="0.00" className="aw-input is-right" /></td>
+                                            <td className="has-input"><input aria-label={t('RD Sr.No')} maxLength={20} value={record.rdSrNo} onChange={e => updateRow(record.id, 'rdSrNo', e.target.value)} placeholder={t('RD ref...')} className="aw-input" /></td>
                                             <td className="is-center">
                                                 <button type="button" onClick={() => removeRow(record.id)} className="aw-icon-btn is-sm is-danger" aria-label={t('Remove row')} data-tip={t('Remove row')} data-tip-pos="left">
                                                     <Trash2 size={14} />

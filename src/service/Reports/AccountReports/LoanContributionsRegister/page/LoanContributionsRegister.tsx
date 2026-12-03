@@ -13,6 +13,7 @@ import { useReportViews } from '../../../../../components/reports/views/reportVi
 import '../../../../../components/reports/views/proViews.css';
 import ContribBento from '../views/ContribBento';
 import ContribTerminal from '../views/ContribTerminal';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { fmt, type ContribData } from '../views/contribModel';
 
 const REPORT_ID = 'account.loan-contributions';
@@ -118,6 +119,7 @@ const LoanContributionsRegister: React.FC = () => {
   const setToDate = period.setToDate;
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [reportText, setReportText] = useState('');
   const [data, setData]             = useState<ContribData | null>(null);
   const { enabled, view, setView }  = useReportViews(REPORT_ID);
@@ -130,11 +132,11 @@ const LoanContributionsRegister: React.FC = () => {
   const handleGenerate = useCallback(async (override?: string) => {
     const no = (override ?? memberNo).trim();
     if (!no) {
-      message.warning('Please enter Member Number');
+      reportFilter('Please enter Member Number');
       return;
     }
     if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      message.warning('From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setLoading(true);
@@ -161,7 +163,7 @@ const LoanContributionsRegister: React.FC = () => {
         message.error('Member not found');
       }
     } catch {
-      message.error('Failed to load loan contributions');
+      reportFail('Failed to load loan contributions');
       setReportText('');
       setData(null);
     } finally {
@@ -180,7 +182,7 @@ const LoanContributionsRegister: React.FC = () => {
   const hasData = Boolean(data && data.loanContributions?.length);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="loan-contrib-page aw-calm"
       title="Loan Contributions Register"
       desc="Loan transactions"

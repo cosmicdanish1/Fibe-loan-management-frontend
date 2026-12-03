@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { isFailure, notifyError } from '@/utils/dialog';
+import { isFailure } from '@/utils/dialog';
 import { Landmark, Search, Printer, RotateCcw, FileSearch, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
@@ -9,6 +9,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import MemberField from '../../../../../components/shared/kit/MemberField';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { useLoanDetailSpec } from '../views/loanDetailPro';
 
 interface LoanDetailItem {
@@ -41,6 +42,7 @@ const MemberLoanDetail: React.FC = () => {
   const [loanTypes, setLoanTypes] = useState<{ code: string; name: string }[]>([]);
   const [tableData, setTableData] = useState<LoanDetailItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(20);
@@ -56,7 +58,7 @@ const MemberLoanDetail: React.FC = () => {
     setLoading(true);
     try {
       const res = await apiService.getMemberLoanDetail(memberFrom, memberTo, selectedLoanType);
-      if (isFailure(res)) await notifyError(res, 'load the member loan detail');
+      if (isFailure(res)) reportFail('The member loan detail could not be loaded.');
       if (res?.success) {
         const rows: LoanDetailItem[] = Array.isArray(res.data)
           ? res.data
@@ -67,7 +69,7 @@ const MemberLoanDetail: React.FC = () => {
       }
     } catch (e) {
       console.error('MemberLoanDetail fetch error:', e);
-      await notifyError(null, 'load the member loan detail');
+      reportFail('The member loan detail could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -188,7 +190,7 @@ const MemberLoanDetail: React.FC = () => {
   const lastPage = Math.max(1, Math.ceil(tableData.length / pageSize));
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={handleLoad} retrying={loading}
       className="member-loan-detail-page aw-calm"
       title="Member Loan Detail"
       desc="Loan register by member range and loan type"

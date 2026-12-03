@@ -12,13 +12,8 @@ import { SavingAccountHookReturn } from '../interfaces/interface';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import { useTranslation } from 'react-i18next';
-
-// Keep money fields numeric: digits + a single decimal point.
-const numeric = (v: string) => {
-    const cleaned = v.replace(/[^0-9.]/g, '');
-    const i = cleaned.indexOf('.');
-    return i === -1 ? cleaned : cleaned.slice(0, i + 1) + cleaned.slice(i + 1).replace(/\./g, '');
-};
+import { AmountInput, LimitedText, WholeNumberInput } from '@/components/shared/kit/ValidatedInputs';
+import { amountError, wholeError, businessDateBounds } from '@/utils/fieldLimits';
 
 const RELATIONS = ['Son', 'Daughter', 'Wife', 'Husband', 'Father', 'Mother', 'Brother', 'Sister', 'Grandson', 'Granddaughter', 'Other'];
 
@@ -63,9 +58,14 @@ const SavingAccountForm: React.FC<SavingAccountHookReturn> = ({
         }
     };
 
+    // ES-471: Save stays off while the opening balance or a nominee's age is outside its limit.
+    const invalid = !!amountError(String(data.openingBalance ?? ''), 'Opening balance') ||
+        data.nominees.some(n => !!wholeError(String(n.age ?? ''), 'years', 'Nominee age', { min: 0 }));
+    const dateBounds = businessDateBounds();
     usePageToolbarActions({
         onSave: save,
         saveLabel: 'Save',
+        saveEnabled: !invalid,
     });
 
     return (
@@ -116,9 +116,9 @@ const SavingAccountForm: React.FC<SavingAccountHookReturn> = ({
                                 <label className="aw-label" htmlFor="sa-account">{t('Account No.')}</label>
                                 <div className="aw-input-wrap has-icon">
                                     <Hash size={13} />
-                                    <input id="sa-account" value={data.accountNo}
-                                        onChange={(e) => updateField('accountNo', e.target.value.replace(/\D/g, ''))}
-                                        placeholder={t('Account no...')} className="aw-input" />
+                                    <LimitedText id="sa-account" limit="accountNo" label="Account no" value={data.accountNo}
+                                        onChange={(v) => updateField('accountNo', v.replace(/\D/g, ''))}
+                                        placeholder={t('Account no...')} />
                                 </div>
                             </div>
 
@@ -132,9 +132,9 @@ const SavingAccountForm: React.FC<SavingAccountHookReturn> = ({
                             <div className="aw-c-12">
                                 <span className="aw-label" id="sa-name-label">{t('Full Name (First / Middle / Last)')}</span>
                                 <div className="aw-inline" role="group" aria-labelledby="sa-name-label">
-                                    <input value={data.firstName} onChange={(e) => updateField('firstName', e.target.value)} placeholder={t('First')} aria-label={t('First name')} className="aw-input" />
-                                    <input value={data.middleName} onChange={(e) => updateField('middleName', e.target.value)} placeholder={t('Middle')} aria-label={t('Middle name')} className="aw-input" />
-                                    <input value={data.lastName} onChange={(e) => updateField('lastName', e.target.value)} placeholder={t('Last')} aria-label={t('Last name')} className="aw-input" />
+                                    <input value={data.firstName} maxLength={30} onChange={(e) => updateField('firstName', e.target.value)} placeholder={t('First')} aria-label={t('First name')} className="aw-input" />
+                                    <input value={data.middleName} maxLength={30} onChange={(e) => updateField('middleName', e.target.value)} placeholder={t('Middle')} aria-label={t('Middle name')} className="aw-input" />
+                                    <input value={data.lastName} maxLength={30} onChange={(e) => updateField('lastName', e.target.value)} placeholder={t('Last')} aria-label={t('Last name')} className="aw-input" />
                                 </div>
                             </div>
                         </div>
@@ -153,15 +153,16 @@ const SavingAccountForm: React.FC<SavingAccountHookReturn> = ({
                                     value={data.openingDate ? dayjs(data.openingDate) : null}
                                     onChange={(d) => updateField('openingDate', d ? d.format('YYYY-MM-DD') : '')}
                                     format="DD-MMM-YY" className="aw-picker" popupClassName="aw-select-popup"
+                                    disabledDate={(d) => d.isBefore(dayjs(dateBounds.min), 'day') || d.isAfter(dayjs(dateBounds.max), 'day')}
                                     suffixIcon={<Calendar size={13} />} />
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="sa-opening-balance">{t('Opening Balance')}</label>
                                 <div className="aw-input-wrap has-icon">
                                     <IndianRupee size={13} />
-                                    <input id="sa-opening-balance" value={data.openingBalance}
-                                        onChange={(e) => updateField('openingBalance', numeric(e.target.value))}
-                                        inputMode="decimal" placeholder="0.00" className="aw-input is-right" />
+                                    <AmountInput id="sa-opening-balance" label="Opening balance" value={data.openingBalance}
+                                        onChange={(v) => updateField('openingBalance', v)}
+                                        placeholder="0.00" className="aw-input is-right" />
                                 </div>
                             </div>
                             <div>
@@ -209,16 +210,16 @@ const SavingAccountForm: React.FC<SavingAccountHookReturn> = ({
                                         {data.nominees.map((n, i) => (
                                             <tr key={n.id}>
                                                 <td className="has-input">
-                                                    <input value={n.name} onChange={(e) => updateNominee(n.id, 'name', e.target.value)}
+                                                    <input value={n.name} maxLength={100} onChange={(e) => updateNominee(n.id, 'name', e.target.value)}
                                                         placeholder={t('Full name')} aria-label={t('Nominee {{1}} name', { 1: i + 1 })} className="aw-input" />
                                                 </td>
                                                 <td className="has-input">
-                                                    <input value={n.address} onChange={(e) => updateNominee(n.id, 'address', e.target.value)}
+                                                    <input value={n.address} maxLength={200} onChange={(e) => updateNominee(n.id, 'address', e.target.value)}
                                                         placeholder={t('Address')} aria-label={t('Nominee {{1}} address', { 1: i + 1 })} className="aw-input" />
                                                 </td>
                                                 <td className="has-input">
-                                                    <input value={n.age} onChange={(e) => updateNominee(n.id, 'age', e.target.value)}
-                                                        placeholder={t('Age')} aria-label={t('Nominee {{1}} age', { 1: i + 1 })} className="aw-input" style={{ textAlign: 'center' }} />
+                                                    <WholeNumberInput kind="years" label={t('Nominee {{1}} age', { 1: i + 1 })} ariaLabel={t('Nominee {{1}} age', { 1: i + 1 })} value={n.age} onChange={(v) => updateNominee(n.id, 'age', v)}
+                                                        placeholder={t('Age')} className="aw-input" style={{ textAlign: 'center' }} />
                                                 </td>
                                                 <td className="has-input">
                                                     <Select value={n.relation || null} onChange={(val) => updateNominee(n.id, 'relation', val as string)}
@@ -244,9 +245,9 @@ const SavingAccountForm: React.FC<SavingAccountHookReturn> = ({
                         <label className="aw-label" htmlFor="sa-instructions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <Info size={12} /> {t('Special Instructions')}
                         </label>
-                        <textarea id="sa-instructions" value={data.specialInstructions}
-                            onChange={(e) => updateField('specialInstructions', e.target.value)}
-                            rows={3} placeholder={t('Additional notes or instructions…')} className="aw-input" />
+                        <LimitedText id="sa-instructions" multiline rows={3} limit="remark" label="Special instructions" value={data.specialInstructions}
+                            onChange={(v) => updateField('specialInstructions', v)}
+                            placeholder={t('Additional notes or instructions…')} />
                     </section>
 
                 </div>

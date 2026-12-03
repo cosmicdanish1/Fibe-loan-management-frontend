@@ -132,3 +132,25 @@ describe('Hindi translation of the error messages', () => {
     expect(problemText({ field: 'rate', label: 'Rate', code: 'FIELD_MAX', message: 'x', params: { max: 100 } }, t)).toContain('100 से अधिक नहीं हो सकता');
   });
 });
+
+import { fieldErrorsFromBody } from '../../src/utils/friendlyError';
+
+// ES-475: backend 400 field sentences reach the box they belong to (screens that call fetch themselves).
+describe('fieldErrorsFromBody', () => {
+  it('maps field -> sentence', () => {
+    const out = fieldErrorsFromBody({ errors: [
+      { field: 'sanctionedAmount', label: 'Sanction amount', code: 'FIELD_MAX', message: 'Sanction amount cannot be more than 99,99,99,999.99.', params: { max: '99,99,99,999.99' } },
+      { field: 'rate', code: 'FIELD_NUMBER', message: 'Rate must be a number.' },
+    ] });
+    expect(out.sanctionedAmount).toBe('Sanction amount cannot be more than 99,99,99,999.99.');
+    expect(out.rate).toBe('Rate must be a number.');
+  });
+  it('finds errors wrapped in data or error', () => {
+    expect(fieldErrorsFromBody({ data: { errors: [{ field: 'a', message: 'A is wrong.' }] } }).a).toBe('A is wrong.');
+    expect(fieldErrorsFromBody({ error: { errors: [{ field: 'b', message: 'B is wrong.' }] } }).b).toBe('B is wrong.');
+  });
+  it('no field named: nothing', () => {
+    expect(fieldErrorsFromBody({ message: 'Bad request' })).toEqual({});
+    expect(fieldErrorsFromBody(null)).toEqual({});
+  });
+});

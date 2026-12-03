@@ -11,6 +11,7 @@ import { useReportViews } from '../../../../../components/reports/views/reportVi
 import '../../../../../components/reports/views/proViews.css';
 import RecoveryBento from '../views/RecoveryBento';
 import RecoveryEditorial from '../views/RecoveryEditorial';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { fmt, type RecoveryData } from '../views/recoveryModel';
 
 const REPORT_ID = 'account.recovery-details';
@@ -138,6 +139,7 @@ const RecoveryDetails: React.FC = () => {
   const setYear  = (y: number) => setPickedYear(y);
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
+  const { failure, reportFilter } = useReportFailure(loading);
   const [reportText, setReportText] = useState('');
   const [data, setData]             = useState<RecoveryData | null>(null);
   const [shownPeriod, setShownPeriod] = useState('');
@@ -157,7 +159,7 @@ const RecoveryDetails: React.FC = () => {
   const handleGenerate = useCallback(async (override?: string) => {
     const no = (override ?? memberNo).trim();
     if (!no) {
-      message.warning('Please enter Member Number');
+      reportFilter('Please enter Member Number');
       return;
     }
     setLoading(true);
@@ -205,7 +207,7 @@ const RecoveryDetails: React.FC = () => {
   const hasData = Boolean(data);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="rd-page aw-calm"
       title="Recovery Details"
       desc="Monthly demand statement"

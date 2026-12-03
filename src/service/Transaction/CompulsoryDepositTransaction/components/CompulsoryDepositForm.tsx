@@ -5,6 +5,7 @@ import { CompulsoryDepositHookReturn } from '../interface/CompulsoryDepositInter
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { AmountInput, LimitedText } from '@/components/shared/kit/ValidatedInputs';
 
 /**
  * ES-514: an amount typed into a box. Digits and one decimal point only, at most 2 decimals and 9 whole digits
@@ -113,7 +114,7 @@ const CompulsoryDepositForm: React.FC<CompulsoryDepositHookReturn & { variant?: 
                                 <label className="aw-label" htmlFor="cd-amount">{t('Amount (₹)')} <span style={{ color: 'var(--aw-danger)' }}>*</span></label>
                                 <div className="aw-input-wrap has-icon">
                                     <IndianRupee size={13} />
-                                    <input id="cd-amount" value={formData.amount} inputMode="decimal" maxLength={12} onChange={e => updateField('amount', cleanAmount(e.target.value))}
+                                    <AmountInput id="cd-amount" label="Amount" positive value={formData.amount} onChange={v => updateField('amount', v)}
                                         placeholder="0.00" className="aw-input is-right" style={{ fontWeight: 600 }} />
                                 </div>
                             </div>
@@ -133,8 +134,8 @@ const CompulsoryDepositForm: React.FC<CompulsoryDepositHookReturn & { variant?: 
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="cd-narr">{t('Narration')}</label>
-                                <input id="cd-narr" value={formData.narration} onChange={e => updateField('narration', e.target.value)}
-                                    placeholder={t('Enter narration...')} className="aw-input" />
+                                <LimitedText id="cd-narr" limit="narration" label="Narration" value={formData.narration} onChange={v => updateField('narration', v)}
+                                    placeholder={t('Enter narration...')} />
                             </div>
                         </div>
                     </section>

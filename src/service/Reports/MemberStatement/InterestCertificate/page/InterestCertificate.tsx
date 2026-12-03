@@ -9,6 +9,7 @@ import DateInput from '../../../../../components/shared/kit/DateInput';
 import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
 import { escapeHtml } from '@/utils/html';
 import { isFromAfterTo } from '@/utils/dates';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import dayjs from 'dayjs';
 
 export interface InterestData {
@@ -118,6 +119,7 @@ const InterestCertificate: React.FC = () => {
   const toDate = period.toDate ?? dayjs();
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [certText, setCertText]     = useState('');
 
   const handleMemberSelect = useCallback((member: any) => {
@@ -127,11 +129,11 @@ const InterestCertificate: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!memberNo.trim()) {
-      message.warning('Please enter Member Number');
+      reportFilter('Please enter Member Number');
       return;
     }
     if (isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      message.warning('From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setLoading(true);
@@ -155,7 +157,7 @@ const InterestCertificate: React.FC = () => {
         printCertificate(text);
       }
     } catch {
-      message.error('Failed to generate interest certificate');
+      reportFail('Failed to generate interest certificate');
       setCertText('');
     } finally {
       setLoading(false);
@@ -172,7 +174,7 @@ const InterestCertificate: React.FC = () => {
   const rangeLabel = `${fromDate.format('DD-MMM-YYYY')} to ${toDate.format('DD-MMM-YYYY')}`;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="intcert-page aw-calm"
       title="Interest Certificate"
       desc="Loan repaid and interest paid by a member in a period"
@@ -194,11 +196,11 @@ const InterestCertificate: React.FC = () => {
           <ParamCard title="Period" icon={<Calendar size={14} />}>
             <div>
               <label className="aw-label" htmlFor="ic-from">From</label>
-              <DateInput id="ic-from" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && period.setFromDate(dayjs(e.target.value))} />
+              <DateInput id="ic-from" max={toDate.format('YYYY-MM-DD')} value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && period.setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="ic-to">To</label>
-              <DateInput id="ic-to" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && period.setToDate(dayjs(e.target.value))} />
+              <DateInput id="ic-to" min={fromDate.format('YYYY-MM-DD')} value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && period.setToDate(dayjs(e.target.value))} />
             </div>
             <OutputChoice value={outputType} onChange={setOutputType} id="ic-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={loading} style={{ width: '100%' }}>

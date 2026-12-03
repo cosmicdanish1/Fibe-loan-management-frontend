@@ -14,6 +14,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import { useYearlySpec } from '../views/yearlyPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../../components/shared/kit/DateInput';
 
 interface WingData {
@@ -51,6 +52,7 @@ const YearlyMemberStatement: React.FC = () => {
     const [outputType, setOutputType] = useState<string>('screen');
     const [sortBy, setSortBy] = useState<string>('MBNO');
     const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
     const [statementData, setStatementData] = useState<YearlyStatementData[]>([]);
     const [societyInfo, setSocietyInfo] = useState({
         name: 'Espat Karmchari Co-Operative Credit Society Limited',
@@ -82,12 +84,12 @@ const YearlyMemberStatement: React.FC = () => {
 
     const handleGenerate = useCallback(async () => {
         if (!fromMemberNo || !toMemberNo) {
-            message.warning('Please enter member range');
+            reportFilter('Please enter member range');
             return;
         }
 
         if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-          message.warning('From date cannot be after To date');
+          reportFilter('From date cannot be after To date');
           return;
         }
         setLoading(true);
@@ -126,7 +128,7 @@ const YearlyMemberStatement: React.FC = () => {
             }
         } catch (error) {
             console.error('YearlyMemberStatement error:', error);
-            message.error('Failed to generate report');
+            reportFail('Failed to generate report');
             setStatementData([]);
         } finally {
             setLoading(false);
@@ -287,7 +289,7 @@ const YearlyMemberStatement: React.FC = () => {
     const lastPage = Math.max(1, Math.ceil(statementData.length / pageSize));
 
     return (
-        <ReportShell
+        <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
             className="yearly-mstmt-page aw-calm"
             title="Yearly Member Statement"
             desc="Annual summary of shares, deposits and loans"
@@ -304,11 +306,11 @@ const YearlyMemberStatement: React.FC = () => {
                     <ParamCard title="Statement" icon={<Users size={14} />}>
                         <div>
                             <label className="aw-label" htmlFor="yms-from-date">From date</label>
-                            <DateInput id="yms-from-date"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+                            <DateInput id="yms-from-date" max={toDate.format('YYYY-MM-DD')}  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
                         </div>
                         <div>
                             <label className="aw-label" htmlFor="yms-to-date">To date</label>
-                            <DateInput id="yms-to-date"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+                            <DateInput id="yms-to-date" min={fromDate.format('YYYY-MM-DD')}  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
                         </div>
                         <div>
                             <label className="aw-label" htmlFor="yms-wing">Wing</label>

@@ -271,11 +271,11 @@ const TransferEntriesForClosing: React.FC<{ className?: string }> = ({ className
                 <div className="aw-two">
                   <div>
                     <label className="aw-label" htmlFor="tefc-start">{t('Start Date')}</label>
-                    <DateInput id="tefc-start"  value={newStart} onChange={e => setNewStart(e.target.value)} disabled={isCreatingYear} className="aw-input" />
+                    <DateInput id="tefc-start" max={newEnd}  value={newStart} onChange={e => setNewStart(e.target.value)} disabled={isCreatingYear} className="aw-input" />
                   </div>
                   <div>
                     <label className="aw-label" htmlFor="tefc-end">{t('End Date')}</label>
-                    <DateInput id="tefc-end"  value={newEnd} onChange={e => setNewEnd(e.target.value)} disabled={isCreatingYear} className="aw-input" />
+                    <DateInput id="tefc-end" min={newStart}  value={newEnd} onChange={e => setNewEnd(e.target.value)} disabled={isCreatingYear} className="aw-input" />
                   </div>
                 </div>
                 <button type="button" onClick={handleCreateYear} disabled={isCreatingYear || !newStart || !newEnd} className="aw-btn aw-btn-primary" style={{ width: '100%' }}>

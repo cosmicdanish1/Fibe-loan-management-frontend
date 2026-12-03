@@ -219,7 +219,7 @@ const UpdateSavingInterest: React.FC = () => {
                 </div>
                 <div>
                   <label className="aw-label" htmlFor="usi-narration">{t('Narration')}</label>
-                  <textarea id="usi-narration" value={formData.narration} onChange={e => handleInputChange('narration', e.target.value)}
+                  <textarea maxLength={100} id="usi-narration" value={formData.narration} onChange={e => handleInputChange('narration', e.target.value)}
                     rows={2} className="aw-input" />
                 </div>
                 <div className="aw-btn-row" style={{ paddingTop: 12, borderTop: '1px solid var(--aw-border)' }}>

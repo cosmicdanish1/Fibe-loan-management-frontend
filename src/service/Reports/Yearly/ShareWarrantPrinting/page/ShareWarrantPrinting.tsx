@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { message } from 'antd';
 import { Printer, Search, Share2, RotateCcw } from 'lucide-react';
 import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
@@ -7,6 +6,7 @@ import MemberField from '../../../../../components/shared/kit/MemberField';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../components/reports/views/ReportShell';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { escapeHtml } from '@/utils/html';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../../components/shared/kit/DateInput';
 
 
@@ -28,6 +28,7 @@ const ShareWarrantPrinting: React.FC = () => {
   const [warrantDate, setWarrantDate] = useState(dayjs());
   const [tableData, setTableData] = useState<ShareWarrantItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail } = useReportFailure(loading);
 
   const handleSearch = useCallback(async (): Promise<ShareWarrantItem[]> => {
     if (!memberFrom || !memberTo) return [];
@@ -41,10 +42,10 @@ const ShareWarrantPrinting: React.FC = () => {
         setTableData(data);
         return data;
       }
-      message.error(response?.message || response?.error || 'Failed to load share warrant data');
+      reportFail('Failed to load share warrant data');
     } catch (error) {
       console.error('ShareWarrant fetch error:', error);
-      message.error('Failed to load share warrant data');
+      reportFail('Failed to load share warrant data');
     } finally {
       setLoading(false);
     }
@@ -124,7 +125,7 @@ const ShareWarrantPrinting: React.FC = () => {
   const onDate = warrantDate.format('DD-MMM-YYYY');
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleSearch()} retrying={loading}
       className="share-warrant-page aw-calm"
       title="Share Warrant Printing"
       desc="Share capital warrants for a member range"

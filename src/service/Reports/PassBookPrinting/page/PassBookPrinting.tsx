@@ -7,6 +7,7 @@ import { apiService } from '../../../../services/api';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import AwDialog from '../../../../components/shared/kit/AwDialog';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../components/reports/views/ReportShell';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 
 interface TrackingRow {
@@ -259,6 +260,7 @@ const PassBookPrinting: React.FC = () => {
   const [memberNo, setMemberNo] = useState('');
   const [passbookType, setPassbookType] = useState<'D' | 'L'>('D');
   const [loading, setLoading] = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [resetting, setResetting] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [data, setData] = useState<PassbookData | null>(null);
@@ -287,17 +289,17 @@ const PassBookPrinting: React.FC = () => {
   const [printerName, setPrinterName] = useState<string>(() => localStorage.getItem('passbookPrinterName') || '');
 
   const handleLoad = async () => {
-    if (!memberNo.trim()) { message.warning('Enter a member number'); return; }
+    if (!memberNo.trim()) { reportFilter('Enter a member number.'); return; }
     setLoading(true);
     try {
       const resp = await apiService.getPassBookPrinting({ memberNo: memberNo.trim() });
       if (resp.success && resp.data) {
         setData(resp.data);
       } else {
-        message.error(resp.message || 'Member not found');
+        reportFail('The passbook details of this member could not be loaded.');
         setData(null);
       }
-    } catch { message.error('Failed to load data'); }
+    } catch { reportFail('The passbook details of this member could not be loaded.'); }
     finally { setLoading(false); }
   };
 
@@ -673,7 +675,7 @@ const PassBookPrinting: React.FC = () => {
   const balCell = (v: number) => <td className="is-right is-accent">{fmt(v)}</td>;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={handleLoad} retrying={loading}
       className="pbp-page aw-calm"
       title="Pass Book Printing"
       desc="Enter a member number to load the passbook tracking details"

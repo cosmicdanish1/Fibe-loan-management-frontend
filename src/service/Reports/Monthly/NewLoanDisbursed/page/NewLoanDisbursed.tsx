@@ -12,6 +12,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useLoanSpec, ProBento, ProTerm, ProEd } from '../views/loanPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 
 
@@ -136,6 +137,7 @@ function buildNewLoanDisbursedLines(
 const NewLoanDisbursed: React.FC = () => {
   const [data, setData] = useState<LoanRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   // As the legacy: the period opens on the Day-End working date (From = start of its financial year)
   const { fromDate, toDate, setFromDate, setToDate, resetPeriod } = useWorkingReportPeriod('financialYear');
   const [loanTypes, setLoanTypes] = useState<LoanType[]>([]);
@@ -166,12 +168,12 @@ const NewLoanDisbursed: React.FC = () => {
 
   const fetchLoanData = async () => {
     if (!fromDate || !toDate) {
-      await showDialog('warning', 'Validation', 'Please select date range');
+      reportFilter('Please select date range');
       return;
     }
 
     if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      await showDialog('warning', 'Validation', 'From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setLoading(true);
@@ -205,7 +207,7 @@ const NewLoanDisbursed: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching loan data:', error);
-      await showDialog('error', 'Fetch Error', 'Failed to load loan disbursement data');
+      reportFail('Failed to load loan disbursement data');
       setData([]);
     } finally {
       setLoading(false);
@@ -300,7 +302,7 @@ const NewLoanDisbursed: React.FC = () => {
   const spec = useLoanSpec(data, `${fromDate?.format('DD MMM YYYY')} - ${toDate?.format('DD MMM YYYY')}`);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={fetchLoanData} retrying={loading}
       className="nld-page aw-calm"
       title="New Loan Disbursed"
       desc="Loans disbursed in a period"

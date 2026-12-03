@@ -6,6 +6,7 @@ import MemberField from '@/components/shared/kit/MemberField';
 import AwDialog from '@/components/shared/kit/AwDialog';
 import LoanPositionPanel from '@/components/shared/loan/LoanPositionPanel';
 import { useTranslation } from 'react-i18next';
+import { businessDateBounds } from '@/utils/fieldLimits';
 import DateInput from '../../../../components/shared/kit/DateInput';
 
 type Props = ReturnType<typeof useLoanEarlyClosure>;
@@ -247,7 +248,7 @@ const LoanEarlyClosureForm: React.FC<Props> = ({
                                     <div>
                                         <label className="aw-label" htmlFor="lec-date">{t('Closure Date')}</label>
                                         <div className="aw-inline" style={{ gap: 8 }}>
-                                            <DateInput id="lec-date"  value={form.closureDate} onChange={e => updateForm('closureDate', e.target.value)} className="aw-input" style={{ flex: 1, minWidth: 0 }} />
+                                            <DateInput id="lec-date" {...businessDateBounds()}  value={form.closureDate} onChange={e => updateForm('closureDate', e.target.value)} className="aw-input" style={{ flex: 1, minWidth: 0 }} />
                                             <button type="button" onClick={recalculate} disabled={quoteLoading} className="aw-btn aw-btn-secondary">
                                                 {quoteLoading ? t('Calculating…') : t('Recalc')}
                                             </button>

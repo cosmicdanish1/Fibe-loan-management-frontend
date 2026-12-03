@@ -257,10 +257,10 @@ const MemberCompleteDetail: React.FC = () => {
                 onSubmit={(v) => { if (v.trim()) load(v); }} />
             </Field>
             <Field id="mcd-from" label={t('Ledger from')} explain={t('Narrow the ledger entries to a period. Leave both empty for the latest entries.')}>
-              <DateInput id="mcd-from" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+              <DateInput id="mcd-from" max={toDate} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
             </Field>
             <Field id="mcd-to" label={t('Ledger to')}>
-              <DateInput id="mcd-to" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+              <DateInput id="mcd-to" min={fromDate} value={toDate} onChange={(e) => setToDate(e.target.value)} />
             </Field>
             <button type="button" onClick={() => load()} disabled={!memberNumber.trim() || loading} className="aw-btn aw-btn-primary">
               <UserSearch size={16} strokeWidth={1.5} /> {t('Load member')}

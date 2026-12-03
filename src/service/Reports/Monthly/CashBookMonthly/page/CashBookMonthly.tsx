@@ -12,6 +12,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useMonthSpec, MonthBento, MonthTerminal, MonthEditorial } from '../views/monthlyPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 
 interface CashBookData {
@@ -97,6 +98,7 @@ const CashBookMonthly: React.FC = () => {
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [data, setData] = useState<CashBookData[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [openingBalance, setOpeningBalance] = useState<number>(0);
   const [closingBalance, setClosingBalance] = useState<number>(0);
 
@@ -126,7 +128,7 @@ const CashBookMonthly: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching cash book data:', error);
-      await showDialog('error', 'Fetch Error', 'Failed to fetch data from server');
+      reportFail('Failed to fetch data from server');
       setData([]);
       setOpeningBalance(0);
       setClosingBalance(0);
@@ -233,7 +235,7 @@ const CashBookMonthly: React.FC = () => {
   const monthLabel = selectedMonth?.format('MMMM YYYY') || '';
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={fetchCashBookData} retrying={loading}
       className="cbm-page aw-calm"
       title="Cash Book Monthly"
       desc="Monthly summary by account head"

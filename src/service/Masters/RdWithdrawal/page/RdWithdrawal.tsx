@@ -116,7 +116,7 @@ const RdWithdrawal: React.FC = () => {
 
                                     <div>
                                         <label className="aw-label" htmlFor="rw-narration">{t('Narration')}</label>
-                                        <input id="rw-narration" type="text" value={narration} onChange={e => setNarration(e.target.value)} className="aw-input" />
+                                        <input maxLength={100} id="rw-narration" type="text" value={narration} onChange={e => setNarration(e.target.value)} className="aw-input" />
                                     </div>
 
                                     {message && (

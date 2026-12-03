@@ -8,6 +8,8 @@ import { LoanEntryHookReturn } from '../interface/LoanEntryInterfaces';
 import MemberField from '@/components/shared/kit/MemberField';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import { AmountInput, PercentInput, WholeNumberInput, LimitedText } from '@/components/shared/kit/ValidatedInputs';
+import { amountError, percentError, wholeError, businessDateBounds } from '@/utils/fieldLimits';
 import { tLabel } from '../../../../../i18n';
 
 // Loan Against RD (ELN) is deliberately not offered: it must be entered through Loan Application so the
@@ -33,12 +35,21 @@ const LoanEntryForm: React.FC<LoanEntryHookReturn> = ({
     };
 
     const notEligible = !!eligibilityStatus && !eligibilityStatus.isEligible;
-    const saveBlocked = isLoading || isCheckingEligibility || notEligible;
+    // ES-471: Save stays off while a number is outside its limit.
+    const inputsInvalid = !!(
+        amountError(String(formData.loanAmount ?? ''), 'Loan amount', { positive: true }) ||
+        percentError(String(formData.rate ?? ''), 'Interest rate') ||
+        wholeError(String(formData.noOfInstal ?? ''), 'installments', 'Installments') ||
+        amountError(String(formData.instalAmt ?? ''), 'Installment amount') ||
+        percentError(String(formData.penalRate ?? ''), 'Penal rate')
+    );
+    const dateBounds = businessDateBounds();
+    const saveBlocked = isLoading || isCheckingEligibility || notEligible || inputsInvalid;
 
     usePageToolbarActions({
         onSave: handleSave,
         saveLabel: isLoading ? 'Saving…' : 'Save',
-        saveEnabled: !(isLoading || isCheckingEligibility || (eligibilityStatus && !eligibilityStatus.isEligible)),
+        saveEnabled: !saveBlocked,
     });
 
     const nameLine = (name: string) => name ? <p className="aw-strong aw-fade-in" style={{ marginTop: 4, color: 'var(--aw-accent)' }}>{name}</p> : null;
@@ -133,25 +144,25 @@ const LoanEntryForm: React.FC<LoanEntryHookReturn> = ({
                                 <label className="aw-label" htmlFor="le-amount">{t('Loan Amount')}</label>
                                 <div className="aw-input-wrap has-icon">
                                     <IndianRupee size={13} />
-                                    <input id="le-amount" type="number" value={formData.loanAmount} onChange={e => updateField('loanAmount', e.target.value)}
+                                    <AmountInput id="le-amount" label="Loan amount" positive value={formData.loanAmount} onChange={v => updateField('loanAmount', v)}
                                         placeholder="0.00" className="aw-input is-right" style={{ fontWeight: 600 }} />
                                 </div>
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="le-rate">{t('Interest Rate (%)')}</label>
-                                <input id="le-rate" type="number" value={formData.rate} onChange={e => updateField('rate', e.target.value)}
+                                <PercentInput id="le-rate" label="Interest rate" value={formData.rate} onChange={v => updateField('rate', v)}
                                     placeholder="12.00" className="aw-input is-right" />
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="le-inst">{t('No. of Installments')}</label>
-                                <input id="le-inst" type="number" value={formData.noOfInstal} onChange={e => updateField('noOfInstal', e.target.value)}
+                                <WholeNumberInput id="le-inst" kind="installments" label="Installments" value={formData.noOfInstal} onChange={v => updateField('noOfInstal', v)}
                                     placeholder="60" className="aw-input is-right" />
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="le-instamt">{t('Installment Amount')}</label>
                                 <div className="aw-input-wrap has-icon">
                                     <IndianRupee size={13} />
-                                    <input id="le-instamt" type="number" value={formData.instalAmt} onChange={e => updateField('instalAmt', e.target.value)}
+                                    <AmountInput id="le-instamt" label="Installment amount" value={formData.instalAmt} onChange={v => updateField('instalAmt', v)}
                                         placeholder="0.00" className="aw-input is-right" style={{ fontWeight: 600 }} />
                                 </div>
                             </div>
@@ -159,19 +170,20 @@ const LoanEntryForm: React.FC<LoanEntryHookReturn> = ({
                                 <label className="aw-label" htmlFor="le-date">{t('Payment Date')}</label>
                                 <DatePicker id="le-date" value={formData.paymentDate ? dayjs(formData.paymentDate) : null}
                                     onChange={d => updateField('paymentDate', d ? d.format('YYYY-MM-DD') : '')}
-                                    format="DD-MMM-YY" className="aw-picker" popupClassName="aw-select-popup" />
+                                    format="DD-MMM-YY" className="aw-picker" popupClassName="aw-select-popup"
+                                    disabledDate={d => d.isBefore(dayjs(dateBounds.min), 'day') || d.isAfter(dayjs(dateBounds.max), 'day')} />
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="le-penal">{t('Penal Rate (%)')}</label>
-                                <input id="le-penal" type="number" value={formData.penalRate} onChange={e => updateField('penalRate', e.target.value)}
+                                <PercentInput id="le-penal" label="Penal rate" value={formData.penalRate} onChange={v => updateField('penalRate', v)}
                                     placeholder="2.00" className="aw-input is-right" />
                             </div>
                         </div>
                         <div>
                             <label className="aw-label" htmlFor="le-purpose">{t('Purpose')}</label>
-                            <textarea id="le-purpose" value={formData.purpose} onChange={e => updateField('purpose', e.target.value)}
-                                placeholder={t('Enter loan purpose…')} rows={2}
-                                className="aw-input" style={{ height: 'auto', paddingTop: 8, resize: 'none' }} />
+                            <LimitedText id="le-purpose" multiline rows={2} limit="purpose" label="Purpose" value={formData.purpose} onChange={v => updateField('purpose', v)}
+                                placeholder={t('Enter loan purpose…')}
+                                style={{ height: 'auto', paddingTop: 8, resize: 'none' }} />
                         </div>
                     </section>
 

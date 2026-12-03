@@ -1027,7 +1027,7 @@ const MemberMaster: React.FC = () => {
               <div className="col-span-3">
                 <label className="aw-label">{t('First Name *')}</label>
                 <input
-                  type="text"
+ maxLength={100}                  type="text"
                   value={formData.firstName}
                   onChange={(e) => handleInputChange('firstName', e.target.value)}
                   className="aw-input"
@@ -1037,7 +1037,7 @@ const MemberMaster: React.FC = () => {
               <div className="col-span-3">
                 <label className="aw-label">{t('Middle Name')}</label>
                 <input
-                  type="text"
+ maxLength={50}                  type="text"
                   value={formData.middleName}
                   onChange={(e) => handleInputChange('middleName', e.target.value)}
                   className="aw-input"
@@ -1047,7 +1047,7 @@ const MemberMaster: React.FC = () => {
               <div className="col-span-3">
                 <label className="aw-label">{t('Last Name *')}</label>
                 <input
-                  type="text"
+ maxLength={50}                  type="text"
                   value={formData.lastName}
                   onChange={(e) => handleInputChange('lastName', e.target.value)}
                   className="aw-input"
@@ -1143,7 +1143,7 @@ const MemberMaster: React.FC = () => {
               </div>
               <div className="col-span-3">
                 <label className="aw-label">{t('Email Address')}</label>
-                <input type="email" value={formData.email}
+                <input maxLength={100} type="email" value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   className="aw-input"
                   placeholder={t('member@example.com')} />
@@ -1378,7 +1378,7 @@ const MemberMaster: React.FC = () => {
               <div className="col-span-12">
                 <label className="aw-label">{t('Home Address')}</label>
                 <textarea
-                  value={formData.homeAddress}
+ maxLength={200}                  value={formData.homeAddress}
                   onChange={(e) => handleInputChange('homeAddress', e.target.value)}
                   className="aw-input mm-textarea"
                   placeholder={t('Enter complete home address...')}
@@ -1488,7 +1488,7 @@ const MemberMaster: React.FC = () => {
               <div className="col-span-3">
                 <label className="aw-label">{t('Nominee Address')}</label>
                 <input
-                  type="text"
+ maxLength={200}                  type="text"
                   value={formData.nomineeAddress}
                   onChange={(e) => handleInputChange('nomineeAddress', e.target.value)}
                   className="aw-input"
@@ -1523,7 +1523,7 @@ const MemberMaster: React.FC = () => {
               <div className="col-span-12">
                 <label className="aw-label">{t('Remarks')}</label>
                 <input
-                  type="text"
+ maxLength={200}                  type="text"
                   value={formData.remarks}
                   onChange={(e) => handleInputChange('remarks', e.target.value)}
                   className="aw-input"

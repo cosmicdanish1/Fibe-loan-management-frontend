@@ -12,6 +12,7 @@ import ReportViewSwitcher from '../../../../components/reports/views/ReportViewS
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../components/reports/views/reportViews';
 import { useDetailLedgerSpec } from '../views/detailPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../components/shared/kit/DateInput';
 
 // ── layout constants ─────────────────────────────────────────────────────────
@@ -188,6 +189,7 @@ const MemberDetailLedger: React.FC = () => {
   const [outputType, setOutputType] = useState('screen');
   const [reportText, setReportText] = useState('');
   const [isLoading,  setIsLoading]  = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(isLoading);
   const [detail,     setDetail]     = useState<DetailLedger | null>(null);
   const reportTextRef = useRef('');
 
@@ -207,11 +209,11 @@ const MemberDetailLedger: React.FC = () => {
   }, [period.resetPeriod]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGenerate = useCallback(async () => {
-    if (!memberNo) { message.warning('Please enter a Member Number'); return; }
-    if (!fromDate || !toDate) { message.warning('Please select a date range'); return; }
+    if (!memberNo) { reportFilter('Please enter a Member Number'); return; }
+    if (!fromDate || !toDate) { reportFilter('Please select a date range'); return; }
 
     if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      message.warning('From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setIsLoading(true);
@@ -241,11 +243,11 @@ const MemberDetailLedger: React.FC = () => {
         setReportText('');
         setDetail(null);
         reportTextRef.current = '';
-        message.error(response.error || response.message || 'Failed to generate report');
+        reportFail('Failed to generate report');
       }
     } catch (err) {
       console.error('[MemberDetailLedger] Error:', err);
-      message.error('Failed to generate report');
+      reportFail('Failed to generate report');
       setReportText('');
       setDetail(null);
       reportTextRef.current = '';
@@ -266,7 +268,7 @@ const MemberDetailLedger: React.FC = () => {
   const hasEntries = !!detail && detail.entries.length > 0;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
       className="mdl-page aw-calm"
       title="Member Detail Ledger"
       desc="Per-account transaction ledger for a member"
@@ -286,11 +288,11 @@ const MemberDetailLedger: React.FC = () => {
           <input className="aw-input" value={memberName} readOnly placeholder="Member name" aria-label="Member name" />
           <div>
             <label className="aw-label" htmlFor="mdl-from">From date</label>
-            <DateInput id="mdl-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+            <DateInput id="mdl-from" max={toDate.format('YYYY-MM-DD')}  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
           </div>
           <div>
             <label className="aw-label" htmlFor="mdl-to">To date</label>
-            <DateInput id="mdl-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+            <DateInput id="mdl-to" min={fromDate.format('YYYY-MM-DD')}  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
           </div>
           <OutputChoice value={outputType === 'printer' ? 'printer' : 'screen'} onChange={setOutputType} id="mdl-output" />
           <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={isLoading} style={{ width: '100%' }}>

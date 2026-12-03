@@ -401,7 +401,7 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({ className = '' })
                     </label>
                     <div className="aw-input-wrap has-icon">
                       <Mail size={13} />
-                      <input id="cmu-email" type="email" value={formData.email}
+                      <input maxLength={100} id="cmu-email" type="email" value={formData.email}
                         onChange={(e) => updateFormData('email', e.target.value)}
                         className="aw-input" placeholder={t('leave blank to auto-generate')} />
                     </div>

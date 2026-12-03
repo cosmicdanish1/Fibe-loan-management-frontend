@@ -11,6 +11,7 @@ import ReportViewSwitcher from '../../../../components/reports/views/ReportViewS
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../components/reports/views/reportViews';
 import { useDdrSpec } from '../views/ddrPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../components/shared/kit/DateInput';
 
 interface DepositRecord {
@@ -84,11 +85,12 @@ const DepositDueDateRegister: React.FC = () => {
   const [depositType, setDepositType] = useState<string>('ALL');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [reportData, setReportData] = useState<DepositRecord[]>([]);
 
   const handleGenerate = useCallback(async () => {
     if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      message.warning('From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setLoading(true);
@@ -101,7 +103,7 @@ const DepositDueDateRegister: React.FC = () => {
       if (!response.success) {
         setReportData([]);
         setGenerated(false);
-        message.error(response.message || response.error || 'Failed to generate report');
+        reportFail('Failed to generate report');
         return;
       }
       const data: DepositRecord[] = Array.isArray(response)
@@ -116,7 +118,7 @@ const DepositDueDateRegister: React.FC = () => {
         printReport(buildPrintHtml(data));
       }
     } catch {
-      message.error('Failed to generate report');
+      reportFail('Failed to generate report');
       setReportData([]);
     } finally {
       setLoading(false);
@@ -189,7 +191,7 @@ const DepositDueDateRegister: React.FC = () => {
   const range = `${fromDate.format('DD-MMM-YYYY')} to ${toDate.format('DD-MMM-YYYY')}`;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="ddr-page aw-calm"
       title="Deposit Due Date Register"
       desc="Deposits maturing in a date range"
@@ -205,11 +207,11 @@ const DepositDueDateRegister: React.FC = () => {
           <ParamCard title="Parameters" icon={<Wallet size={14} />}>
             <div>
               <label className="aw-label" htmlFor="ddr-from">From date</label>
-              <DateInput id="ddr-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+              <DateInput id="ddr-from" max={toDate.format('YYYY-MM-DD')}  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="ddr-to">To date</label>
-              <DateInput id="ddr-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+              <DateInput id="ddr-to" min={fromDate.format('YYYY-MM-DD')}  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="ddr-type">Deposit type</label>

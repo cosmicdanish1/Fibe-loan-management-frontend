@@ -12,6 +12,7 @@ import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useRdStmtSpec } from '../views/rdStmtPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../../components/shared/kit/DateInput';
 
 // ── types ────────────────────────────────────────────────────────────────────
@@ -154,6 +155,7 @@ const RDStatement: React.FC = () => {
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [reportText, setReportText] = useState('');
   const [isLoading,  setIsLoading]  = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(isLoading);
   const [rdYears, setRdYears] = useState<RDYearRecord[]>([]);
   const reportTextRef = useRef('');
 
@@ -172,10 +174,10 @@ const RDStatement: React.FC = () => {
   }, [period.resetPeriod]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGenerate = useCallback(async () => {
-    if (!memberNo) { message.warning('Please enter a Member Number'); return; }
+    if (!memberNo) { reportFilter('Please enter a Member Number'); return; }
 
     if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      message.warning('From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setIsLoading(true);
@@ -210,11 +212,11 @@ const RDStatement: React.FC = () => {
         setReportText('');
         setRdYears([]);
         reportTextRef.current = '';
-        message.error(response.error || response.message || 'Failed to generate report');
+        reportFail('Failed to generate report');
       }
     } catch (err) {
       console.error('[RDStatement]', err);
-      message.error('Failed to generate RD statement');
+      reportFail('Failed to generate RD statement');
       setReportText('');
       setRdYears([]);
       reportTextRef.current = '';
@@ -236,7 +238,7 @@ const RDStatement: React.FC = () => {
   const range = `${fromDate.format('DD MMM YYYY')} to ${toDate.format('DD MMM YYYY')}`;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
       className="rdstmt-page aw-calm"
       title="RD Statement"
       desc="Recurring deposit statement"
@@ -259,11 +261,11 @@ const RDStatement: React.FC = () => {
           <ParamCard title="Period" icon={<Calendar size={14} />}>
             <div>
               <label className="aw-label" htmlFor="rdstmt-page-from">From</label>
-              <DateInput id="rdstmt-page-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+              <DateInput id="rdstmt-page-from" max={toDate.format('YYYY-MM-DD')}  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="rdstmt-page-to">To</label>
-              <DateInput id="rdstmt-page-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+              <DateInput id="rdstmt-page-to" min={fromDate.format('YYYY-MM-DD')}  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
             </div>
             <OutputChoice value={outputType} onChange={setOutputType} id="rdstmt-page-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={isLoading} style={{ width: '100%' }}>

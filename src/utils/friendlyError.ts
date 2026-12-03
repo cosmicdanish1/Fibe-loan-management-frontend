@@ -135,3 +135,15 @@ export function describeHttpFailure(status: number, serverMessage?: string): str
 }
 export const NETWORK_MESSAGE = SENTENCES.network;
 export const TIMEOUT_MESSAGE = SENTENCES.timeout;
+
+/**
+ * Field sentences from a raw JSON error body (screens that call `fetch` themselves): { errors: [{ field, code, message }] },
+ * possibly wrapped in `error` or `data`. Returns field name -> sentence so the form can show it next to the box; {} when
+ * the body names no field.
+ */
+export function fieldErrorsFromBody(body: unknown, t?: Translate): Record<string, string> {
+  const b = body as { errors?: unknown; error?: { errors?: unknown }; data?: { errors?: unknown } } | null | undefined;
+  const list = [b?.errors, b?.error?.errors, b?.data?.errors].find(Array.isArray) as FieldProblem[] | undefined;
+  if (!list || list.length === 0) return {};
+  return friendlyError({ status: 400, errors: list }, undefined, t).byField;
+}

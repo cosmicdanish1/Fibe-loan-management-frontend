@@ -11,6 +11,7 @@ import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useSavingSpec } from '../views/savingPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../../components/shared/kit/DateInput';
 
 // ── layout ───────────────────────────────────────────────────────────────────
@@ -147,6 +148,7 @@ const SavingStatement: React.FC = () => {
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [reportText, setReportText] = useState('');
   const [isLoading,  setIsLoading]  = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(isLoading);
   const [savingData, setSavingData] = useState<SavingData | null>(null);
   const reportTextRef = useRef('');
 
@@ -166,10 +168,10 @@ const SavingStatement: React.FC = () => {
   }, []);
 
   const handleGenerate = useCallback(async () => {
-    if (!memberNo) { message.warning('Please enter a Member Number'); return; }
+    if (!memberNo) { reportFilter('Please enter a Member Number'); return; }
 
     if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      message.warning('From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setIsLoading(true);
@@ -203,11 +205,11 @@ const SavingStatement: React.FC = () => {
         setReportText('');
         setSavingData(null);
         reportTextRef.current = '';
-        message.error(response.error || response.message || 'Failed to generate report');
+        reportFail('Failed to generate report');
       }
     } catch (err) {
       console.error('[SavingStatement]', err);
-      message.error('Failed to generate saving statement');
+      reportFail('Failed to generate saving statement');
       setReportText('');
       setSavingData(null);
       reportTextRef.current = '';
@@ -229,7 +231,7 @@ const SavingStatement: React.FC = () => {
   const range = `${fromDate.format('DD MMM YYYY')} to ${toDate.format('DD MMM YYYY')}`;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
       className="svstmt-page aw-calm"
       title="Saving Statement"
       desc="Savings account statement"
@@ -252,11 +254,11 @@ const SavingStatement: React.FC = () => {
           <ParamCard title="Period" icon={<Calendar size={14} />}>
             <div>
               <label className="aw-label" htmlFor="svstmt-page-from">From</label>
-              <DateInput id="svstmt-page-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+              <DateInput id="svstmt-page-from" max={toDate.format('YYYY-MM-DD')}  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="svstmt-page-to">To</label>
-              <DateInput id="svstmt-page-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+              <DateInput id="svstmt-page-to" min={fromDate.format('YYYY-MM-DD')}  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
             </div>
             <OutputChoice value={outputType} onChange={setOutputType} id="svstmt-page-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => handleGenerate()} disabled={isLoading} style={{ width: '100%' }}>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { isFailure, notifyError, toastError } from '@/utils/dialog';
+import { isFailure, toastError } from '@/utils/dialog';
 import { FileText, Printer, Search, RotateCcw, Building } from 'lucide-react';
 import dayjs from 'dayjs';
 import { DatePicker } from 'antd';
@@ -11,6 +11,7 @@ import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty, LegacyDoc
 import ReportViewSwitcher from '../../../../../components/reports/views/ReportViewSwitcher';
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { useAnnualSpec } from '../views/annualPro';
 
 const PAGE_SIZE = 25;
@@ -46,6 +47,7 @@ const AnnualMemberStatement: React.FC = () => {
     : (selectedDivision ? String(branchesOf(offices, selectedDivision)[0] ? (offices.find(o => o.name === selectedDivision)?.wingNo ?? '1') : '1') : '');
   const [outputMode, setOutputMode]     = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]           = useState<boolean>(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [data, setData]                 = useState<AnnualStatementItem[]>([]);
 
   // Division / Branch come from the office master once; the first office (BHILAI, 1) is the starting choice, as the legacy
@@ -71,7 +73,7 @@ const AnnualMemberStatement: React.FC = () => {
         selectedOffice || undefined,
         asOnDate.format('YYYY-MM-DD')
       );
-      if (isFailure(res)) await notifyError(res, 'load the annual member statement');
+      if (isFailure(res)) reportFail('The annual member statement could not be loaded.');
       if (res?.success) {
         const rows: AnnualStatementItem[] = res.data?.reportData
           ?? (Array.isArray(res.data) ? res.data : (res.data?.data ?? []));
@@ -80,7 +82,7 @@ const AnnualMemberStatement: React.FC = () => {
       }
     } catch (e) {
       console.error('AnnualMemberStatement fetch error:', e);
-      await notifyError(null, 'load the annual member statement');
+      reportFail('The annual member statement could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -236,7 +238,7 @@ const AnnualMemberStatement: React.FC = () => {
   const asOn = asOnDate.format('DD-MMM-YYYY');
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={handleLoad} retrying={loading}
       className="ams-page aw-calm"
       title="Annual Member Statement"
       desc="Yearly financial summary by wing and branch"

@@ -9,6 +9,7 @@ import ReportViewSwitcher from '../../../../components/reports/views/ReportViewS
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../components/reports/views/reportViews';
 import '../../../../components/reports/views/proViews.css';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { useBalanceSpec } from '../views/balancePro';
 
 // ── report layout ────────────────────────────────────────────────────────────
@@ -150,6 +151,7 @@ const AccountBalance: React.FC = () => {
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [reportText, setReportText] = useState('');
   const [isLoading,  setIsLoading]  = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(isLoading);
   const [balanceRows, setBalanceRows] = useState<BalanceItem[]>([]);
   const reportTextRef = useRef('');
 
@@ -170,7 +172,7 @@ const AccountBalance: React.FC = () => {
   }, []);
 
   const handleGenerate = useCallback(async () => {
-    if (!fromNo || !toNo) { message.warning('Please enter both From and To member numbers'); return; }
+    if (!fromNo || !toNo) { reportFilter('Please enter both From and To member numbers'); return; }
 
     setIsLoading(true);
     try {
@@ -196,11 +198,11 @@ const AccountBalance: React.FC = () => {
         setReportText('');
         setBalanceRows([]);
         reportTextRef.current = '';
-        message.error(response.error || response.message || 'Failed to generate report');
+        reportFail('Failed to generate report');
       }
     } catch (err) {
       console.error('[AccountBalance]', err);
-      message.error('Failed to generate report');
+      reportFail('Failed to generate report');
       setReportText('');
       setBalanceRows([]);
       reportTextRef.current = '';
@@ -220,7 +222,7 @@ const AccountBalance: React.FC = () => {
   const rangeLabel = fromNo && toNo ? `${fromNo} – ${toNo}` : '';
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={handleGenerate} retrying={isLoading}
       className="account-balance-page aw-calm"
       title="Account Balance"
       desc="Member balance report"

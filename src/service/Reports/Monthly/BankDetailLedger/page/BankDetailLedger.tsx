@@ -12,6 +12,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useBankSpec, ProBento, ProTerm, ProEd } from '../views/bankPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 
 
@@ -112,6 +113,7 @@ const BankDetailLedger: React.FC = () => {
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [data, setData] = useState<LedgerTransaction[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [bankName, setBankName] = useState<string>('');
   const [openingBalance, setOpeningBalance] = useState<number>(0);
 
@@ -142,16 +144,16 @@ const BankDetailLedger: React.FC = () => {
 
   const fetchLedgerData = async () => {
     if (!selectedBank) {
-      await showDialog('warning', 'Validation', 'Please select a bank account');
+      reportFilter('Please select a bank account');
       return;
     }
     if (!fromDate || !toDate) {
-      await showDialog('warning', 'Validation', 'Please select date range');
+      reportFilter('Please select date range');
       return;
     }
 
     if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      await showDialog('warning', 'Validation', 'From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setLoading(true);
@@ -168,11 +170,11 @@ const BankDetailLedger: React.FC = () => {
         setOpeningBalance(response.data.openingBalance || 0);
       } else {
         setData([]);
-        await showDialog('error', 'Load Error', 'Failed to load bank ledger data');
+        reportFail('Failed to load bank ledger data');
       }
     } catch (error) {
       console.error('Error fetching ledger data:', error);
-      await showDialog('error', 'Fetch Error', 'An error occurred while fetching data');
+      reportFail('An error occurred while fetching data');
       setData([]);
     } finally {
       setLoading(false);
@@ -276,7 +278,7 @@ const BankDetailLedger: React.FC = () => {
   const spec = useBankSpec(data, `${selectedBank} ${bankName}`.trim(), totalDebit, totalCredit, closingBalance, openingBalance);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={fetchLedgerData} retrying={loading}
       className="bdl-page aw-calm"
       title="Bank Detail Ledger"
       desc="Transactions of one bank account"

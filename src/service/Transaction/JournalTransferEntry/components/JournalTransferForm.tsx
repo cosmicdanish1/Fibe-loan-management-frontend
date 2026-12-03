@@ -6,6 +6,8 @@ import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import MemberLookupDialog from '@/components/shared/kit/MemberLookupDialog';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { AmountInput } from '@/components/shared/kit/ValidatedInputs';
+import { amountError } from '@/utils/fieldLimits';
 
 const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
     formData,
@@ -50,13 +52,16 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
 
     const isMemberMode = formData.transferType === 'memberToMember';
 
+    // ES-471: Save stays off while an amount is outside its limit (the sentence shows under the box).
+    const rowsInvalid = data.some((r: JournalEntry) => !!amountError(String(r.debit ?? ''), 'Debit') || !!amountError(String(r.credit ?? ''), 'Credit'));
+
     usePageToolbarActions({
         onSave: handleSave,
         saveLabel: 'Post',
-        saveEnabled: !(isLoading || viewingExisting || !isBalanced || totalDebit <= 0),
+        saveEnabled: !(isLoading || viewingExisting || !isBalanced || totalDebit <= 0 || rowsInvalid),
     });
 
-    const canPost = !(isLoading || viewingExisting || !isBalanced || totalDebit <= 0);
+    const canPost = !(isLoading || viewingExisting || !isBalanced || totalDebit <= 0 || rowsInvalid);
     const closeLookup = () => { setShowLookupModal(false); setLookupRowKey(null); };
 
     return (
@@ -207,9 +212,9 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                                                     options={headList.map(h => ({ value: h.code, name: h.name, label: `${h.name} [${h.code}]` } as any))}
                                                 />
                                             </td>
-                                            <td className="has-input"><input aria-label={t('Debit')} value={record.debit} onChange={e => updateRow(record.key, 'debit', e.target.value)} placeholder="0.00" className="aw-input is-right" /></td>
-                                            <td className="has-input"><input aria-label={t('Credit')} value={record.credit} onChange={e => updateRow(record.key, 'credit', e.target.value)} placeholder="0.00" className="aw-input is-right" /></td>
-                                            <td className="has-input"><input aria-label={t('RD / SD Sr No')} value={record.rdSdSrNo} onChange={e => updateRow(record.key, 'rdSdSrNo', e.target.value)} placeholder={t('Ref...')} className="aw-input" style={{ fontFamily: 'monospace' }} /></td>
+                                            <td className="has-input"><AmountInput label={t('Debit')} ariaLabel={t('Debit')} value={record.debit} onChange={v => updateRow(record.key, 'debit', v)} placeholder="0.00" className="aw-input is-right" /></td>
+                                            <td className="has-input"><AmountInput label={t('Credit')} ariaLabel={t('Credit')} value={record.credit} onChange={v => updateRow(record.key, 'credit', v)} placeholder="0.00" className="aw-input is-right" /></td>
+                                            <td className="has-input"><input aria-label={t('RD / SD Sr No')} maxLength={20} value={record.rdSdSrNo} onChange={e => updateRow(record.key, 'rdSdSrNo', e.target.value)} placeholder={t('Ref...')} className="aw-input" style={{ fontFamily: 'monospace' }} /></td>
                                             <td className="is-center">
                                                 <button type="button" onClick={() => removeRow(record.key)} className="aw-icon-btn is-sm is-danger" aria-label={t('Remove row')} data-tip={t('Remove row')} data-tip-pos="left">
                                                     <Trash2 size={14} />

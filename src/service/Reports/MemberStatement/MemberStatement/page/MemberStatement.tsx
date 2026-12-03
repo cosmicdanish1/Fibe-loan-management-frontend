@@ -11,6 +11,7 @@ import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useMemStmtSpec } from '../views/memStmtPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../../components/shared/kit/DateInput';
 
 // ── types ─────────────────────────────────────────────────────────────────────
@@ -162,6 +163,7 @@ const MemberStatement: React.FC = () => {
   const [asOnDate,    setAsOnDate]    = useState<Dayjs>(dayjs());
   const [outputType,  setOutputType]  = useState<'screen' | 'printer'>('screen');
   const [loading,     setLoading]     = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [summaryData, setSummaryData] = useState<SummaryItem[]>([]);
 
   const handleMemberSelect = useCallback((member: any) => {
@@ -178,7 +180,7 @@ const MemberStatement: React.FC = () => {
   }, []);
 
   const handleGenerate = useCallback(async () => {
-    if (!memberNo) { message.warning('Please enter a Member Number'); return; }
+    if (!memberNo) { reportFilter('Please enter a Member Number'); return; }
     setLoading(true);
     try {
       const response = await apiService.getMemberStatement({
@@ -188,7 +190,7 @@ const MemberStatement: React.FC = () => {
       });
       if (!response.success) {
         setSummaryData([]);
-        message.error(response.message || response.error || 'Failed to generate statement');
+        reportFail('Failed to generate statement');
         return;
       }
       const data: MemberStatementData | null = response.data;
@@ -212,7 +214,7 @@ const MemberStatement: React.FC = () => {
       }
     } catch (err) {
       console.error('[MemberStatement]', err);
-      message.error('Failed to generate statement');
+      reportFail('Failed to generate statement');
     } finally {
       setLoading(false);
     }
@@ -250,7 +252,7 @@ const MemberStatement: React.FC = () => {
   const asOn = asOnDate.format('DD MMM YYYY');
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="memstmt-page aw-calm"
       title="Member Statement"
       desc="Account summary of a member"

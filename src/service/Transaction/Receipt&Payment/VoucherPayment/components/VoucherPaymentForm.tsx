@@ -150,7 +150,7 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                                             </div>
                                             <div>
                                                 <label className="aw-label" htmlFor="vp-cno">{t('Cheque No')} <span style={{ color: 'var(--aw-danger)' }}>*</span></label>
-                                                <input id="vp-cno" value={form.chequeNo} onChange={e => updateForm('chequeNo', e.target.value)} placeholder={t('Cheque No...')} className="aw-input" />
+                                                <input maxLength={20} id="vp-cno" value={form.chequeNo} onChange={e => updateForm('chequeNo', e.target.value)} placeholder={t('Cheque No...')} className="aw-input" />
                                             </div>
                                             <div>
                                                 <label className="aw-label" htmlFor="vp-bank">{t("Customer's Bank Name")}</label>

@@ -12,6 +12,7 @@ import {
 import { API_ROUTES, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 import { reagreementApi, ReagreementQuote } from '../../../../services/reagreementApi';
 import { useTranslation } from 'react-i18next';
+import { fieldErrorsFromBody } from '../../../../utils/friendlyError';
 
 export interface UseLoanSanctionOptions {
     /** Embedded use (dialog inside Loan Payment): open with this case already chosen, if it is still pending. */
@@ -27,6 +28,7 @@ export const useLoanSanction = (options: UseLoanSanctionOptions = {}): LoanSanct
     const [loanCases, setLoanCases] = useState<LoanCase[]>([]);
     const [selectedLoanCase, setSelectedLoanCase] = useState<string>("");
     const [isLoadingCases, setIsLoadingCases] = useState(false);
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     const [isLoadingDetails, setIsLoadingDetails] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     // A re-agreement is sanctioned like a loan, but its principal is locked and the figures come from the server.
@@ -364,6 +366,7 @@ export const useLoanSanction = (options: UseLoanSanctionOptions = {}): LoanSanct
     }, [selectedLoanCase, loanDetails.loanType, reagreement]);
 
     const updateSanctionField = useCallback((field: keyof SanctionDetails, value: string) => {
+        setFieldErrors(prev => (prev[field] ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== field)) : prev));
         setSanctionDetails(prev => ({
             ...prev,
             [field]: value
@@ -371,6 +374,7 @@ export const useLoanSanction = (options: UseLoanSanctionOptions = {}): LoanSanct
     }, []);
 
     const handleSanctionSave = async () => {
+        setFieldErrors({});
         // Validation
         if (!selectedLoanCase) {
             message.error(t('Please select a loan case'));
@@ -456,6 +460,7 @@ export const useLoanSanction = (options: UseLoanSanctionOptions = {}): LoanSanct
 
             } else {
                 const errorData = await response.json().catch(() => ({}));
+                setFieldErrors(fieldErrorsFromBody(errorData));
                 throw new Error(Array.isArray(errorData.message) ? errorData.message.join(', ') : (errorData.message || 'Failed to save sanction'));
             }
         } catch (error: any) {
@@ -491,6 +496,7 @@ export const useLoanSanction = (options: UseLoanSanctionOptions = {}): LoanSanct
         isSaving,
         loanDetails,
         sanctionDetails,
+        fieldErrors,
         eligibility,
         handleLoanCaseChange,
         updateSanctionField,

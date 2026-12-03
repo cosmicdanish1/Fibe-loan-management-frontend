@@ -216,11 +216,11 @@ const FinancialYearClosing: React.FC<{ className?: string }> = ({ className = ''
                 <div className="aw-two">
                   <div>
                     <label className="aw-label" htmlFor="fyc-start">{t('Start Date')}</label>
-                    <DateInput id="fyc-start"  value={newStart} onChange={e => setNewStart(e.target.value)} disabled={isCreating} className="aw-input" />
+                    <DateInput id="fyc-start" max={newEnd}  value={newStart} onChange={e => setNewStart(e.target.value)} disabled={isCreating} className="aw-input" />
                   </div>
                   <div>
                     <label className="aw-label" htmlFor="fyc-end">{t('End Date')}</label>
-                    <DateInput id="fyc-end"  value={newEnd} onChange={e => setNewEnd(e.target.value)} disabled={isCreating} className="aw-input" />
+                    <DateInput id="fyc-end" min={newStart}  value={newEnd} onChange={e => setNewEnd(e.target.value)} disabled={isCreating} className="aw-input" />
                   </div>
                 </div>
                 <button type="button" onClick={handleCreateYear} disabled={isCreating || !newStart || !newEnd} className="aw-btn aw-btn-primary" style={{ width: '100%' }}>

@@ -10,6 +10,7 @@ import DateInput from '../../../../components/shared/kit/DateInput';
 import { useWorkingReportDate } from '../../../../hooks/useWorkingReportDate';
 import { ReportShell, ParamCard, StatCards, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../components/reports/views/ReportShell';
 import { branchLabel, divisionNames, branchesOf, pickDivision, pickBranch, type OfficeRef } from '../../Yearly/MembersList/VotersWithdrawalList/utils/officeModel';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { buildJottingText, csvHeader, csvRows, money, totalBalance, type JottingRow } from '../utils/jottingModel';
 
 interface HeadOption { code: string; headName: string }
@@ -36,6 +37,7 @@ const JottingReport: React.FC = () => {
   const [text, setText] = useState('');
   const [generated, setGenerated] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const textRef = useRef('');
 
   useEffect(() => {
@@ -78,7 +80,7 @@ const JottingReport: React.FC = () => {
   }, []);
 
   const generate = useCallback(async () => {
-    if (!headCode) { toastError({ success: false, message: 'Select an account head' } as any, 'generate the report'); return; }
+    if (!headCode) { reportFilter('Select an account head'); return; }
     setLoading(true);
     try {
       const res: any = await apiService.getJottingReport({
@@ -88,7 +90,7 @@ const JottingReport: React.FC = () => {
         ...(office ? { officeNo: office } : {}),
         sortBy,
       });
-      if (isFailure(res) || !res?.success) { toastError(res, 'generate the Jotting Report'); invalidate(); return; }
+      if (isFailure(res) || !res?.success) { reportFail('The Jotting Report could not be generated.'); invalidate(); return; }
       const list: JottingRow[] = listOf(res);
       const t = buildJottingText(list, {
         headLabel,
@@ -101,7 +103,7 @@ const JottingReport: React.FC = () => {
       setRows(list); setText(t); textRef.current = t; setGenerated(true);
       if (outputMode === 'printer') printText(t);
     } catch {
-      toastError({ success: false, message: 'The report could not be generated' } as any, 'generate the Jotting Report');
+      reportFail('The Jotting Report could not be generated.');
       invalidate();
     } finally {
       setLoading(false);
@@ -126,7 +128,7 @@ const JottingReport: React.FC = () => {
   const total = totalBalance(rows);
 
   return (
-    <ReportShell
+    <ReportShell error={failure}
       className="jot-page aw-calm"
       title="Jotting Report"
       desc="Every member's balance on one account head as on a date"

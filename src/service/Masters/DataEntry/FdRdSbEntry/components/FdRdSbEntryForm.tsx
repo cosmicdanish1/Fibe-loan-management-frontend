@@ -163,7 +163,7 @@ const FdRdSbEntryForm: React.FC<FdRdSbEntryHookReturn> = ({
                         </div>
                         <div>
                             <label className="aw-label" htmlFor="fd-narr">{t('Narration')}</label>
-                            <textarea id="fd-narr" value={formData.narration} onChange={e => updateField('narration', e.target.value)}
+                            <textarea maxLength={100} id="fd-narr" value={formData.narration} onChange={e => updateField('narration', e.target.value)}
                                 placeholder={t('Enter narration / remarks…')} rows={2}
                                 className="aw-input" style={{ height: 'auto', paddingTop: 8, resize: 'none' }} />
                         </div>

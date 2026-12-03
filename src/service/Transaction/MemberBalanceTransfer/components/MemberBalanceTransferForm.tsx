@@ -5,6 +5,8 @@ import { Select, DatePicker } from 'antd';
 import { RotateCcw, Zap, Send, X, Search, Check, TriangleAlert } from 'lucide-react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { AmountInput } from '@/components/shared/kit/ValidatedInputs';
+import { amountError, businessDateBounds } from '@/utils/fieldLimits';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import type { MemberBalanceTransferHook } from '../hook/useMemberBalanceTransfer';
 import { filterEntries, isBalanced, money, MAX_ROWS } from '../utils/transferRules';
@@ -21,6 +23,8 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
 
   const options = heads.map(h => ({ value: h.code, label: `${h.code} - ${h.name}` }));
   const ready = entries.length > 0;
+  const limitInvalid = !!amountError(String(creditLimit ?? ''), 'Credit limit');
+  const dateBounds = businessDateBounds();
   const shown = filterEntries(entries, query);
   const drawn = shown.slice(0, MAX_ROWS);
   const balanced = isBalanced(totals);
@@ -38,7 +42,7 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
           <button type="button" onClick={generate} disabled={generating} className="aw-btn aw-btn-secondary">
             <Zap size={13} /> {generating ? t('Generating') : t('Generate transaction')}
           </button>
-          <button type="button" onClick={post} disabled={posting || !ready} className="aw-btn aw-btn-primary">
+          <button type="button" onClick={post} disabled={posting || !ready || limitInvalid} className="aw-btn aw-btn-primary">
             <Send size={13} /> {posting ? t('Posting') : t('Post transaction')}
           </button>
           <button type="button" onClick={exit} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Exit')}</button>
@@ -70,8 +74,8 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
                 className="aw-select" popupClassName="aw-select-popup" optionFilterProp="label" options={options} />
 
               <label className="aw-label mt-label" htmlFor="mbt-limit">{t('Credit limit')}</label>
-              <input id="mbt-limit" inputMode="decimal" value={creditLimit} placeholder={t('No limit')}
-                onChange={e => setCreditLimit(e.target.value.replace(/[^0-9.]/g, ''))} className="aw-input mt-num" />
+              <AmountInput id="mbt-limit" label="Credit limit" value={creditLimit} placeholder={t('No limit')}
+                onChange={setCreditLimit} className="aw-input mt-num" />
               <p className="mt-hint">{t('The most a member may hold in the credit head. The rest goes to the excess head.')}</p>
 
               <label className="aw-label mt-label" htmlFor="mbt-excess">{t('Excess amount credit head')}</label>
@@ -80,7 +84,8 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
 
               <label className="aw-label mt-label" htmlFor="mbt-date">{t('Balance as on')}</label>
               <DatePicker id="mbt-date" allowClear={false} value={balanceAsOn ? dayjs(balanceAsOn) : null}
-                onChange={d => setBalanceAsOn(d ? d.format('YYYY-MM-DD') : '')} format="DD-MMM-YYYY" className="aw-picker" popupClassName="aw-select-popup" />
+                onChange={d => setBalanceAsOn(d ? d.format('YYYY-MM-DD') : '')} format="DD-MMM-YYYY" className="aw-picker" popupClassName="aw-select-popup"
+                disabledDate={d => d.isBefore(dayjs(dateBounds.min), 'day') || d.isAfter(dayjs(dateBounds.max), 'day')} />
               {workingDate && <p className="mt-hint">{t('Posted on the working date {{1}}.', { 1: dayjs(workingDate).format('DD-MMM-YYYY') })}</p>}
             </section>
           </aside>

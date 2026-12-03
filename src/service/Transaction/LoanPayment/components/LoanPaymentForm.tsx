@@ -12,6 +12,8 @@ import { LoanPaymentHookReturn, PaymentEntry } from '../interface/LoanPaymentInt
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import { AmountInput, LimitedText } from '@/components/shared/kit/ValidatedInputs';
+import { amountError, businessDateBounds } from '@/utils/fieldLimits';
 
 const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
     reagreement, formData, modalData, loanCases, isLoadingCases, isSaving,
@@ -24,6 +26,9 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
     addVoucherEntry, updateVoucherEntry, removeVoucherEntry,
 }) => {
   const { t } = useTranslation();
+    // ES-471 / ES-474: Save stays off while an amount is outside its limit; the date can only be a business date.
+    const amountsInvalid = (data ?? []).some((e: PaymentEntry) => !!amountError(String(e.amount ?? ''), 'Amount'));
+    const dateBounds = businessDateBounds();
     // BUG FIX: was a flat sanctionAmount/installments split (no interest at all) —
     // purely cosmetic, since the actual EMI that gets stored to loan_master.instal_amt
     // and used by real repayment (voucher.service.ts's generateLoanVoucher) already
@@ -65,7 +70,7 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                     <button type="button" onClick={handleReset} className="aw-btn aw-btn-secondary">
                         <RotateCcw size={13} /> {t('Reset')}
                     </button>
-                    <button type="button" onClick={handleSave} disabled={isSaving} className="aw-btn aw-btn-primary">
+                    <button type="button" onClick={handleSave} disabled={isSaving || amountsInvalid} className="aw-btn aw-btn-primary">
                         <Save size={13} /> {isSaving ? t('Saving...') : t('Save')}
                     </button>
                     <button type="button" onClick={handleExit} className="aw-btn aw-btn-ghost">
@@ -191,14 +196,15 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                                 <label className="aw-label" htmlFor="lp-date">{formData.paymentMode === 'bank' ? t('Cheque Date') : t('Payment Date')}</label>
                                 <DatePicker id="lp-date" value={formData.chequeDate ? dayjs(formData.chequeDate) : null}
                                     onChange={d => updateField('chequeDate', d)}
-                                    className="aw-picker" popupClassName="aw-select-popup" format="DD-MMM-YY" />
+                                    className="aw-picker" popupClassName="aw-select-popup" format="DD-MMM-YY"
+                                    disabledDate={d => d.isBefore(dayjs(dateBounds.min), 'day') || d.isAfter(dayjs(dateBounds.max), 'day')} />
                             </div>
                             {formData.paymentMode === 'bank' && (
                                 <>
                                     <div style={{ width: 170 }} className="aw-fade-in">
                                         <label className="aw-label" htmlFor="lp-chq">{t('Cheque No')}</label>
-                                        <input id="lp-chq" value={formData.chequeNo} onChange={e => updateField('chequeNo', e.target.value)}
-                                            placeholder={t('Cheque no...')} className="aw-input" style={{ fontFamily: 'monospace' }} />
+                                        <LimitedText id="lp-chq" limit="chequeNo" label="Cheque no" value={formData.chequeNo} onChange={v => updateField('chequeNo', v)}
+                                            placeholder={t('Cheque no...')} style={{ fontFamily: 'monospace' }} />
                                     </div>
                                     <div style={{ flex: 1, minWidth: 220 }} className="aw-fade-in">
                                         <label className="aw-label" htmlFor="lp-bank">{t('Bank')}</label>
@@ -291,8 +297,8 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                                                     options={[{ value: 'Receipt', label: t('Receipt') }, { value: 'Payment', label: t('Payment') }]} />
                                             </td>
                                             <td className="has-input">
-                                                <input type="number" min={0} aria-label={t('Amount row {{1}}', { 1: index + 1 })} value={entry.amount}
-                                                    onChange={e => updateVoucherEntry(index, 'amount', e.target.value)}
+                                                <AmountInput label={t('Amount row {{1}}', { 1: index + 1 })} ariaLabel={t('Amount row {{1}}', { 1: index + 1 })} value={entry.amount}
+                                                    onChange={v => updateVoucherEntry(index, 'amount', v)}
                                                     className="aw-input is-right" style={{ fontFamily: 'monospace' }} placeholder="0.00" />
                                             </td>
                                             <td className="is-center">
@@ -322,8 +328,8 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                         <div className="aw-inline" style={{ flexWrap: 'wrap', alignItems: 'flex-end', gap: 12 }}>
                             <div style={{ flex: 1, minWidth: 260 }}>
                                 <label className="aw-label" htmlFor="lp-narr">{t('Narration')}</label>
-                                <input id="lp-narr" value={formData.narration} onChange={e => updateField('narration', e.target.value)}
-                                    placeholder={t('Enter narration / remarks…')} className="aw-input" />
+                                <LimitedText id="lp-narr" limit="narration" label="Narration" value={formData.narration} onChange={v => updateField('narration', v)}
+                                    placeholder={t('Enter narration / remarks…')} />
                             </div>
                             <span className="aw-inline" style={{ gap: 8 }}>
                                 <span className="aw-pill tone-success">{t('Total Receipt ₹{{1}}', { 1: totalReceipt.toFixed(2) })}</span>

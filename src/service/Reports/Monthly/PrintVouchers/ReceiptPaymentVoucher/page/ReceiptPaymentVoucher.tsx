@@ -6,7 +6,7 @@ import { DatePicker } from 'antd';
 import { useWorkingReportDate } from '../../../../../../hooks/useWorkingReportDate';
 import { filterVoucherList, countVoucherList } from '../../shared/voucherList';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../../components/reports/views/ReportShell';
-import { showDialog3 as showDialog } from '@/utils/dialog';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 
 interface VoucherEntry {
   key: string;
@@ -52,6 +52,7 @@ const ReceiptPaymentVoucher: React.FC = () => {
   const [workingDate, setListDate] = useWorkingReportDate();
   const [allDates, setAllDates] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const { failure, reportFail } = useReportFailure(isLoading);
   const [entries, setEntries] = useState<VoucherEntry[]>([]);
   const [totalAmount, setTotalAmount] = useState<number>(0);
   const voucherRequestId = useRef(0);
@@ -131,11 +132,11 @@ const ReceiptPaymentVoucher: React.FC = () => {
         setEntries(mappedEntries);
       } else {
         if (requestId !== voucherRequestId.current) return;
-        await showDialog('warning', 'Not Found', 'Voucher not found');
+        reportFail('Voucher not found');
       }
     } catch (error) {
       if (requestId !== voucherRequestId.current) return;
-      await showDialog('error', 'Error', 'Error fetching voucher');
+      reportFail('Error fetching voucher');
     } finally {
       if (requestId === voucherRequestId.current) setIsLoading(false);
     }
@@ -266,7 +267,7 @@ const ReceiptPaymentVoucher: React.FC = () => {
   const hasData = entries.length > 0;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleVoucherSelect(voucherDateKey ? `${voucherNo}|${voucherDateKey}` : voucherNo)} retrying={isLoading}
       className="rpv-page aw-calm"
       title="Receipt / Payment Voucher"
       desc="Find a saved voucher and print it"

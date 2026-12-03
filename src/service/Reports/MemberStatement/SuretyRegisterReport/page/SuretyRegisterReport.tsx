@@ -11,6 +11,7 @@ import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useSuretySpec } from '../views/suretyPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { escapeHtml } from '@/utils/html';
 
 export interface SuretyRecord {
@@ -75,6 +76,7 @@ const SuretyRegisterReport: React.FC = () => {
   const [loanTypes, setLoanTypes]     = useState<LoanTypeOption[]>([]);
   const [outputType, setOutputType]   = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]         = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [reportData, setReportData]   = useState<SuretyRecord[]>([]);
 
   // Load loan types on mount
@@ -91,7 +93,7 @@ const SuretyRegisterReport: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!memberFrom.trim() || !memberTo.trim()) {
-      message.warning('Please enter From and To Member Numbers');
+      reportFilter('Please enter From and To Member Numbers');
       return;
     }
     setLoading(true);
@@ -113,7 +115,7 @@ const SuretyRegisterReport: React.FC = () => {
         printReport(html);
       }
     } catch {
-      message.error('Failed to generate surety register');
+      reportFail('Failed to generate surety register');
       setReportData([]);
     } finally {
       setLoading(false);
@@ -201,7 +203,7 @@ const SuretyRegisterReport: React.FC = () => {
   const range = `${memberFrom} – ${memberTo}`;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="suretyreg-page aw-calm"
       title="Surety Register"
       desc="Guarantor report"

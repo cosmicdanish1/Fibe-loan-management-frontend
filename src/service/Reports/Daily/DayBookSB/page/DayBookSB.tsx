@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Settings, RefreshCw, Printer, FileDown, Search, PiggyBank, Calendar } from 'lucide-react';
-import { DatePicker, message } from 'antd';
+import { DatePicker } from 'antd';
 import { apiService } from '../../../../../services/api';
 import { CrDrIndicator } from '../../../../../components/shared/CrDrIndicator';
 import { ReportShell, StatCards } from '../../../../../components/reports/views/ReportShell';
@@ -12,6 +12,7 @@ import SbTerminal from '../views/SbTerminal';
 import { adaptFlatDayBook, isFlatDayBook, type SBData } from '../views/sbModel';
 import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { csvCell } from '@/utils/csv';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { escapeHtml } from '@/utils/html';
 
 const fmt = (n: number) =>
@@ -118,6 +119,7 @@ const DayBookSB: React.FC<{ filterType?: 'sb' | 'cd' }> = ({ filterType = 'sb' }
   const shortLabel = filterType === 'cd' ? 'CD' : 'SB';
   const [selectedDate, setSelectedDate] = useWorkingReportDate(1);
   const [loading, setLoading] = useState(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [data, setData] = useState<SBData | null>(null);
   const { enabled, view, setView } = useReportViews(filterType === 'cd' ? 'daily.day-book-cd' : 'daily.day-book-sb');
 
@@ -140,12 +142,12 @@ const DayBookSB: React.FC<{ filterType?: 'sb' | 'cd' }> = ({ filterType = 'sb' }
         setData(isFlatDayBook(d) || filterType === 'cd' ? adaptFlatDayBook(d) : d);
       } else {
         setData(null);
-        message.error(response.message || response.error || 'Failed to load report');
+        reportFail('Failed to load report');
       }
     } catch {
       if (requestId !== loadRequestId.current) return;
       setData(null);
-      message.error('An error occurred while fetching report');
+      reportFail('An error occurred while fetching report');
     } finally {
       if (requestId === loadRequestId.current) setLoading(false);
     }
@@ -191,7 +193,7 @@ const DayBookSB: React.FC<{ filterType?: 'sb' | 'cd' }> = ({ filterType = 'sb' }
   const hasData = Boolean(data && data.entries.length > 0);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={loadData} retrying={loading}
       className="dbsb-page aw-calm"
       title={`Day Book [${bookLabel}]`}
       desc={filterType === 'cd' ? 'Compulsory deposit ledger' : 'Savings bank ledger'}

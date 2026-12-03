@@ -10,6 +10,7 @@ import { useReportViews } from '../../../../../components/reports/views/reportVi
 import '../../../../../components/reports/views/proViews.css';
 import RecurringBento from '../views/RecurringBento';
 import RecurringTerminal from '../views/RecurringTerminal';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { fmt, type RDItem } from '../views/recurringModel';
 
 const REPORT_ID = 'account.recurring-details';
@@ -137,6 +138,7 @@ const RecurringDetails: React.FC = () => {
   const [memberName, setMemberName] = useState('');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [reportText, setReportText] = useState('');
   const [recordCount, setRecordCount] = useState(0);
   const [items, setItems]           = useState<RDItem[]>([]);
@@ -151,7 +153,7 @@ const RecurringDetails: React.FC = () => {
   const handleGenerate = useCallback(async (override?: string) => {
     const no = (override ?? memberNo).trim();
     if (!no) {
-      message.warning('Please enter Member Number');
+      reportFilter('Please enter Member Number');
       return;
     }
     setLoading(true);
@@ -173,7 +175,7 @@ const RecurringDetails: React.FC = () => {
       if (rows.length === 0) message.info('No RD accounts found for this member');
       else if (outputType === 'printer') printReportText(text);
     } catch {
-      message.error('Failed to load recurring details');
+      reportFail('Failed to load recurring details');
       setReportText('');
       setRecordCount(0);
       setItems([]);
@@ -195,7 +197,7 @@ const RecurringDetails: React.FC = () => {
   const totalBalance = items.reduce((s, r) => s + (r.currentBalance || 0), 0);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="recurring-details-page aw-calm"
       title="Recurring Details"
       desc="RD accounts statement"

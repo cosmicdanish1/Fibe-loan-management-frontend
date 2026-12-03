@@ -10,6 +10,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { GenericBento, GenericEditorial, GenericTerminal } from '../../../../../components/reports/views/GenericPro';
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import { useColumnarSpec } from '../views/columnarPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../../components/shared/kit/DateInput';
 
 interface LedgerCell { dr: number; cr: number; bal: number | null; }
@@ -120,6 +121,7 @@ const MemberLedger: React.FC = () => {
   const [outputType, setOutputType] = useState<string>('screen');
   const [report, setReport] = useState<ColumnarLedger | null>(null);
   const [loading, setLoading] = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
 
   const handleMemberSelect = useCallback((member: any) => {
     setMemberNumber(member.memberNo || member.mbno || '');
@@ -152,7 +154,7 @@ const MemberLedger: React.FC = () => {
 
   const generateReport = useCallback(async () => {
     if (!memberNumber.trim()) {
-      message.warning('Please select a member');
+      reportFilter('Please select a member');
       return;
     }
     if (fromDate.isAfter(toDate, 'day')) {
@@ -186,7 +188,7 @@ const MemberLedger: React.FC = () => {
       }
     } catch (error) {
       console.error('MemberLedger error:', error);
-      message.error('Failed to generate report');
+      reportFail('Failed to generate report');
       setReport(null);
     } finally {
       setLoading(false);
@@ -254,7 +256,7 @@ const MemberLedger: React.FC = () => {
   const range = `${fromDate.format('DD-MMM-YYYY')} to ${toDate.format('DD-MMM-YYYY')}`;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => generateReport()} retrying={loading}
       className="member-ledger-page aw-calm"
       title="Member Ledger"
       desc="Member detail ledger: shares, loans and compulsory deposit"
@@ -276,11 +278,11 @@ const MemberLedger: React.FC = () => {
             <input className="aw-input" value={memberName} readOnly placeholder="Member name" aria-label="Member name" />
             <div>
               <label className="aw-label" htmlFor="ml-from">From date</label>
-              <DateInput id="ml-from"  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
+              <DateInput id="ml-from" max={toDate.format('YYYY-MM-DD')}  className="aw-input" value={fromDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setFromDate(dayjs(e.target.value))} />
             </div>
             <div>
               <label className="aw-label" htmlFor="ml-to">To date</label>
-              <DateInput id="ml-to"  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
+              <DateInput id="ml-to" min={fromDate.format('YYYY-MM-DD')}  className="aw-input" value={toDate.format('YYYY-MM-DD')} onChange={e => e.target.value && setToDate(dayjs(e.target.value))} />
             </div>
             <OutputChoice value={outputType === 'printer' ? 'printer' : 'screen'} onChange={setOutputType} id="ml-output" />
             <button type="button" className="aw-btn aw-btn-primary" onClick={() => generateReport()} disabled={loading} style={{ width: '100%' }}>

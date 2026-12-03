@@ -2,6 +2,22 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.25.0",
+      "date": "2026-12-04",
+      "title": "Safer entry boxes, field limits in every window, clearer messages",
+      "new": [
+        "All data-entry windows: amount, percent, whole-number, date and text boxes now share one set of limits. Amounts stop at 999,999,999.99 with two decimals, percentages at 100, dates cannot be picked before 1950 or after 2100, and text boxes stop at the length the database can hold (ES-469, ES-474)."
+      ],
+      "improved": [
+        "Loan Sanction window: when the server rejects a figure, the reason now appears next to that box in plain words and clears when you edit the box.",
+        "Report windows (Account Balance, General Ledger, Day Book SB, Member Statement, Saving Statement, RD Statement, Detail Ledger, Cash Book Monthly, Bank Detail Ledger, Defaulter List, Member Loan Ledger, New Loan Disbursed, P&L / Balance Sheet, Passbook Printing, Share Warrant Printing, Jotting Report and the other reports): a failed load now shows \"Could not load <report name>\" with the real reason and a Try again button instead of an empty report; wrong filters (for example From after To) show a plain sentence (ES-472).",
+        "Loan Entry, FD/RD/SB Entry, Saving Account Opening, Member Master, Member Status, RD Withdrawal, Office Master, Create/Modify Users, Financial Year Closing, Balance Transfer and Transfer Entries for Closing: boxes now use the shared limits, so an impossible amount, rate or date cannot be typed in.",
+        "Receipt, Payment Voucher, Voucher Payment, Journal Transfer, Compulsory Deposit, Member Balance Transfer, Loan Payment, Loan Repayment, Loan Early Closure, Loan Re-agreement and Loan Sanction: amount and date boxes use the shared limits and show server problems in plain words.",
+        "Utility: Member Complete Detail and Update Saving Interest use the same shared boxes and limits."
+      ],
+      "fixed": []
+    },
+    {
       "version": "1.24.0",
       "date": "2026-12-03",
       "title": "Quick Search finds accounts, clearer report load errors",

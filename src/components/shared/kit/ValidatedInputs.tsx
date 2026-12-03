@@ -32,6 +32,7 @@ interface BaseProps {
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement> | undefined;
   autoFocus?: boolean | undefined;
   title?: string | undefined;
+  ariaLabel?: string | undefined;
   /** show the problem at once (default: after the user leaves the box or the text is already beyond a limit) */
   showNow?: boolean | undefined;
 }
@@ -46,7 +47,7 @@ interface NumberFieldProps extends BaseProps {
 }
 
 const NumberField: React.FC<NumberFieldProps> = ({
-  id, value, onChange, rule, decimals, inputMode, error, readOnly, disabled, placeholder, className = 'aw-input', style, onBlur, onKeyDown, autoFocus, title, showNow,
+  id, value, onChange, rule, decimals, inputMode, error, readOnly, disabled, placeholder, className = 'aw-input', style, onBlur, onKeyDown, autoFocus, title, ariaLabel, showNow,
 }) => {
   const auto = useId();
   const inputId = id ?? auto;
@@ -72,6 +73,7 @@ const NumberField: React.FC<NumberFieldProps> = ({
         placeholder={placeholder}
         autoFocus={autoFocus}
         title={title}
+        aria-label={ariaLabel}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? errId : undefined}
         onChange={(e) => onChange(sanitizeNumberText(e.target.value, decimals))}

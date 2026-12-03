@@ -20,6 +20,10 @@ export interface DateInputProps {
 
 const ISO = 'YYYY-MM-DD';
 
+/** A date box never offers a day before 1950 or after 2100 (ES-474); a window passes tighter min / max. */
+export const DEFAULT_MIN = '1950-01-01';
+export const DEFAULT_MAX = '2100-12-31';
+
 /** Min / max as a day-level range check, empty or invalid values mean no limit. */
 export const outsideRange = (d: dayjs.Dayjs, min?: string, max?: string): boolean => {
   if (min && dayjs(min).isValid() && d.isBefore(dayjs(min), 'day')) return true;
@@ -47,7 +51,7 @@ const DateInput: React.FC<DateInputProps> = ({ id, name, value, onChange, min, m
       placeholder={placeholder ?? 'Select date'}
       {...(disabled ? { disabled: true } : {})}
       {...(invalid ? { status: 'error' as const } : {})}
-      disabledDate={d => outsideRange(d, min, max)}
+      disabledDate={d => outsideRange(d, min || DEFAULT_MIN, max || DEFAULT_MAX)}
       onChange={(d: dayjs.Dayjs | null) => onChange?.({ target: { value: d ? d.format(ISO) : '' } })}
     />
   );

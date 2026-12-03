@@ -10,6 +10,7 @@ import { useReportViews } from '../../../../../components/reports/views/reportVi
 import '../../../../../components/reports/views/proViews.css';
 import ClosingBento from '../views/ClosingBento';
 import ClosingTerminal from '../views/ClosingTerminal';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { fmt, type ClosingItem } from '../views/closingModel';
 
 const REPORT_ID = 'account.closing-register';
@@ -127,6 +128,7 @@ const AccountClosingRegister: React.FC = () => {
   const [accountType, setAccountType] = useState<string>('ALL');
   const [outputType, setOutputType]   = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]         = useState(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [reportText, setReportText]   = useState<string>('');
   const [recordCount, setRecordCount] = useState<number>(0);
   const [items, setItems]             = useState<ClosingItem[]>([]);
@@ -150,7 +152,7 @@ const AccountClosingRegister: React.FC = () => {
         setReportText('');
         setRecordCount(0);
         setItems([]);
-        message.error(response.message || response.error || 'Failed to load account closing register');
+        reportFail('Failed to load account closing register');
         return;
       }
       const data: ClosingItem[] = Array.isArray((response as any)?.data)
@@ -166,7 +168,7 @@ const AccountClosingRegister: React.FC = () => {
       if (data.length === 0) message.info('No closed accounts found for this period');
       else if (outputType === 'printer') printReportText(text);
     } catch {
-      message.error('Failed to load account closing register');
+      reportFail('Failed to load account closing register');
       setReportText('');
       setRecordCount(0);
       setItems([]);
@@ -189,7 +191,7 @@ const AccountClosingRegister: React.FC = () => {
   const hasData = items.length > 0;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={handleGenerate} retrying={loading}
       className="acr-page aw-calm"
       title="Account Closing Register"
       desc="Closed accounts report"

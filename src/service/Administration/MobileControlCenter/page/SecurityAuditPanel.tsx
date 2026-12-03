@@ -170,8 +170,8 @@ const SecurityAuditPanel: React.FC = () => {
             </select></div>
           <div><label className="aw-label" htmlFor="au-ip">{t('IP address')}</label><input id="au-ip" className="aw-input" style={{ width: 140 }} value={filter.ip ?? ''} onChange={(e) => set({ ip: e.target.value })} /></div>
           <div><label className="aw-label" htmlFor="au-dev">{t('Device id or reference')}</label><input id="au-dev" className="aw-input" style={{ width: 170 }} value={filter.deviceId ?? ''} onChange={(e) => set({ deviceId: e.target.value })} /></div>
-          <div><label className="aw-label" htmlFor="au-from">{t('From')}</label><DateInput id="au-from"  className="aw-input" value={filter.from ?? ''} onChange={(e) => set({ from: e.target.value })} /></div>
-          <div><label className="aw-label" htmlFor="au-to">{t('To')}</label><DateInput id="au-to"  className="aw-input" value={filter.to ?? ''} onChange={(e) => set({ to: e.target.value })} /></div>
+          <div><label className="aw-label" htmlFor="au-from">{t('From')}</label><DateInput id="au-from" max={(filter.to ?? '')}  className="aw-input" value={filter.from ?? ''} onChange={(e) => set({ from: e.target.value })} /></div>
+          <div><label className="aw-label" htmlFor="au-to">{t('To')}</label><DateInput id="au-to" min={(filter.from ?? '')}  className="aw-input" value={filter.to ?? ''} onChange={(e) => set({ to: e.target.value })} /></div>
           <button type="submit" className="aw-btn aw-btn-primary" disabled={loading}><Search size={13} /> {t('Search')}</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={exportCsv}><Download size={13} /> {t('Export CSV')}</button>
         </form>

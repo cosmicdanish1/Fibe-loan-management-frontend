@@ -329,7 +329,7 @@ const MemberStatus: React.FC = () => {
             )}
             <label style={{ display: 'block', fontSize: 'var(--type-supporting-size)', fontWeight: 600, margin: '8px 0 4px' }}>{t('Reason')}</label>
             <textarea
-              className="aw-input" rows={3} style={{ width: '100%', resize: 'vertical' }}
+ maxLength={200}              className="aw-input" rows={3} style={{ width: '100%', resize: 'vertical' }}
               value={reason} onChange={e => setReason(e.target.value)} autoFocus
               placeholder={dialog.kind === 'inactive' ? t('e.g. Retired on 31-03-2026, RD withdrawn') : t('e.g. Marked inactive by mistake')}
             />

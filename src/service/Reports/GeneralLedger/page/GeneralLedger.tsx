@@ -19,6 +19,7 @@ import ReportViewSwitcher from '../../../../components/reports/views/ReportViewS
 import { useReportViews } from '../../../../components/reports/views/reportViews';
 import '../../../../components/reports/views/proViews.css';
 import { useGlSpec, ProBento, ProTerm, ProEd } from '../views/glPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 
 
@@ -188,6 +189,7 @@ const GeneralLedger: React.FC = () => {
   const [headMasters, setHeadMasters]   = useState<HeadMaster[]>([]);
   const [ledgerData, setLedgerData]     = useState<GeneralLedgerData | null>(null);
   const [isLoading, setIsLoading]       = useState(false);
+  const { failure, reportFilter } = useReportFailure(isLoading);
   const [isLoadingHeads, setIsLoadingHeads] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const reportRequestId = useRef(0);
@@ -217,7 +219,7 @@ const GeneralLedger: React.FC = () => {
 
   const generateReport = async () => {
     if (!headCode || !fromDate || !toDate) {
-      await showDialog('warning', 'Validation', 'Please select Account Head and Date Range');
+      reportFilter('Please select Account Head and Date Range');
       return;
     }
     if (fromDate.isAfter(toDate, 'day')) {
@@ -349,7 +351,7 @@ const GeneralLedger: React.FC = () => {
   };
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={generateReport} retrying={isLoading}
       className="gl-page aw-calm"
       title="General Ledger"
       desc="Head-wise account statement"

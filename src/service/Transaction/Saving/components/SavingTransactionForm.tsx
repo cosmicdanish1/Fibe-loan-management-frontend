@@ -198,11 +198,11 @@ const SavingTransactionForm: React.FC<SavingTransactionHookReturn> = ({
                                     </div>
                                     <div>
                                         <label className="aw-label" htmlFor="sv-cno">{t('Cheque No')}</label>
-                                        <input id="sv-cno" value={formData.chequeNo} onChange={e => updateField('chequeNo', e.target.value)} placeholder={t('Cheque No...')} className="aw-input" />
+                                        <input maxLength={20} id="sv-cno" value={formData.chequeNo} onChange={e => updateField('chequeNo', e.target.value)} placeholder={t('Cheque No...')} className="aw-input" />
                                     </div>
                                     <div>
                                         <label className="aw-label" htmlFor="sv-dbank">{t('Drawee Bank')}</label>
-                                        <input id="sv-dbank" value={formData.bankName} onChange={e => updateField('bankName', e.target.value)} placeholder={t('Bank name...')} className="aw-input" />
+                                        <input maxLength={75} id="sv-dbank" value={formData.bankName} onChange={e => updateField('bankName', e.target.value)} placeholder={t('Bank name...')} className="aw-input" />
                                     </div>
                                 </div>
                             </div>
@@ -265,7 +265,7 @@ const SavingTransactionForm: React.FC<SavingTransactionHookReturn> = ({
 
                     <section className="aw-card">
                         <label className="aw-label" htmlFor="sv-narr">{t('Narration')} <span style={{ color: 'var(--aw-danger)' }}>*</span></label>
-                        <textarea id="sv-narr" value={formData.narration} onChange={e => updateField('narration', e.target.value)}
+                        <textarea maxLength={100} id="sv-narr" value={formData.narration} onChange={e => updateField('narration', e.target.value)}
                             placeholder={t('Enter narration…')} rows={2}
                             className="aw-input" style={{ height: 'auto', paddingTop: 8, resize: 'none' }} />
                     </section>

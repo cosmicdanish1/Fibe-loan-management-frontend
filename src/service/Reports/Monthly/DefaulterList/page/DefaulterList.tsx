@@ -9,6 +9,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useDefaulterSpec, ProBento, ProTerm, ProEd } from '../views/defaulterPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { showDialog3 as showDialog, notifyError } from '@/utils/dialog';
 
 interface DefaulterRecord {
@@ -138,6 +139,7 @@ function useCountUp(target: number, duration = 550) {
 const DefaulterList: React.FC = () => {
   const [data, setData] = useState<DefaulterRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [minBalance, setMinBalance] = useState(10000);
   const [inputValue, setInputValue] = useState('10000');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
@@ -196,7 +198,7 @@ const DefaulterList: React.FC = () => {
     } catch (error) {
       if (requestId !== requestIdRef.current) return;
       console.error('Error fetching defaulter list:', error);
-      await showDialog('error', 'Fetch Error', 'Failed to load defaulter list');
+      reportFail('Failed to load defaulter list');
       setData([]);
       setTotalCount(0);
     } finally {
@@ -328,7 +330,7 @@ const DefaulterList: React.FC = () => {
   const subtitle = `Minimum balance ₹${fmt(minBalance)}`;
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={generateReport} retrying={loading}
       className="dfl-page aw-calm"
       title="Defaulter List"
       desc="Loans with an installment past its due month or grace day, risk view"

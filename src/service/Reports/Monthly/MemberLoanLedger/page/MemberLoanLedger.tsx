@@ -13,6 +13,7 @@ import ReportViewSwitcher from '../../../../../components/reports/views/ReportVi
 import { useReportViews } from '../../../../../components/reports/views/reportViews';
 import '../../../../../components/reports/views/proViews.css';
 import { useLoanLedgerSpec, ProBento, ProTerm, ProEd } from '../views/loanLedgerPro';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 
 
@@ -110,6 +111,7 @@ function buildMemberLoanLedgerLines(
 const MemberLoanLedger: React.FC = () => {
   const [data, setData] = useState<LedgerTransaction[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [memberNo, setMemberNo] = useState<string>('');
   const [loanCaseNo, setLoanCaseNo] = useState<string>('');
   const [memberName, setMemberName] = useState<string>('');
@@ -148,7 +150,7 @@ const MemberLoanLedger: React.FC = () => {
 
   const fetchLedgerData = async () => {
     if (!memberNo) {
-      await showDialog('warning', 'Validation', 'Please enter member number');
+      reportFilter('Please enter member number');
       return;
     }
     if (!loanCaseNo) {
@@ -157,7 +159,7 @@ const MemberLoanLedger: React.FC = () => {
     }
 
     if (fromDate && toDate && isFromAfterTo(fromDate.format('YYYY-MM-DD'), toDate.format('YYYY-MM-DD'))) {
-      await showDialog('warning', 'Validation', 'From date cannot be after To date');
+      reportFilter('From date cannot be after To date');
       return;
     }
     setLoading(true);
@@ -199,7 +201,7 @@ const MemberLoanLedger: React.FC = () => {
       }
     } catch (error) {
       console.error('Error fetching loan ledger data:', error);
-      await showDialog('error', 'Fetch Error', 'Failed to load loan ledger data');
+      reportFail('Failed to load loan ledger data');
       setData([]);
     } finally {
       setLoading(false);
@@ -295,7 +297,7 @@ const MemberLoanLedger: React.FC = () => {
   const spec = useLoanLedgerSpec(data, `${memberNo} ${memberName}`.trim(), openingBalance, closingBalance, totalDebits, totalCredits);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={fetchLedgerData} retrying={loading}
       className="mll-page aw-calm"
       title="Member Loan Ledger"
       desc="Loan ledger of one member and loan case"

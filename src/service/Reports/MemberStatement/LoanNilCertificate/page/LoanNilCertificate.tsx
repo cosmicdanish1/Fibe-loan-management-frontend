@@ -5,6 +5,7 @@ import { FileText, Search, RotateCcw, Printer, CheckCircle, XCircle, User } from
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
 import { ReportShell, ParamCard, ReportEmpty } from '../../../../../components/reports/views/ReportShell';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 
 const printCertificateHtml = (html: string) => {
@@ -30,6 +31,7 @@ const LoanNilCertificate: React.FC = () => {
   const [memberNo, setMemberNo] = useState<string>('');
   const [memberName, setMemberName] = useState<string>('');
   const [loading, setLoading] = useState(false);
+  const { failure, reportFail, reportFilter } = useReportFailure(loading);
   const [certificateData, setCertificateData] = useState<any>(null);
 
   const [societyInfo] = useState({
@@ -46,7 +48,7 @@ const LoanNilCertificate: React.FC = () => {
 
   const handleGenerate = useCallback(async () => {
     if (!memberNo.trim()) {
-      message.warning('Please enter Member Number');
+      reportFilter('Please enter Member Number');
       return;
     }
 
@@ -66,10 +68,10 @@ const LoanNilCertificate: React.FC = () => {
         }
       } else {
         setCertificateData(null);
-        message.error('Member not found or failed to generate certificate');
+        reportFail('Member not found or failed to generate certificate');
       }
     } catch {
-      message.error('Failed to generate certificate');
+      reportFail('Failed to generate certificate');
       setCertificateData(null);
     } finally {
       setLoading(false);
@@ -89,7 +91,7 @@ const LoanNilCertificate: React.FC = () => {
   }, [certificateData]);
 
   return (
-    <ReportShell
+    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="loannil-page aw-calm"
       title="Loan Nil Certificate"
       desc="No-objection certificate: no outstanding loan"
