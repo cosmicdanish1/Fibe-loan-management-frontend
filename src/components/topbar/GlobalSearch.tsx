@@ -21,7 +21,7 @@ export interface SearchItem {
 const MAX_RESULTS = 8;
 
 /** Text-match strength, 0 = not a match. Learned usage is added on top by the caller. */
-function matchScore(item: SearchItem, q: string): number {
+export function matchScore(item: SearchItem, q: string): number {
   const title = item.title.toLowerCase();
   const words = title.split(/[^a-z0-9]+/).filter(Boolean);
   if (title.startsWith(q)) return 100;

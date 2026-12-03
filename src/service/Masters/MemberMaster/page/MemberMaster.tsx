@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, Calendar, RotateCcw, Phone, Briefcase, Wallet, MapPin, Users, FileText, Check, PenTool, Upload as UploadIcon, X as XIcon, CheckCircle2, User, Camera, RefreshCw } from 'lucide-react';
+import MemberSavedDialog from '../components/MemberSavedDialog';
+import { buildSavedSummary, type SavedSummary } from '../utils/savedSummary';
+import { Search, Calendar, RotateCcw, Save, Phone, Briefcase, Wallet, MapPin, Users, FileText, Check, PenTool, Upload as UploadIcon, X as XIcon, CheckCircle2, User, Camera, RefreshCw } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import apiService from '../../../../services/api';
 import { getApiBaseUrlSync } from '../../../../services/apiVersionConfig';
@@ -90,6 +92,7 @@ const MemberMaster: React.FC = () => {
   const isDarkMode = interfaceMode === 'dark';
   const [showLookupModal, setShowLookupModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [savedInfo, setSavedInfo] = useState<{ summary: SavedSummary; failedUploads: string[] } | null>(null);
   const [isLoadingMember, setIsLoadingMember] = useState(false);
   const [notification, setNotification] = useState<{
     type: 'success' | 'error' | 'info';
@@ -659,73 +662,8 @@ const MemberMaster: React.FC = () => {
         const finalMemberNo = String(getVal(savedDetails, ['memberNumber', 'member_no', 'memberNo', 'mbno']) || (isNewMember ? memberDataToSave.memberNumber : formData.memberNumber));
         // Upload queued photos + signature now that we have the mbno
         const failedUploads = finalMemberNo ? await uploadQueuedMedia(finalMemberNo) : [];
-        const fullName = [memberPayload.prefix, memberPayload.f_name, memberPayload.m_name, memberPayload.l_name].filter(Boolean).join(' ');
-        const fmtAmt = (v: any) => v ? `₹${Number(v).toLocaleString('en-IN')}` : '—';
-        const fmtDate = (v: any) => v ? new Date(v).toLocaleDateString('en-IN') : '—';
-        const actionLabel = isNewMember ? 'REGISTRATION' : 'UPDATE';
-
-        const detailText =
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `MEMBER NO.        : ${finalMemberNo || '—'}\n` +
-          `NAME              : ${fullName || '—'}\n` +
-          `GENDER            : ${memberPayload.sex === 'F' ? 'Female' : 'Male'}\n` +
-          `AGE               : ${memberPayload.age || '—'}\n` +
-          `DATE OF BIRTH     : ${fmtDate(memberPayload.dob)}\n` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `DESIGNATION       : ${memberPayload.desig || '—'}\n` +
-          `DEPARTMENT        : ${memberPayload.dept_name || '—'}\n` +
-          `DIVISION/RO       : ${(() => { const w = wings.find((x) => x.wingId === formData.divisionRo); return w ? `${wingLabel(w)} (${w.wingId})` : (formData.divisionRo || '—'); })()}\n` +
-          `WING / OFFICE NO. : ${memberPayload.wingno || '—'} / ${memberPayload.officeno ?? '—'}\n` +
-          `BRANCH            : ${memberPayload.branchmsno || '—'}\n` +
-          `PF / SR NO.       : ${memberPayload.pfno || '—'}\n` +
-          `FRS NO.           : ${memberPayload.frs_no || '—'}\n` +
-          `FATHER NAME       : ${memberPayload.fathers_name || '—'}\n` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `BASIC PAY         : ${fmtAmt(memberPayload.basic_pay)}\n` +
-          `MONTHLY CONTRIB.  : ${fmtAmt(memberPayload.gross_salary)}\n` +
-          `COMPULSORY DEP.   : ${fmtAmt(memberPayload.compulsory_deposit)}\n` +
-          `SHARE AMOUNT      : ${fmtAmt(memberPayload.share_amount)}\n` +
-          `CAST CATEGORY     : ${memberPayload.cast_category || '—'}\n` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `INSURED           : ${memberPayload.flg_insured} | AMT: ${fmtAmt(memberPayload.insureamt)}\n` +
-          `MOBILE            : ${memberPayload.phoneno || '—'}\n` +
-          `EMAIL             : ${memberPayload.email || '—'}\n` +
-          `AADHAR NO.        : ${memberPayload.aadharno || '—'}\n` +
-          `PAN NO.           : ${memberPayload.pan_no || '—'}\n` +
-          `ADDRESS           : ${memberPayload.present_address || '—'}\n` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `NOMINEE NAME      : ${memberPayload.nominee_name || '—'}\n` +
-          `NOMINEE ADDRESS   : ${memberPayload.nominee_address || '—'}\n` +
-          `RELATION          : ${memberPayload.nominee_relation || '—'}\n` +
-          `DECLARATION DATE  : ${fmtDate(memberPayload.declare_date)}\n` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `MEMBERSHIP DATE   : ${fmtDate(memberPayload.memb_date)}\n` +
-          `RETIREMENT DATE   : ${fmtDate(memberPayload.dor)}\n` +
-          `WITHDRAWAL DATE   : ${fmtDate(memberPayload.supanuationdate)}\n` +
-          `STATUS            : ${memberPayload.isactive === 'Y' ? 'Active' : 'Inactive'}\n` +
-          `RETIRE FLAG       : ${memberPayload.flg_retire === 'Y' ? 'Yes' : 'No'}\n` +
-          `REMARKS           : ${memberPayload.remarks || '—'}\n` +
-          `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-          `✓ Member ${actionLabel.toLowerCase()} saved to member_master`;
-
-        if (window.electronAPI?.showMessageBox) {
-          await window.electronAPI.showMessageBox({
-            type: 'info',
-            title: 'electron-react-ts',
-            message: `Member ${actionLabel} Successful!`,
-            detail: detailText,
-            buttons: ['OK'],
-          });
-        } else {
-          showNotification('success', isNewMember ? 'Member registered successfully!' : 'Member updated successfully!');
-        }
-
-        if (failedUploads.length > 0) {
-          await showErrorDialog(
-            'Member Saved - Some Uploads Failed',
-            `The member record was saved, but these uploads failed:\n\n${failedUploads.join('\n')}\n\nThey are still queued - press Save again to retry.`
-          );
-        }
+        const divisionLabel = (() => { const w = wings.find((x) => x.wingId === formData.divisionRo); return w ? `${wingLabel(w)} (${w.wingId})` : (formData.divisionRo || ''); })();
+        setSavedInfo({ summary: buildSavedSummary({ isNew: isNewMember, memberNo: finalMemberNo, p: memberPayload, divisionLabel }), failedUploads });
       } else {
         await showErrorDialog('Failed To Save Member', response.message || response.error || 'Unknown error');
       }
@@ -905,8 +843,14 @@ const MemberMaster: React.FC = () => {
           <button type="button" onClick={handleReset} disabled={isSaving} className="aw-btn aw-btn-secondary">
             <RotateCcw className="w-3 h-3" /> <span>{t('Reset')}</span>
           </button>
+          <button type="button" onClick={handleSave} disabled={isSaving} className="aw-btn aw-btn-primary">
+            {isSaving ? <RefreshCw size={14} strokeWidth={1.5} className="aw-spin" /> : <Save size={14} strokeWidth={1.5} />}
+            <span>{isSaving ? t('Saving…') : formData.memberNumber ? t('Update') : t('Create')}</span>
+          </button>
         </div>
       </div>
+
+      <MemberSavedDialog summary={savedInfo?.summary ?? null} failedUploads={savedInfo?.failedUploads ?? []} onClose={() => setSavedInfo(null)} />
 
       {/* Notification */}
       {notification && (

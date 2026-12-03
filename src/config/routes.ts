@@ -171,6 +171,7 @@ export const ROUTES = {
     INTEREST_RECEIVABLE_RECEIVED_STATEMENT: '/utility/interest-receivable-received-statement',
     SUPPORT_DESK: '/utility/support-desk',
     SYSTEM_UPDATE: '/utility/system-update',
+    SOCIETY_CALENDAR: '/utility/society-calendar',
 
     // Help
     ABOUT: '/help/about',

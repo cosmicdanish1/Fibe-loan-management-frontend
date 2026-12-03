@@ -1,10 +1,10 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { Download, Printer, RotateCcw, UserSearch } from 'lucide-react';
+import { Download, Printer, RotateCcw, Search, UserSearch } from 'lucide-react';
 import { API_ROUTES, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 import { useTranslation } from 'react-i18next';
 import DateInput from '../../../../components/shared/kit/DateInput';
 import MemberField from '../../../../components/shared/kit/MemberField';
-import { DataTable, Explainer, Field, Group, Hero, Notice, Reveal, Status, Waiting } from '../../../../components/calc/CalcKit';
+import { DataTable, Explainer, Field, Group, Notice, Reveal, Status, Waiting } from '../../../../components/calc/CalcKit';
 import '../../../../components/calc/calc.css';
 
 /**
@@ -115,6 +115,11 @@ export const fmt = (key: string, v: any): string => {
 
 const csvCell = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
+const yes = (v: any) => v === true || (typeof v === 'string' && v.trim().toUpperCase() === 'Y');
+const isMoney = (k: string, v: any) => MONEY.test(k) && !/(no|code|rate|pct|id)$/i.test(k) && v !== null && v !== '' && v !== undefined && typeof v !== 'boolean' && !isNaN(Number(v));
+export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
+export const matches = (q: string, ...cells: any[]) => !q || cells.some((c) => String(c ?? '').toLowerCase().includes(q));
+
 const MemberCompleteDetail: React.FC = () => {
   const { t } = useTranslation();
   const [memberNumber, setMemberNumber] = useState('');
@@ -124,6 +129,7 @@ const MemberCompleteDetail: React.FC = () => {
   const [section, setSection] = useState('summary');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [filter, setFilter] = useState('');
 
   const load = useCallback(async (mbNo?: string) => {
     const no = (mbNo ?? memberNumber).trim();
@@ -140,17 +146,18 @@ const MemberCompleteDetail: React.FC = () => {
       if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}: ${res.statusText}`);
       let d = body?.data ?? body;
       if (d && d.data && d.memberNo === undefined) d = d.data;
-      setData(d);
+      setData(d); setSection('summary'); setFilter('');
     } catch (e: any) {
       setData(null); setError(e.message || t('Could not load the member'));
     } finally { setLoading(false); }
   }, [memberNumber, fromDate, toDate, t]);
 
-  const reset = () => { setMemberNumber(''); setData(null); setError(null); setSection('summary'); setFromDate(''); setToDate(''); };
+  const reset = () => { setMemberNumber(''); setData(null); setError(null); setSection('summary'); setFromDate(''); setToDate(''); setFilter(''); };
 
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0]!;
   const blocks = useMemo(() => (data ? current.blocks(data) : []), [data, current]);
   const count = (s: Section) => (data ? s.blocks(data).reduce((n, b) => n + (Array.isArray(b.data) ? b.data.length : b.data && Object.keys(b.data).length ? 1 : 0), 0) : 0);
+  const q = filter.trim().toLowerCase();
 
   const exportCsv = () => {
     if (!data) return;
@@ -174,31 +181,57 @@ const MemberCompleteDetail: React.FC = () => {
     URL.revokeObjectURL(a.href);
   };
 
+  const isEmptyBlock = (b: Block) => !b.data || (Array.isArray(b.data) ? b.data.length === 0 : Object.keys(b.data).length === 0);
+
   const renderBlock = (b: Block) => {
-    const isEmpty = !b.data || (Array.isArray(b.data) ? b.data.length === 0 : Object.keys(b.data).length === 0);
     const rows = Array.isArray(b.data) ? b.data : [];
+    if (b.kind === 'kv' && b.data && !Array.isArray(b.data)) {
+      const entries = Object.entries(b.data as Row).filter(([k, v]) => matches(q, prettify(k), fmt(k, v)));
+      if (q && entries.length === 0) return null;
+      const tiles = entries.filter(([k, v]) => isMoney(k, v));
+      const rest = entries.filter(([k, v]) => !isMoney(k, v));
+      return (
+        <Reveal key={`${b.title}|${q ? 1 : 0}`} title={t(b.title)} meta={String(entries.length)} defaultOpen>
+          {tiles.length > 0 ? (
+            <div className="cx-tiles">
+              {tiles.map(([k, v]) => (
+                <div className="cx-tile" key={k}>
+                  <span>{prettify(k)}</span>
+                  <b className={Number(v) < 0 ? 'is-bad' : undefined}>{fmt(k, v)}</b>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {rest.length > 0 ? (
+            <div className="cx-lines cx-lines-2">
+              {rest.map(([k, v]) => (
+                <div className="cx-line" key={k}><span>{prettify(k)}</span><b>{fmt(k, v)}</b></div>
+              ))}
+            </div>
+          ) : null}
+        </Reveal>
+      );
+    }
+    const shown = q ? rows.filter((r) => matches(q, ...Object.entries(r).map(([k, v]) => fmt(k, v)))) : rows;
+    if (q && shown.length === 0) return null;
     const cols = Object.keys(rows[0] ?? {});
     return (
-      <Reveal key={b.title} title={t(b.title)} meta={isEmpty ? t('None') : Array.isArray(b.data) ? String(b.data.length) : undefined}
-        defaultOpen={!isEmpty && (b.kind === 'kv' || rows.length <= 8)}>
-        {isEmpty ? (
-          <p className="cx-text">{t('Nothing on record for this member.')}</p>
-        ) : b.kind === 'kv' && !Array.isArray(b.data) ? (
-          <div className="cx-lines">
-            {Object.entries(b.data as Row).map(([k, v]) => (
-              <div className="cx-line" key={k}><span>{prettify(k)}</span><b>{fmt(k, v)}</b></div>
-            ))}
-          </div>
-        ) : (
-          <DataTable label={t(b.title)} rows={rows} cols={cols.map((c) => ({
-            key: c, label: prettify(c), num: MONEY.test(c) && !/(no|code|rate|pct|id)$/i.test(c), render: (r: Row) => fmt(c, r[c]),
-          }))} />
-        )}
+      <Reveal key={`${b.title}|${q ? 1 : 0}`} title={t(b.title)} meta={q ? `${shown.length} / ${rows.length}` : String(rows.length)} defaultOpen={!!q || rows.length <= 8}>
+        <DataTable label={t(b.title)} rows={shown} cols={cols.map((c) => ({
+          key: c, label: prettify(c), num: MONEY.test(c) && !/(no|code|rate|pct|id)$/i.test(c), render: (r: Row) => fmt(c, r[c]),
+        }))} />
       </Reveal>
     );
   };
 
-  const name = data?.personal?.full_name || data?.personal?.f_name;
+  const p = data?.personal ?? {};
+  const name: string = p.full_name || [p.prefix, p.f_name, p.m_name, p.l_name].filter(Boolean).join(' ') || '';
+  const active = yes(p.isactive);
+  const retired = yes(p.flg_retire);
+  const appOn = data?.mobile && Object.keys(data.mobile).length > 0;
+  const nonEmpty = blocks.filter((b) => !isEmptyBlock(b));
+  const empty = blocks.filter(isEmptyBlock);
+  const rendered = nonEmpty.map(renderBlock).filter(Boolean);
 
   return (
     <div className="app-window aw-calm calc-win">
@@ -214,7 +247,7 @@ const MemberCompleteDetail: React.FC = () => {
         </div>
       </div>
 
-      <div className="cx-body cx-with-rail-lite">
+      <div className="cx-body cx-two-col">
         <section className="cx-panel aw-noprint" aria-label={t('Member')}>
           <Group>
             <Field id="mcd-member" label={t('Member')}>
@@ -234,33 +267,58 @@ const MemberCompleteDetail: React.FC = () => {
             </button>
             <Status loading={loading} error={error} />
           </Group>
-
-          {data ? (
-            <Group title={t('Sections')}>
-              <nav className="cx-nav" role="tablist" aria-label={t('Sections')} aria-orientation="vertical">
-                {SECTIONS.map((s) => {
-                  const n = count(s);
-                  return (
-                    <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className="cx-rail-item" onClick={() => setSection(s.id)}>
-                      <span className="cx-grow">{t(s.label)}</span>
-                      {s.id !== 'summary' ? <span className="cx-meta">{n}</span> : null}
-                    </button>
-                  );
-                })}
-              </nav>
-            </Group>
-          ) : null}
         </section>
 
         <div className="cx-result">
           {data ? (
             <>
-              <Hero label={`${data.memberNo} · ${data.personal?.office_name || '—'}`} value={name || String(data.memberNo)}
-                sub={data.generatedAt ? `${t('As of')} ${new Date(data.generatedAt).toLocaleString('en-IN')}` : undefined} />
+              <section className="cx-profile" aria-label={t('Member profile')}>
+                <span className="cx-avatar" aria-hidden="true">{initialsOf(name || String(data.memberNo))}</span>
+                <div className="cx-profile-main">
+                  <h2 className="cx-profile-name">{name || String(data.memberNo)}</h2>
+                  <p className="cx-profile-sub">
+                    {t('Member no.')} <b>{data.memberNo}</b>{p.office_name ? <> · {p.office_name}</> : null}
+                    {data.generatedAt ? <> · {t('As of')} {new Date(data.generatedAt).toLocaleString('en-IN')}</> : null}
+                  </p>
+                  <div className="cx-chips">
+                    <span className={`cx-chip ${active ? 'is-ok' : 'is-bad'}`}>{active ? t('Active') : t('Inactive')}</span>
+                    {retired ? <span className="cx-chip is-warn">{t('Retired')}</span> : null}
+                    <span className={`cx-chip ${appOn ? 'is-ok' : ''}`}>{appOn ? t('On the mobile app') : t('Not on the mobile app')}</span>
+                    {p.sex ? <span className="cx-chip">{p.sex === 'F' ? t('Female') : t('Male')}</span> : null}
+                    {p.age ? <span className="cx-chip">{t('Age')} {p.age}</span> : null}
+                    {p.phoneno ? <span className="cx-chip">{p.phoneno}</span> : null}
+                  </div>
+                </div>
+              </section>
+
               {data.warnings?.length > 0 ? <Notice tone="error">{t('Some sections could not be read:')} {data.warnings.join(' | ')}</Notice> : null}
+
+              <nav className="cx-strip aw-noprint" role="tablist" aria-label={t('Sections')}>
+                {SECTIONS.map((s) => {
+                  const n = count(s);
+                  return (
+                    <button key={s.id} type="button" role="tab" aria-selected={section === s.id} data-empty={s.id !== 'summary' && n === 0 ? 'true' : undefined}
+                      onClick={() => { setSection(s.id); setFilter(''); }}>
+                      {t(s.label)}{s.id !== 'summary' ? <small>{n}</small> : null}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="cx-searchbar aw-noprint">
+                <input className="aw-input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('Search inside this section')} aria-label={t('Search inside this section')} />
+                <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+              </div>
+
               {section === 'ledger' && data.ledgerLimited ? <Notice>{t('Showing the latest 2000 entries. Use the ledger dates to narrow.')}</Notice> : null}
               {section === 'frs' ? <Explainer label={t('About FRS')}>{t('FRS = FRS1 (MD, head L1002) + FRS2 (MD1, head L1045). "Opening plus ledger net" is a computed figure, shown next to its parts.')}</Explainer> : null}
-              {blocks.map(renderBlock)}
+
+              {rendered}
+              {q && rendered.length === 0 ? <Waiting icon={<Search size={24} strokeWidth={1.5} />} text={t('Nothing in this section matches.')} /> : null}
+              {!q && nonEmpty.length === 0 ? <Waiting icon={<UserSearch size={24} strokeWidth={1.5} />} text={t('Nothing on record for this member in this section.')} /> : null}
+              {!q && nonEmpty.length > 0 && empty.length > 0 ? (
+                <p className="cx-meta">{t('Nothing on record:')} {empty.map((b) => t(b.title)).join(' · ')}</p>
+              ) : null}
             </>
           ) : !error ? (
             <Waiting icon={<UserSearch size={24} strokeWidth={1.5} />} text={t('Pick a member and press Load member.')} />

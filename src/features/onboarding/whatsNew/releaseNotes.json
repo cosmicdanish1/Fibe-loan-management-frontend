@@ -2,6 +2,33 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.23.0",
+      "date": "2026-12-03",
+      "title": "Society Calendar, Quick Search, automatic backup settings, working-date postings",
+      "new": [
+        "Society Calendar window (Utility) and Dashboard card: see upcoming holidays and society events. Everyone can read; only administrators add, change or delete.",
+        "Quick Search: a search box you open with a shortcut (default Ctrl+Space) while you are logged in. It finds members and the windows you use most. Turn it on or off, choose the shortcut, whether it works outside the app, and the background in Settings > Quick Search.",
+        "Settings > Backups (administrators): switch the automatic nightly backup on or off, choose the time and how many days to keep, see the last and next backup, and press Back up now.",
+        "Settings > Loan Chart: choose which parts of the EMI Chart window you see.",
+        "Dashboard: quick settings cards for look, text size and behaviour."
+      ],
+      "improved": [
+        "RD Repayment and Saving Transaction windows: the date field is now called Working Date, shows the date the server will use (the Day-End working date) and can no longer be changed.",
+        "Member Master window: after Create or Update, a clear summary card of the saved member appears, with a warning for any upload that did not go through, instead of a plain message box.",
+        "EMI Chart window: new loan views and a repayment graph, shown according to your Settings > Loan Chart choices.",
+        "Database Backup window: shows how old the last backup is and the state of the automatic backup.",
+        "Member Complete Detail window: a filter box to find a line inside the member's details; the filter clears when you open another member.",
+        "Loading animation: the choices are now Ring, Dots and Bar, and Ring is the default."
+      ],
+      "fixed": [
+        "Server, vouchers, repayments, early closure, re-agreement, RD/CD, saving and journal postings: entries are dated on the Day-End working date (or today when Day End > Date settings says so), not the computer's clock; a closed day or year refuses the posting (ES-615).",
+        "Server, Loan Application, Loan Query and Re-agreement: saving a new application no longer changes the guarantors of the member's earlier loans (ES-750).",
+        "Server, Loan Application: two people saving at the same time can no longer get the same loan case number (ES-752).",
+        "Server, Pass Transaction: a voucher reversal first keeps a copy of every row it removes; if the copy fails the reversal does not happen (ES-749).",
+        "Server, Database Backup: backups are compressed, an empty backup counts as failed, and old automatic backups are removed after the keep period."
+      ]
+    },
+    {
       "version": "1.22.0",
       "date": "2026-12-02",
       "title": "Jotting Report, new look for Calculator, Find and Support Desk, working-date reports",

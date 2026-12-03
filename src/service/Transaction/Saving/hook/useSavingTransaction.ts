@@ -73,6 +73,17 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
             .catch(() => { /* leave empty — field still accepts free typing */ });
     }, []);
 
+    // ES-615: the transaction is dated by the server on the Day-End working date (or today when Day End > Date settings
+    // says so for this window); the date shown is the one the server will use, and it can not be changed here.
+    useEffect(() => {
+        let alive = true;
+        apiService.getPostingDate('SAVING_RECEIPT_PAYMENT').then((res: any) => {
+            const d = res?.data?.date ?? res?.data?.data?.date;
+            if (alive && res?.success && typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) setFormData(prev => ({ ...prev, transDate: dayjs(d) }));
+        }).catch(() => undefined);
+        return () => { alive = false; };
+    }, []);
+
     // Live balance of the cash/bank account used for the offsetting leg
     const activeAccount = formData.paymentMode === 'bank' ? (formData.bankCode || 'A1008') : 'A1001';
     useEffect(() => {

@@ -108,8 +108,8 @@ const SavingTransactionForm: React.FC<SavingTransactionHookReturn> = ({
                                 </div>
                             </div>
                             <div>
-                                <label className="aw-label" htmlFor="sv-date">{t('Trans Date')}</label>
-                                <DatePicker id="sv-date" value={formData.transDate ? dayjs(formData.transDate) : null}
+                                <label className="aw-label" htmlFor="sv-date">{t('Working Date')}</label>
+                                <DatePicker id="sv-date" value={formData.transDate ? dayjs(formData.transDate) : null} disabled
                                     onChange={d => updateField('transDate', d)}
                                     className="aw-picker" popupClassName="aw-select-popup" format="DD-MMM-YY" />
                             </div>

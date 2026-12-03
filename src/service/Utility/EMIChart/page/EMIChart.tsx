@@ -1,10 +1,16 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Printer, RotateCcw, TableProperties } from 'lucide-react';
+import { CalendarClock, ChevronLeft, ChevronRight, Download, Printer, RotateCcw, TableProperties } from 'lucide-react';
 import { emiService, LoanData, EMIScheduleItem, EMIScheduleResponse } from '../../../../services/emiService';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog } from '@/utils/dialog';
-import { DataTable, Facts, Field, Group, Hero, Notice, SplitBar, Status, Waiting } from '../../../../components/calc/CalcKit';
+import { DataTable, Facts, Field, Group, Hero, Notice, Status, Waiting } from '../../../../components/calc/CalcKit';
+import RepaymentGraph from '../components/RepaymentGraph';
+import {
+  BalanceRunDown, ClosurePanel, CompareLoans, Milestones, MonthCalendar, PenaltyPanel, ProgressRing, SplitArea, StatementPanel, ViewCard, YearCards,
+} from '../components/LoanViews';
+import { hasInterest, progressOf } from '../lib/emiInsights';
+import { useEmiViews } from '../lib/emiViews';
 
 interface MemberData {
   memberNo: string;
@@ -30,6 +36,32 @@ export const summarise = (loan: Pick<LoanData, 'noOfInstallments'>, schedule: EM
   return { paidInstallments, pendingInstallments, totalPrincipalPaid, completionPercentage };
 };
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** What the whole loan costs, what is paid so far, and what is late. */
+export const totals = (schedule: EMIScheduleItem[]) => {
+  const interestOf = (items: EMIScheduleItem[]) => round2(items.reduce((a, i) => a + i.interestAmount, 0));
+  const overdue = schedule.filter((i) => i.status === 'Overdue');
+  return {
+    totalInterest: interestOf(schedule),
+    totalPayable: round2(schedule.reduce((a, i) => a + i.principalAmount + i.interestAmount, 0)),
+    interestPaid: interestOf(schedule.filter((i) => i.status === 'Paid')),
+    overdueCount: overdue.length,
+    overdueAmount: round2(overdue.reduce((a, i) => a + i.principalAmount + i.interestAmount, 0)),
+  };
+};
+
+/** The instalment to look at next: the oldest late one, otherwise the first still to come. Null when nothing is left. */
+export const nextDue = (schedule: EMIScheduleItem[]): EMIScheduleItem | null =>
+  schedule.find((i) => i.status === 'Overdue') ?? schedule.find((i) => i.status === 'Pending') ?? null;
+
+export const scheduleCsv = (loanCaseNo: string, schedule: EMIScheduleItem[]): string => {
+  const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const head = ['No', 'Due date', 'Instalment', 'Principal', 'Interest', 'Balance', 'Status'];
+  const rows = schedule.map((i) => [i.month, i.dueDate, i.principalAmount + i.interestAmount, i.principalAmount, i.interestAmount, i.balance, i.status]);
+  return [`${cell('Loan')},${cell(loanCaseNo)}`, head.map(cell).join(','), ...rows.map((r) => r.map(cell).join(','))].join('\r\n');
+};
+
 const EMIChart: React.FC = () => {
   const { t } = useTranslation();
   const [selectedMember, setSelectedMember] = useState<MemberData | null>(null);
@@ -40,6 +72,7 @@ const EMIChart: React.FC = () => {
   const [memberNumber, setMemberNumber] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
+  const views = useEmiViews();
 
   const fetchMemberLoans = useCallback(async (memberNo: string) => {
     setLoading(true); setError(null);
@@ -85,6 +118,19 @@ const EMIChart: React.FC = () => {
 
   const reset = () => { setSelectedMember(null); setMemberLoans([]); setSelectedLoan(null); setEmiSchedule([]); setMemberNumber(''); setError(null); setCurrentPage(1); };
 
+  const sums = useMemo(() => (emiSchedule.length ? totals(emiSchedule) : null), [emiSchedule]);
+  const upNext = useMemo(() => nextDue(emiSchedule), [emiSchedule]);
+
+  const exportCsv = () => {
+    if (!selectedLoan) return;
+    const blob = new Blob(['\uFEFF' + scheduleCsv(selectedLoan.loanCaseNo, emiSchedule)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `emi-${selectedLoan.loanCaseNo}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
   const stats = useMemo(() => (selectedLoan && emiSchedule.length ? summarise(selectedLoan, emiSchedule) : null), [selectedLoan, emiSchedule]);
   const pageRows = useMemo(() => emiSchedule.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE), [emiSchedule, currentPage]);
   const totalPages = Math.ceil(emiSchedule.length / PAGE_SIZE);
@@ -97,6 +143,7 @@ const EMIChart: React.FC = () => {
           <p className="aw-desc">{t('The instalments of one loan')}</p>
         </div>
         <div className="aw-actions">
+          {selectedLoan && stats ? <button type="button" onClick={exportCsv} className="aw-btn aw-btn-secondary aw-btn-sm"><Download size={14} strokeWidth={1.5} /> {t('CSV')}</button> : null}
           {selectedLoan && stats ? <button type="button" onClick={() => window.print()} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button> : null}
           <button type="button" onClick={reset} className="aw-btn aw-btn-ghost aw-btn-sm"><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>
         </div>
@@ -145,15 +192,69 @@ const EMIChart: React.FC = () => {
             <>
               <Hero label={t('Still to pay')} value={rupees(selectedLoan.balance)}
                 sub={`${t('{{1}} of {{2}} instalments paid', { 1: stats.paidInstallments, 2: selectedLoan.noOfInstallments })} · ${selectedLoan.loanCaseNo}`} />
-              <Facts items={[
-                { label: t('Loan'), value: rupees(selectedLoan.loanAmount) },
-                { label: t('Instalment'), value: rupees(selectedLoan.installmentAmount) },
-                { label: t('Principal repaid'), value: rupees(stats.totalPrincipalPaid) },
-                { label: t('Pending instalments'), value: String(stats.pendingInstallments) },
-              ]} />
-              <SplitBar ariaLabel={t('Repaid versus balance')}
-                a={{ label: t('Repaid'), value: stats.totalPrincipalPaid, text: rupees(stats.totalPrincipalPaid) }}
-                b={{ label: t('Balance'), value: Math.max(0, selectedLoan.balance), text: rupees(selectedLoan.balance) }} />
+              {sums && sums.overdueCount > 0 ? (
+                <Notice tone="error">
+                  {t('{{1}} instalments are overdue: {{2}} to pay now.', { 1: sums.overdueCount, 2: rupees(sums.overdueAmount) })}
+                </Notice>
+              ) : null}
+
+              <div className="cx-views-grid">
+                {views.progress ? (
+                  <ViewCard title={t('Progress')}><ProgressRing progress={progressOf(emiSchedule, selectedLoan.loanAmount)} loanAmount={selectedLoan.loanAmount} /></ViewCard>
+                ) : null}
+                {views.next && upNext ? (
+                  <ViewCard title={upNext.status === 'Overdue' ? t('Oldest overdue instalment') : t('Next instalment')}>
+                    <div className="cx-next" style={{ border: 0, padding: 0, background: 'transparent' }}>
+                      <CalendarClock size={18} strokeWidth={1.5} aria-hidden="true" />
+                      <div>
+                        <p className="cx-next-title">#{upNext.month}</p>
+                        <p className="cx-next-sub"><b>{rupees(upNext.principalAmount + upNext.interestAmount)}</b> {t('due')} {upNext.dueDate}</p>
+                        <p className="cx-meta" style={{ margin: 0 }}>{t('principal')} {rupees(upNext.principalAmount)} + {t('interest')} {rupees(upNext.interestAmount)}</p>
+                      </div>
+                    </div>
+                  </ViewCard>
+                ) : null}
+                {views.balance ? (
+                  <ViewCard title={t('Balance')}>
+                    <BalanceRunDown schedule={emiSchedule} loanAmount={selectedLoan.loanAmount} label={t('Balance of loan {{1}} falling to zero', { 1: selectedLoan.loanCaseNo })} todayLabel={t('today')} />
+                  </ViewCard>
+                ) : null}
+                {views.calendar ? <ViewCard title={t('Month by month')}><MonthCalendar schedule={emiSchedule} /></ViewCard> : null}
+                {views.milestones ? <ViewCard title={t('Milestones')}><Milestones schedule={emiSchedule} /></ViewCard> : null}
+                {views.years ? <ViewCard title={t('Year by year')}><YearCards schedule={emiSchedule} /></ViewCard> : null}
+                {views.split && hasInterest(emiSchedule) ? (
+                  <ViewCard title={t('Principal and interest')}>
+                    <SplitArea schedule={emiSchedule} labels={{ principal: t('principal'), interest: t('interest'), aria: t('Principal and interest of every instalment') }} />
+                  </ViewCard>
+                ) : null}
+                {views.bars ? (
+                  <ViewCard title={t('Instalments')}>
+                    <RepaymentGraph schedule={emiSchedule} loanAmount={selectedLoan.loanAmount} label={t('Repayment of loan {{1}}', { 1: selectedLoan.loanCaseNo })}
+                      labels={{ principal: t('principal'), interest: t('interest'), paid: t('Paid'), due: t('To pay'), overdue: t('Overdue'), balance: t('Balance') }} />
+                  </ViewCard>
+                ) : null}
+                {views.penalty && sums && sums.overdueCount > 0 ? <ViewCard title={t('Owed now, with penalty')}><PenaltyPanel loanCaseNo={selectedLoan.loanCaseNo} /></ViewCard> : null}
+                {views.closure ? (
+                  <ViewCard title={t('Early closure')} expandable={false}><ClosurePanel loanCaseNo={selectedLoan.loanCaseNo} memberNo={selectedMember?.memberNo ?? memberNumber} /></ViewCard>
+                ) : null}
+                {views.compare ? (
+                  <ViewCard title={t('Compare loans')} expandable={false}>
+                    <CompareLoans others={memberLoans}
+                      current={{ loan: { loanCaseNo: selectedLoan.loanCaseNo, loanType: selectedLoan.loanType, loanAmount: selectedLoan.loanAmount, balance: selectedLoan.balance }, schedule: emiSchedule }} />
+                  </ViewCard>
+                ) : null}
+              </div>
+
+              {views.facts ? (
+                <Facts items={[
+                  { label: t('Loan'), value: rupees(selectedLoan.loanAmount) },
+                  { label: t('Instalment'), value: rupees(upNext ? upNext.principalAmount + upNext.interestAmount : selectedLoan.installmentAmount) },
+                  { label: t('Interest in total'), value: rupees(sums?.totalInterest ?? 0) },
+                  { label: t('Total to pay back'), value: rupees(sums?.totalPayable ?? 0) },
+                  { label: t('Principal repaid'), value: rupees(stats.totalPrincipalPaid) },
+                  { label: t('Interest paid'), value: rupees(sums?.interestPaid ?? 0) },
+                ]} />
+              ) : null}
 
               <DataTable label={t('Instalments')} rows={pageRows} cols={[
                 { key: 'm', label: '#', muted: true, render: (x) => String(x.month).padStart(2, '0') },
@@ -172,6 +273,12 @@ const EMIChart: React.FC = () => {
                   <span className="cx-strong">{currentPage} / {totalPages}</span>
                   <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" aria-label={t('Next page')} disabled={currentPage === totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}><ChevronRight size={16} strokeWidth={1.5} /></button>
                 </div>
+              ) : null}
+              {views.statement ? (
+                <ViewCard title={t('Statement')}>
+                  <StatementPanel schedule={emiSchedule} memberLine={`${selectedMember?.memberNo ?? memberNumber} ${selectedMember?.memberName ?? ''}`.trim()}
+                    loan={{ loanCaseNo: selectedLoan.loanCaseNo, loanType: selectedLoan.loanType, loanAmount: selectedLoan.loanAmount, balance: selectedLoan.balance }} />
+                </ViewCard>
               ) : null}
             </>
           ) : !error ? (

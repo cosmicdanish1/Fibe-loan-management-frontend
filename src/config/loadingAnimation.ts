@@ -8,21 +8,16 @@ import { tLabel } from '../i18n';
  */
 
 export const LOADING_ANIMATIONS = [
-  { id: 'fluid',   name: 'Liquid',  description: tLabel('Gooey blobs that merge and split') },
-  { id: 'ripple',  name: 'Ripple',  description: tLabel('A grid of dots rippling outward') },
-  { id: 'orbit',   name: 'Orbit',   description: tLabel('Comet of dots circling a core') },
-  { id: 'pulse',   name: 'Pulse',   description: tLabel('Equalizer bars rising and falling') },
-  { id: 'trace',   name: 'Trace',   description: tLabel('A glowing line drawing itself') },
-  { id: 'spinner', name: 'Simple Ring',  description: tLabel('A plain spinning ring (lightest)') },
-  { id: 'dots',    name: 'Simple Dots',  description: tLabel('Three softly fading dots (lightest)') },
-  { id: 'bar',     name: 'Simple Bar',   description: tLabel('A thin sliding line (lightest)') },
+  { id: 'spinner', name: 'Ring',  description: tLabel('A smooth spinning ring') },
+  { id: 'dots',    name: 'Dots',  description: tLabel('Three softly bouncing dots') },
+  { id: 'bar',     name: 'Bar',   description: tLabel('A thin gliding line') },
 ] as const;
 
 export type LoadingAnimationId = typeof LOADING_ANIMATIONS[number]['id'];
 
 export const LOADING_ANIMATION_KEY = 'lms-loading-animation';
 export const LOADING_ANIMATION_CHANNEL = 'lms_loading_animation';
-export const DEFAULT_LOADING_ANIMATION: LoadingAnimationId = 'fluid';
+export const DEFAULT_LOADING_ANIMATION: LoadingAnimationId = 'spinner';
 
 const isValid = (v: unknown): v is LoadingAnimationId =>
   LOADING_ANIMATIONS.some(a => a.id === v);

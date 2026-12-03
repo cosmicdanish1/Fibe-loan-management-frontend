@@ -240,3 +240,192 @@
 
 /* antd Select inside the kit: same box as .aw-input */
 .calc-win .ant-select { width: 100%; }
+
+/* Member profile (Member Complete Detail): who the member is, at a glance */
+.calc-win .cx-profile { display: flex; align-items: center; gap: 20px; padding: 20px 24px; background: var(--aw-surface); border: 1px solid var(--aw-border); border-radius: 16px; box-shadow: var(--aw-shadow); }
+.calc-win .cx-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; color: var(--aw-accent); font-size: 22px; font-weight: 600; letter-spacing: .02em; background: color-mix(in srgb, var(--aw-accent) 12%, var(--aw-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aw-accent) 30%, transparent); }
+.calc-win .cx-profile-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.calc-win .cx-profile-name { margin: 0; color: var(--aw-text); font-size: 22px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.calc-win .cx-profile-sub { margin: 0; color: var(--aw-muted); font-size: var(--type-field-size); }
+.calc-win .cx-profile-sub b { color: var(--aw-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.calc-win .cx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.calc-win .cx-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; color: var(--aw-muted); font-size: 12px; font-weight: 500; background: var(--aw-surface-muted); border: 1px solid var(--cx-line); border-radius: 999px; }
+.calc-win .cx-chip.is-ok { color: var(--aw-success); background: color-mix(in srgb, var(--aw-success) 10%, var(--aw-surface)); border-color: color-mix(in srgb, var(--aw-success) 35%, transparent); }
+.calc-win .cx-chip.is-bad { color: var(--aw-danger); background: color-mix(in srgb, var(--aw-danger) 10%, var(--aw-surface)); border-color: color-mix(in srgb, var(--aw-danger) 35%, transparent); }
+.calc-win .cx-chip.is-warn { color: var(--aw-warning); background: color-mix(in srgb, var(--aw-warning) 12%, var(--aw-surface)); border-color: color-mix(in srgb, var(--aw-warning) 40%, transparent); }
+
+/* Section strip: one row of tabs, scrolls sideways when the window is narrow */
+.calc-win .cx-strip { display: flex; gap: 4px; padding: 4px; flex-wrap: wrap; overflow: visible; background: var(--aw-surface-muted); border: 1px solid var(--cx-line); border-radius: 12px; }
+.calc-win .cx-strip button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; color: var(--aw-muted); font-size: var(--type-field-size); font-weight: 500; white-space: nowrap; background: transparent; border: 0; border-radius: 8px; cursor: pointer; transition-property: color, background-color; transition-duration: .16s; transition-timing-function: cubic-bezier(.32, .72, 0, 1); }
+.calc-win .cx-strip button:hover { color: var(--aw-text); background: color-mix(in srgb, var(--aw-success) 12%, transparent); }
+.calc-win .cx-strip button[aria-selected="true"]:hover { color: #fff; background: var(--aw-success); }
+.calc-win .cx-strip button[aria-selected="true"] { color: #fff; font-weight: 700; background: var(--aw-success); box-shadow: 0 1px 3px rgba(16, 185, 129, .35); }
+.calc-win .cx-strip button[aria-selected="true"] small { color: rgba(255, 255, 255, .85); }
+.calc-win .cx-strip button[data-empty="true"] { opacity: .55; }
+.calc-win .cx-strip button:focus-visible { outline: 3px solid var(--aw-focus); outline-offset: 1px; }
+.calc-win .cx-strip small { color: var(--aw-muted); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Figure tiles: the money values of a block, large; the rest stays as lines */
+.calc-win .cx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; padding: 16px 20px; }
+.calc-win .cx-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--aw-surface-muted); border: 1px solid var(--cx-line); border-radius: 12px; }
+.calc-win .cx-tile span { color: var(--aw-muted); font-size: 12px; font-weight: 500; }
+.calc-win .cx-tile b { color: var(--aw-text); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.calc-win .cx-tile b.is-bad { color: var(--aw-danger); }
+.calc-win .cx-lines.cx-lines-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); column-gap: 24px; }
+
+@media print { .calc-win .cx-profile { box-shadow: none; } }
+.calc-win .cx-reveal-body .cx-lines { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.calc-win .cx-reveal-body .cx-lines.cx-lines-2 .cx-line { padding-left: 0; padding-right: 0; }
+
+/* Repayment graph (EMI Chart): bars by what happened, balance as a line */
+.calc-win .cx-graph { padding: 16px 20px 12px; background: var(--aw-surface); border: 1px solid var(--aw-border); border-radius: 16px; box-shadow: var(--aw-shadow); }
+.calc-win .cx-graph-axis { stroke: var(--cx-line); stroke-width: 1; }
+.calc-win .cx-graph-line { stroke: var(--aw-text); stroke-width: 1.5; opacity: .75; }
+.calc-win .cx-graph-tick { fill: var(--aw-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.calc-win .cx-bar-paid .cx-gp { fill: var(--aw-accent); }
+.calc-win .cx-bar-paid .cx-gi { fill: color-mix(in srgb, var(--aw-accent) 40%, var(--aw-surface)); }
+.calc-win .cx-bar-due .cx-gp { fill: color-mix(in srgb, var(--aw-accent) 28%, var(--aw-surface)); }
+.calc-win .cx-bar-due .cx-gi { fill: color-mix(in srgb, var(--aw-muted) 22%, var(--aw-surface)); }
+.calc-win .cx-bar-overdue .cx-gp { fill: var(--aw-danger); }
+.calc-win .cx-bar-overdue .cx-gi { fill: color-mix(in srgb, var(--aw-danger) 40%, var(--aw-surface)); }
+.calc-win .cx-bar-closed .cx-gp { fill: color-mix(in srgb, var(--aw-muted) 45%, var(--aw-surface)); }
+.calc-win .cx-bar-closed .cx-gi { fill: color-mix(in srgb, var(--aw-muted) 22%, var(--aw-surface)); }
+.calc-win .cx-bar-paid:hover rect, .calc-win .cx-bar-due:hover rect, .calc-win .cx-bar-overdue:hover rect { filter: brightness(.92); }
+.calc-win .cx-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; color: var(--aw-muted); font-size: 12px; }
+.calc-win .cx-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.calc-win .cx-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.calc-win .cx-key-paid { background: var(--aw-accent); }
+.calc-win .cx-key-due { background: color-mix(in srgb, var(--aw-accent) 28%, var(--aw-surface)); box-shadow: inset 0 0 0 1px var(--cx-line); }
+.calc-win .cx-key-overdue { background: var(--aw-danger); }
+.calc-win .cx-key-int { background: color-mix(in srgb, var(--aw-muted) 30%, var(--aw-surface)); box-shadow: inset 0 0 0 1px var(--cx-line); }
+.calc-win .cx-key-line { height: 2px; border-radius: 1px; background: var(--aw-text); opacity: .75; }
+@media print { .calc-win .cx-graph { box-shadow: none; } }
+
+/* Next instalment card (EMI Chart) */
+.calc-win .cx-next { display: flex; align-items: center; gap: 16px; padding: 16px 20px; color: var(--aw-accent); background: color-mix(in srgb, var(--aw-accent) 7%, var(--aw-surface)); border: 1px solid color-mix(in srgb, var(--aw-accent) 28%, transparent); border-radius: 16px; }
+.calc-win .cx-next-title { margin: 0; color: var(--aw-muted); font-size: 12px; font-weight: 500; }
+.calc-win .cx-next-sub { margin: 2px 0 0; color: var(--aw-text); font-size: var(--type-body-size); font-variant-numeric: tabular-nums; }
+.calc-win .cx-next-sub b { font-size: 18px; font-weight: 600; }
+
+/* EMI Chart views: each one is a card with a title */
+.calc-win .cx-view { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; background: var(--aw-surface); border: 1px solid var(--aw-border); border-radius: 16px; box-shadow: var(--aw-shadow); }
+.calc-win .cx-view-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.calc-win .cx-view-title { margin: 0; color: var(--aw-text); font-size: var(--type-body-size); font-weight: 600; }
+.calc-win .cx-stack { display: flex; flex-direction: column; gap: 12px; }
+.calc-win .cx-views-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+@media print { .calc-win .cx-view { box-shadow: none; break-inside: avoid; } }
+
+/* progress ring */
+.calc-win .cx-ring-wrap { display: flex; align-items: center; gap: 20px; }
+.calc-win .cx-ring-track { stroke: color-mix(in srgb, var(--aw-accent) 20%, var(--aw-surface)); }
+.calc-win .cx-ring-fill { stroke: var(--aw-accent); }
+.calc-win .cx-ring-pct { fill: var(--aw-text); font-size: 20px; font-weight: 600; }
+.calc-win .cx-ring-sub { fill: var(--aw-muted); font-size: 9px; }
+.calc-win .cx-ring-big { margin: 0 0 2px; color: var(--aw-text); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* balance run-down */
+.calc-win .cx-rd-rest { fill: color-mix(in srgb, var(--aw-accent) 18%, var(--aw-surface)); }
+.calc-win .cx-rd-done { fill: var(--aw-accent); opacity: .85; }
+.calc-win .cx-rd-line { stroke: var(--aw-text); stroke-width: 1.5; opacity: .7; }
+.calc-win .cx-rd-today { stroke: var(--aw-text); stroke-width: 1; stroke-dasharray: 3 3; }
+
+/* month calendar */
+.calc-win .cx-cal { border-collapse: separate; border-spacing: 3px; width: 100%; }
+.calc-win .cx-cal th { color: var(--aw-muted); font-size: 11px; font-weight: 500; text-align: center; }
+.calc-win .cx-cal th[scope="row"] { text-align: left; width: 40px; font-variant-numeric: tabular-nums; }
+.calc-win .cx-cal td { padding: 0; }
+.calc-win .cx-cell { display: block; height: 18px; border-radius: 4px; }
+.calc-win .cx-cell-none { background: transparent; }
+.calc-win .cx-cell-paid { background: var(--aw-accent); }
+.calc-win .cx-cell-due { background: color-mix(in srgb, var(--aw-accent) 24%, var(--aw-surface)); }
+.calc-win .cx-cell-overdue { background: var(--aw-danger); }
+.calc-win .cx-cell-closed { background: color-mix(in srgb, var(--aw-muted) 35%, var(--aw-surface)); }
+.calc-win .cx-cell-next { background: transparent; box-shadow: inset 0 0 0 2px var(--aw-accent); }
+.calc-win .cx-cell-next-key { background: transparent; box-shadow: inset 0 0 0 2px var(--aw-accent); }
+
+/* milestones */
+.calc-win .cx-miles { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 0; list-style: none; position: relative; }
+.calc-win .cx-miles::before { content: ''; position: absolute; left: 8px; right: 8px; top: 7px; height: 2px; background: var(--cx-line); }
+.calc-win .cx-miles li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; text-align: center; font-size: 12px; color: var(--aw-muted); }
+.calc-win .cx-miles li b { color: var(--aw-text); font-weight: 600; }
+.calc-win .cx-mile-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--aw-surface); box-shadow: inset 0 0 0 2px var(--cx-line); z-index: 1; }
+.calc-win .cx-miles li.is-done .cx-mile-dot { background: var(--aw-accent); box-shadow: none; }
+.calc-win .cx-miles li.is-now .cx-mile-dot { box-shadow: inset 0 0 0 3px var(--aw-accent); }
+
+/* year cards */
+.calc-win .cx-years { display: flex; flex-direction: column; }
+.calc-win .cx-year { border-top: 1px solid var(--aw-border); }
+.calc-win .cx-year:first-child { border-top: 0; }
+.calc-win .cx-year-btn { display: grid; grid-template-columns: 48px minmax(60px, 1fr) auto 96px; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 4px 0; color: var(--aw-text); background: transparent; border: 0; cursor: pointer; text-align: left; }
+.calc-win .cx-year-btn:focus-visible { outline: 3px solid var(--aw-focus); outline-offset: 2px; }
+.calc-win .cx-year-bar { height: 8px; border-radius: 4px; background: var(--aw-surface-muted); overflow: hidden; }
+.calc-win .cx-year-bar i { display: block; height: 100%; background: var(--aw-accent); }
+.calc-win .cx-year-amt { text-align: right; font-variant-numeric: tabular-nums; }
+.calc-win .cx-year-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 4px 0 12px; padding: 0; list-style: none; }
+.calc-win .cx-ym { display: flex; flex-direction: column; padding: 6px 10px; font-size: 12px; background: var(--aw-surface-muted); border: 1px solid var(--cx-line); border-radius: 8px; }
+.calc-win .cx-ym b { font-variant-numeric: tabular-nums; }
+.calc-win .cx-ym small { color: var(--aw-muted); }
+.calc-win .cx-ym-paid { border-color: color-mix(in srgb, var(--aw-accent) 45%, transparent); }
+.calc-win .cx-ym-overdue { border-color: color-mix(in srgb, var(--aw-danger) 55%, transparent); }
+
+/* principal and interest area, late list, statement */
+.calc-win .cx-sp-p { fill: var(--aw-accent); opacity: .85; }
+.calc-win .cx-sp-i { fill: color-mix(in srgb, var(--aw-muted) 40%, var(--aw-surface)); }
+.calc-win .cx-late { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.calc-win .cx-late li { display: grid; grid-template-columns: 1fr auto 96px; gap: 12px; padding: 6px 0; border-top: 1px solid var(--aw-border); font-size: var(--type-body-size); font-variant-numeric: tabular-nums; }
+.calc-win .cx-late li b { text-align: right; color: var(--aw-danger); font-weight: 600; }
+.calc-win .cx-statement { margin: 0; padding: 12px 16px; max-height: 360px; overflow: auto; font: 12px/1.5 Consolas, 'Courier New', monospace; color: var(--aw-text); background: var(--aw-surface-muted); border: 1px solid var(--cx-line); border-radius: 12px; white-space: pre; }
+
+/* EMI Chart cards: packed in columns, so no card leaves a gap under it */
+.calc-win .cx-views-grid { display: block; column-width: 340px; column-gap: 16px; }
+.calc-win .cx-views-grid > .cx-view { break-inside: avoid; margin: 0 0 16px; }
+.calc-win .cx-views-grid > .cx-view:last-child { margin-bottom: 0; }
+
+/* a card you can open bigger */
+.calc-win .cx-view.is-expandable { position: relative; cursor: zoom-in; transition-property: box-shadow, border-color; transition-duration: .16s; }
+.calc-win .cx-view.is-expandable:hover { border-color: color-mix(in srgb, var(--aw-accent) 40%, var(--aw-border)); box-shadow: 0 6px 20px rgba(20, 31, 56, .08); }
+.calc-win .cx-view-head { align-items: center; }
+.calc-win .cx-view-zoom { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; color: var(--aw-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; opacity: 0; transition: opacity .16s, background-color .16s; }
+.calc-win .cx-view.is-expandable:hover .cx-view-zoom, .calc-win .cx-view-zoom:focus-visible { opacity: 1; }
+.calc-win .cx-view-zoom:hover { color: var(--aw-text); background: var(--aw-surface-muted); }
+.calc-win .cx-view-zoom:focus-visible { outline: 3px solid var(--aw-focus); outline-offset: 1px; }
+@media (hover: none) { .calc-win .cx-view-zoom { opacity: 1; } }
+
+/* what the enlarged window shows: the same view with room */
+.calc-win.cx-expanded { display: flex; flex-direction: column; gap: 16px; }
+.calc-win.cx-expanded .cx-ring-svg { width: 220px; height: 220px; }
+.calc-win.cx-expanded .cx-ring-big { font-size: 32px; }
+.calc-win.cx-expanded .cx-cell { height: 30px; border-radius: 6px; }
+.calc-win.cx-expanded .cx-cal { border-spacing: 5px; }
+.calc-win.cx-expanded .cx-cal th { font-size: 13px; }
+.calc-win.cx-expanded .cx-statement { max-height: 68vh; font-size: 13px; }
+.calc-win.cx-expanded .cx-year-btn { min-height: 48px; }
+.calc-win.cx-expanded .cx-miles li { font-size: 14px; }
+.calc-win.cx-expanded .cx-mile-dot { width: 22px; height: 22px; }
+.calc-win.cx-expanded .cx-miles::before { top: 10px; }
+
+/* ring size in the card */
+.calc-win .cx-ring-svg { width: 120px; height: 120px; flex: none; }
+
+/* tooltips on charts */
+.calc-win .cx-tipwrap { position: relative; }
+.calc-win .cx-tip { position: absolute; z-index: 30; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; color: var(--aw-surface); font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none; background: var(--aw-text); border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); transform: translate(-50%, calc(-100% - 10px)); }
+.calc-win .cx-tip b { font-weight: 600; }
+.calc-win .cx-tip span { opacity: .85; font-variant-numeric: tabular-nums; }
+.calc-win .cx-hoverable { cursor: crosshair; }
+.calc-win .cx-cross { stroke: var(--aw-text); stroke-width: 1; opacity: .5; }
+.calc-win .cx-dot { fill: var(--aw-surface); stroke: var(--aw-text); stroke-width: 2; }
+.calc-win .cx-cell[tabindex]:focus-visible, .calc-win .cx-miles li:focus-visible { outline: 3px solid var(--aw-focus); outline-offset: 1px; }
+.calc-win .cx-cell-paid:hover, .calc-win .cx-cell-due:hover, .calc-win .cx-cell-overdue:hover, .calc-win .cx-cell-closed:hover { filter: brightness(.9); }
+
+/* Database Backup: size bars and the backup list (rows, so nothing runs off the window) */
+.calc-win .cx-bk-auto { fill: var(--aw-accent); }
+.calc-win .cx-bk-other { fill: color-mix(in srgb, var(--aw-accent) 28%, var(--aw-surface)); }
+.calc-win .cx-bk-tools { display: flex; flex-direction: column; gap: 12px; }
+.calc-win .cx-bk-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.calc-win .cx-bk-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--aw-border); }
+.calc-win .cx-bk-row:first-child { border-top: 0; }
+.calc-win .cx-bk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.calc-win .cx-bk-size { flex: none; min-width: 72px; text-align: right; color: var(--aw-text); font-variant-numeric: tabular-nums; }
+.calc-win .cx-bk-row .cx-chip { flex: none; }
+.calc-win .cx-bk-tools .cx-seg { width: 100%; }

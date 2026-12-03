@@ -22,6 +22,7 @@ const MainLayout = lazy(() => import('../components/layout/MainLayout'));
 // Lazy load administration components
 const LoanApplication = lazy(() => import('../service/Administration/loan/Loan Application/page/LoanApplication'));
 const MemberLookup = lazy(() => import('../components/shared/MemberLookup/MemberLookup'));
+const QuickSearch = lazy(() => import('../pages/QuickSearch'));
 const ChangeLoanSurety = lazy(() => import('../service/Administration/loan/Change Loan Surety/pages/ChangeLoanSurety'));
 const InterestCalculationPosting = lazy(() => import('../service/Administration/loan/Interest Calculation Posting/page/InterestCalculationPosting'));
 const DayEnd = lazy(() => import('../service/Administration/DayEnd/page/DayEnd'));
@@ -189,6 +190,7 @@ const InterestReceivableReceivedStatement = lazy(() => import('../service/Utilit
 const CommunicationCenter = lazy(() => import('../service/Utility/CommunicationCenter/page/CommunicationCenter'));
 const SupportDesk = lazy(() => import('../service/Utility/SupportDesk/page/SupportDesk'));
 const SystemUpdate = lazy(() => import('../service/Utility/SystemUpdate/page/SystemUpdate'));
+const SocietyCalendar = lazy(() => import('../service/Utility/SocietyCalendar/page/SocietyCalendar'));
 
 // Lazy load Help components
 const About = lazy(() => import('../service/Help/About/page/About'));
@@ -333,6 +335,7 @@ const App: React.FC = () => {
                   {/* Administration Routes */}
                   <Route path="/loan-application" element={<LoanApplication />} />
                   <Route path="/common/member-lookup" element={<MemberLookup />} />
+                  <Route path="/quick-search" element={<QuickSearch />} />
                   <Route path="/change-loan-surety" element={<ChangeLoanSurety />} />
                   <Route path="/interest-calculation-posting" element={<InterestCalculationPosting />} />
                   <Route path="/day-end" element={<DayEnd />} />
@@ -447,6 +450,7 @@ const App: React.FC = () => {
                   <Route path="/utility/communication-center" element={<CommunicationCenter />} />
                   <Route path="/utility/support-desk" element={<SupportDesk />} />
                   <Route path="/utility/system-update" element={<SystemUpdate />} />
+                  <Route path="/utility/society-calendar" element={<SocietyCalendar />} />
 
                   {/* Help Routes */}
                   <Route path="/help/about" element={<About />} />

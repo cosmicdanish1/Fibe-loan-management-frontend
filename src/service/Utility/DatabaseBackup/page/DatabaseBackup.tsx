@@ -1,10 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { DatabaseBackup as BackupIcon, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { DatabaseBackup as BackupIcon, FolderCheck, Lock, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { apiService } from '../../../../services/api';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog } from '@/utils/dialog';
-import { DataTable, Facts, Field, Group, Hero, Reveal, Waiting } from '../../../../components/calc/CalcKit';
+import { Facts, Field, Group, Hero, Notice, Reveal, Seg, Waiting } from '../../../../components/calc/CalcKit';
+import { ViewCard } from '../../../../components/calc/ViewCard';
+import { useChartTip, useExpanded } from '../../../../components/calc/ChartTip';
+import {
+  ageText, countBySource, filterList, healthOf, isEncrypted, newestOf, sizeSeries, sourceOf, totalSize,
+  type BackupSource, type SourceFilter,
+} from '../lib/backupInsights';
 
 const showConfirm = async (title: string, detail: string): Promise<boolean> => {
   if ((window as any).electronAPI?.showMessageBox) {
@@ -29,6 +35,40 @@ export const filterBackups = (list: BackupInfo[], query: string): BackupInfo[] =
   return q ? list.filter((b) => b.fileName.toLowerCase().includes(q)) : list;
 };
 
+const SOURCE_LABEL: Record<BackupSource, string> = { auto: 'Automatic', manual: 'Manual', dayend: 'Day-end', prerestore: 'Before a restore' };
+const PAGE = 12;
+
+/** The size of the latest backups as bars: a sudden jump or drop is easy to spot. */
+export const SizeChart: React.FC<{ list: BackupInfo[] }> = ({ list }) => {
+  const { t } = useTranslation();
+  const tip = useChartTip();
+  const expanded = useExpanded();
+  const items = useMemo(() => sizeSeries(list, expanded ? 60 : 20), [list, expanded]);
+  if (items.length === 0) return <p className="cx-meta" style={{ margin: 0 }}>{t('No backups yet.')}</p>;
+  const max = Math.max(...items.map((b) => Number(b.fileSize) || 0), 1);
+  const W = 640, H = 130, T0 = 8, B = 20, plotH = H - T0 - B, step = W / items.length, bw = Math.max(3, Math.min(26, step * 0.7));
+  return (
+    <div className="cx-tipwrap" ref={tip.ref} onMouseLeave={tip.hide}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('Size of the latest {{1}} backups', { 1: items.length })} style={{ width: '100%', height: 'auto', display: 'block' }}>
+        <line x1={0} x2={W} y1={T0 + plotH} y2={T0 + plotH} className="cx-graph-axis" />
+        {items.map((b, i) => {
+          const h = Math.max(2, ((Number(b.fileSize) || 0) / max) * plotH);
+          const src = sourceOf(b.fileName);
+          return (
+            <rect key={b.fileName} x={i * step + (step - bw) / 2} y={T0 + plotH - h} width={bw} height={h} rx={bw > 6 ? 3 : 1}
+              className={src === 'auto' ? 'cx-bk-auto' : 'cx-bk-other'}
+              onMouseMove={(e) => tip.showAt(e.clientX, e.clientY - 4, [b.fileName, `${formatFileSize(b.fileSize)} · ${t(SOURCE_LABEL[src])}`, dayjs(b.createdAt).format('DD MMM YYYY, HH:mm')])} />
+          );
+        })}
+        <text x={0} y={H - 5} className="cx-graph-tick">{dayjs(items[0]!.createdAt).format('DD MMM')}</text>
+        <text x={W} y={H - 5} textAnchor="end" className="cx-graph-tick">{dayjs(items[items.length - 1]!.createdAt).format('DD MMM')}</text>
+      </svg>
+      <div className="cx-legend"><span><i className="cx-key cx-key-paid" /> {t('Automatic')}</span><span><i className="cx-key cx-key-due" /> {t('Manual and others')}</span></div>
+      {tip.tipNode}
+    </div>
+  );
+};
+
 const DatabaseBackup: React.FC = () => {
   const { t } = useTranslation();
   const [destinationPath, setDestinationPath] = useState('C:\\DatabaseBackups');
@@ -38,8 +78,13 @@ const DatabaseBackup: React.FC = () => {
   const [dbInfo, setDbInfo] = useState<DatabaseInfo | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<'unknown' | 'connected' | 'disconnected'>('unknown');
   const [backupList, setBackupList] = useState<BackupInfo[]>([]);
+  const [listLoaded, setListLoaded] = useState(false);
   const [backupOptions, setBackupOptions] = useState({ includeSchema: true, includeData: true, customName: '' });
   const [searchQuery, setSearchQuery] = useState('');
+  const [source, setSource] = useState<SourceFilter>('all');
+  const [shown, setShown] = useState(PAGE);
+  const [schedule, setSchedule] = useState<{ enabled: boolean; time: string; nextRunAt: string | null; lastStatus: string | null } | null>(null);
+  const [folderNote, setFolderNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   const testConnection = useCallback(async () => {
     try {
@@ -63,16 +108,35 @@ const DatabaseBackup: React.FC = () => {
       const response = await apiService.getBackupList();
       if (response.success && response.data) setBackupList(Array.isArray(response.data) ? response.data : []);
     } catch { setBackupList([]); }
+    finally { setListLoaded(true); }
+  }, []);
+
+  // the automatic backup's settings (administrators only: anyone else gets no answer and the line stays quiet)
+  const loadSchedule = useCallback(async () => {
+    try {
+      const res: any = await apiService.get('/admin/backup/schedule');
+      const d = res?.data ?? res;
+      if (res?.success !== false && d && typeof d.enabled === 'boolean') setSchedule({ enabled: d.enabled, time: d.time, nextRunAt: d.nextRunAt ?? null, lastStatus: d.lastStatus ?? null });
+    } catch { setSchedule(null); }
   }, []);
 
   const initialise = useCallback(async () => {
     setIsLoading(true);
-    try { await Promise.all([testConnection(), loadDatabaseInfo(), loadBackupList()]); }
+    try { await Promise.all([testConnection(), loadDatabaseInfo(), loadBackupList(), loadSchedule()]); }
     catch { await showDialog('error', t('Start-up error'), t('Could not start the backup utility.')); }
     finally { setIsLoading(false); }
-  }, [testConnection, loadDatabaseInfo, loadBackupList, t]);
+  }, [testConnection, loadDatabaseInfo, loadBackupList, loadSchedule, t]);
 
   useEffect(() => { initialise(); }, [initialise]);
+
+  const checkFolder = useCallback(async () => {
+    setFolderNote(null);
+    try {
+      const res: any = await apiService.validateBackupDestination(destinationPath);
+      const d = res?.data ?? res;
+      setFolderNote({ ok: res?.success !== false && d?.valid !== false, text: d?.message || (res?.success === false ? (res.message || res.error || t('Could not check the folder.')) : t('The folder can be used.')) });
+    } catch { setFolderNote({ ok: false, text: t('Could not check the folder.') }); }
+  }, [destinationPath, t]);
 
   const handleBackup = useCallback(async () => {
     if (connectionStatus !== 'connected') { await showDialog('error', t('No connection'), t('The database connection is not available.')); return; }
@@ -102,9 +166,21 @@ const DatabaseBackup: React.FC = () => {
     finally { setIsLoading(false); }
   }, [loadBackupList, t]);
 
-  const shown = useMemo(() => filterBackups(backupList, searchQuery), [backupList, searchQuery]);
-  const latest = useMemo(() => backupList.reduce<BackupInfo | null>((a, b) => (!a || dayjs(b.createdAt).isAfter(a.createdAt) ? b : a), null), [backupList]);
-  const totalSize = useMemo(() => backupList.reduce((s, b) => s + (Number(b.fileSize) || 0), 0), [backupList]);
+  const counts = useMemo(() => countBySource(backupList), [backupList]);
+  const filtered = useMemo(() => filterList(backupList, source, searchQuery), [backupList, source, searchQuery]);
+  const latest = useMemo(() => newestOf(backupList), [backupList]);
+  const size = useMemo(() => totalSize(backupList), [backupList]);
+  const health = healthOf(backupList, connectionStatus === 'unknown' ? null : connectionStatus === 'connected');
+  const lastAuto = useMemo(() => newestOf(backupList.filter((b) => sourceOf(b.fileName) === 'auto')), [backupList]);
+  useEffect(() => { setShown(PAGE); }, [source, searchQuery]);
+
+  const healthNotice = (() => {
+    if (health === 'down') return <Notice tone="error">{t('The database cannot be reached, so a backup cannot be made right now.')}</Notice>;
+    if (listLoaded && health === 'none') return <Notice tone="warn">{t('There is no backup yet. Make one now.')}</Notice>;
+    if (schedule && !schedule.enabled) return <Notice tone="warn">{t('Automatic backup is stopped. Nothing is backed up unless you do it. An administrator can switch it on in Settings, Backups.')}</Notice>;
+    if (health === 'stale' && latest) return <Notice tone="warn">{t('The newest backup is {{1}}. Backups are expected every night.', { 1: ageText(latest.createdAt) })}</Notice>;
+    return null;
+  })();
 
   return (
     <div className="app-window aw-calm calc-win">
@@ -126,8 +202,12 @@ const DatabaseBackup: React.FC = () => {
         <section className="cx-panel" aria-label={t('Backup settings')}>
           <Group>
             <Field id="dbb-path" label={t('Save to')} explain={t('The folder on the server where the backup file is written.')}>
-              <input id="dbb-path" className="aw-input" value={destinationPath} onChange={(e) => setDestinationPath(e.target.value)} />
+              <div className="cx-searchbar">
+                <input id="dbb-path" className="aw-input" value={destinationPath} onChange={(e) => { setDestinationPath(e.target.value); setFolderNote(null); }} />
+                <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" aria-label={t('Check the folder')} data-tip={t('Check the folder')} onClick={checkFolder}><FolderCheck size={16} strokeWidth={1.5} /></button>
+              </div>
             </Field>
+            {folderNote ? <span className={`cx-state ${folderNote.ok ? 'is-ok' : 'is-bad'}`} role="status">{folderNote.text}</span> : null}
             <Field id="dbb-name" label={t('File name')} explain={t('Leave it empty and the name is made from the date and time.')}>
               <input id="dbb-name" className="aw-input" value={backupOptions.customName} placeholder={t('Automatic')}
                 onChange={(e) => setBackupOptions((p) => ({ ...p, customName: e.target.value }))} />
@@ -151,6 +231,7 @@ const DatabaseBackup: React.FC = () => {
               <span className="cx-bar-b" style={{ width: `${backupProgress}%` }} />
             </div>
           ) : null}
+          <p className="cx-meta" style={{ margin: 0 }}><Lock size={12} strokeWidth={1.5} style={{ verticalAlign: '-2px' }} /> {t('Backups made here are encrypted (.safe).')}</p>
           <Group>
             <button type="button" onClick={handleCleanup} disabled={isLoading} className="aw-btn aw-btn-secondary aw-btn-sm" style={{ alignSelf: 'flex-start' }} data-tip={t('Delete backups older than 30 days')}>
               <Trash2 size={14} strokeWidth={1.5} /> {t('Delete old backups')}
@@ -159,31 +240,62 @@ const DatabaseBackup: React.FC = () => {
         </section>
 
         <div className="cx-result">
-          {latest ? (
-            <Hero label={t('Last backup')} value={dayjs(latest.createdAt).format('DD MMM YYYY, HH:mm')} sub={`${latest.fileName} · ${formatFileSize(latest.fileSize)}`} />
-          ) : (
-            <Hero label={t('Last backup')} value="—" sub={t('No backup has been made yet')} />
-          )}
+          {healthNotice}
+          <Hero label={t('Last backup')} value={latest ? ageText(latest.createdAt) : '—'}
+            sub={latest ? `${dayjs(latest.createdAt).format('DD MMM YYYY, HH:mm')} · ${formatFileSize(latest.fileSize)} · ${latest.fileName}` : t('No backup has been made yet')} />
           <Facts items={[
-            { label: t('Backups'), value: String(backupList.length), sub: formatFileSize(totalSize) },
+            { label: t('Backups'), value: String(backupList.length), sub: formatFileSize(size) },
+            { label: t('Automatic'), value: String(counts.auto), sub: schedule ? (schedule.enabled ? `${t('on, every night at')} ${schedule.time}` : t('stopped')) : lastAuto ? `${t('last')} ${ageText(lastAuto.createdAt)}` : undefined },
             { label: t('Database'), value: dbInfo?.database || '—', sub: dbInfo ? `${dbInfo.host}:${dbInfo.port}` : undefined },
           ]} />
 
-          <div className="cx-searchbar aw-noprint">
-            <input className="aw-input" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={t('Find a backup')} aria-label={t('Find a backup')} />
-            <Search size={16} strokeWidth={1.5} aria-hidden="true" />
-          </div>
+          <ViewCard title={t('Backup size')} hint={t('latest backups')}><SizeChart list={backupList} /></ViewCard>
 
-          {shown.length > 0 ? (
-            <DataTable label={t('Backups')} rows={shown} cols={[
-              { key: 'f', label: t('File'), strong: true, render: (b) => <span className="cx-ellipsis" title={b.filePath}>{b.fileName}</span> },
-              { key: 't', label: t('Contains'), render: (b) => (b.type === 'full' ? t('Structure and data') : b.type === 'schema' ? t('Structure') : t('Data')) },
-              { key: 's', label: t('Size'), num: true, muted: true, render: (b) => formatFileSize(b.fileSize) },
-              { key: 'c', label: t('Made'), muted: true, render: (b) => dayjs(b.createdAt).format('DD MMM YY, HH:mm') },
-            ]} />
-          ) : (
-            <Waiting icon={<BackupIcon size={24} strokeWidth={1.5} />} text={backupList.length ? t('No backup matches.') : t('No backups yet.')} />
-          )}
+          <ViewCard title={t('Backups')} hint={`${filtered.length} / ${backupList.length}`} expandable={false}>
+            <div className="cx-bk-tools aw-noprint">
+              <Seg ariaLabel={t('Made by')} value={source} onChange={(v) => setSource(v as SourceFilter)} options={[
+                { value: 'all', label: `${t('All')} ${counts.all}` },
+                { value: 'auto', label: `${t('Automatic')} ${counts.auto}` },
+                { value: 'manual', label: `${t('Manual')} ${counts.manual}` },
+                ...(counts.dayend ? [{ value: 'dayend' as const, label: `${t('Day-end')} ${counts.dayend}` }] : []),
+                ...(counts.prerestore ? [{ value: 'prerestore' as const, label: `${t('Before a restore')} ${counts.prerestore}` }] : []),
+              ]} />
+              <div className="cx-searchbar">
+                <input className="aw-input" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={t('Find a backup')} aria-label={t('Find a backup')} />
+                <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+              </div>
+            </div>
+
+            {filtered.length > 0 ? (
+              <>
+                <ul className="cx-bk-list" aria-label={t('Backups')}>
+                  {filtered.slice(0, shown).map((b) => {
+                    const src = sourceOf(b.fileName);
+                    return (
+                      <li key={b.fileName} className="cx-bk-row">
+                        <div className="cx-bk-main">
+                          <span className="cx-strong cx-ellipsis" title={b.filePath}>{b.fileName}</span>
+                          <span className="cx-meta">{dayjs(b.createdAt).format('DD MMM YYYY, HH:mm')} · {ageText(b.createdAt)}</span>
+                        </div>
+                        <span className="cx-chip">{t(SOURCE_LABEL[src])}</span>
+                        {isEncrypted(b.fileName) ? <span className="cx-chip" data-tip={t('Encrypted')}><Lock size={11} strokeWidth={1.5} /></span> : null}
+                        <span className="cx-bk-size">{formatFileSize(b.fileSize)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {filtered.length > shown ? (
+                  <div className="cx-actions-end aw-noprint">
+                    <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={() => setShown((n) => n + PAGE)}>
+                      {t('Show more')} ({filtered.length - shown} {t('left')})
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <Waiting icon={<BackupIcon size={24} strokeWidth={1.5} />} text={backupList.length ? t('No backup matches.') : t('No backups yet.')} />
+            )}
+          </ViewCard>
 
           {dbInfo ? (
             <Reveal title={t('Connection')}>

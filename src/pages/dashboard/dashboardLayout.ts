@@ -12,20 +12,21 @@ const STORAGE_KEY = 'lms-dashboard-layout-v2';
 // Every dashboard card. This is the single list: Settings → Dashboard shows a switch for each
 // of these, and the Dashboard draws the ones that are switched on.
 export const CARD_IDS = [
-  'fyBanner', 'quickActions', 'noticeBoard', 'shortcuts',
+  'fyBanner', 'quickActions', 'noticeBoard', 'societyCalendar', 'shortcuts',
   'activeMembers', 'sanctionedLoans', 'monthEndOutstanding', 'balanceDistribution',
   'pendingVouchers', 'cashPosition', 'dayEndStatus', 'demandRecovery',
   'depositsSummary', 'upcomingMaturities', 'loanApplications',
   'overdueLoans', 'retiringMembers', 'newMembers',
   'waitingApproval', 'todayCashFlow', 'rdDues',
   'topDefaulters', 'disbursedThisMonth', 'lastBackup',
+  'quickLook', 'quickSize', 'quickBehaviour',
 ] as const;
 
 export type WidgetKey = typeof CARD_IDS[number];
 
 // Names shown in Customize mode (the "add a widget" list). English keys; pass through t().
 export const CARD_LABELS: Record<WidgetKey, string> = {
-  fyBanner: 'Financial Year', quickActions: 'Quick Actions', noticeBoard: 'Notice Board', shortcuts: 'Keyboard Shortcuts',
+  fyBanner: 'Financial Year', quickActions: 'Quick Actions', noticeBoard: 'Notice Board', societyCalendar: 'Society Calendar', shortcuts: 'Keyboard Shortcuts',
   activeMembers: 'Active Members', sanctionedLoans: 'Sanctioned Loans', monthEndOutstanding: 'Loan Outstanding',
   balanceDistribution: 'Member Balance Distribution', pendingVouchers: 'Vouchers To Pass', cashPosition: 'Cash Position',
   dayEndStatus: 'Day-End Status', demandRecovery: 'Demand vs Recovery', depositsSummary: 'Deposits Summary',
@@ -33,6 +34,7 @@ export const CARD_LABELS: Record<WidgetKey, string> = {
   retiringMembers: 'Retiring Members', newMembers: 'New Members',
   waitingApproval: 'Waiting For Approval', todayCashFlow: "Today's Receipts vs Payments", rdDues: 'RD Instalments',
   topDefaulters: 'Top Defaulters', disbursedThisMonth: 'Loans Disbursed', lastBackup: 'Last Database Backup',
+  quickLook: 'Quick Settings: Look', quickSize: 'Quick Settings: Size', quickBehaviour: 'Quick Settings: Behaviour',
 };
 export type WidgetConfig = Record<WidgetKey, boolean>;
 
@@ -49,7 +51,7 @@ const defaultRows = (): RowLayout[] => [
       { id: 'dayEndStatus', w: 1 }, { id: 'demandRecovery', w: 1 },
     ],
   },
-  { id: 'row-notice', cards: [{ id: 'noticeBoard', w: 2 }, { id: 'shortcuts', w: 1 }] },
+  { id: 'row-notice', cards: [{ id: 'noticeBoard', w: 2 }, { id: 'societyCalendar', w: 1 }, { id: 'shortcuts', w: 1 }] },
   {
     id: 'row-members',
     cards: [
@@ -67,6 +69,7 @@ const defaultRows = (): RowLayout[] => [
   { id: 'row-risk', cards: [{ id: 'overdueLoans', w: 1 }, { id: 'retiringMembers', w: 1 }] },
   { id: 'row-work', cards: [{ id: 'waitingApproval', w: 1 }, { id: 'todayCashFlow', w: 1 }, { id: 'rdDues', w: 1 }] },
   { id: 'row-lists', cards: [{ id: 'topDefaulters', w: 1 }, { id: 'disbursedThisMonth', w: 1 }, { id: 'lastBackup', w: 1 }] },
+  { id: 'row-settings', cards: [{ id: 'quickLook', w: 1 }, { id: 'quickSize', w: 1 }, { id: 'quickBehaviour', w: 1 }] },
 ];
 
 export const DEFAULT_ROWS = defaultRows;

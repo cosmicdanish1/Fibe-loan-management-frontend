@@ -90,7 +90,7 @@ function filterMenuItems(items: MenuItem[], allowedActions: string[] | null | un
   }, []);
 }
 
-function filterNavConfig(config: NavItem[], allowedActions: string[] | null | undefined): NavItem[] {
+export function filterNavConfig(config: NavItem[], allowedActions: string[] | null | undefined): NavItem[] {
   return config.reduce<NavItem[]>((acc, navItem) => {
     if (navItem.items.length === 0) {
       // Top-level items with no dropdown (Exit, Settings) act on navItem.action directly.
@@ -133,7 +133,7 @@ const SECTION_ICON: Record<string, React.ReactNode> = {
   reports: <FileText size={15} />, utility: <Wrench size={15} />, help: <HelpCircle size={15} />, settings: <SettingsIcon size={15} />,
 };
 
-function flattenForSearch(config: NavItem[], run: (action: string) => void): SearchItem[] {
+export function flattenForSearch(config: NavItem[], run: (action: string) => void): SearchItem[] {
   const out: SearchItem[] = [];
   const walk = (items: MenuItem[], trail: string[], icon: React.ReactNode) => {
     items.forEach(item => {

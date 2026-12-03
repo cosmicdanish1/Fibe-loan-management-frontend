@@ -1184,6 +1184,43 @@ class ApiService {
     return this.request(`/dashboard-notices/${id}`, { method: 'DELETE' });
   }
 
+  // Society Calendar (ES-745): read-only holidays and events. Only administrators add, change or delete.
+  async getSocietyCalendarAccess(): Promise<ApiResponse> {
+    return this.request('/society-calendar/access');
+  }
+
+  /** `all`: administrators only, includes events for every audience. */
+  async getSocietyCalendarUpcoming(days = 15, all = false): Promise<ApiResponse> {
+    return this.request(`/society-calendar/upcoming?days=${days}${all ? '&all=1' : ''}`);
+  }
+
+  async getSocietyCalendarMonth(year: number, month: number, all = false): Promise<ApiResponse> {
+    return this.request(`/society-calendar/month?year=${year}&month=${month}${all ? '&all=1' : ''}`);
+  }
+
+  async getSocietyCalendarHolidays(year: number, all = false): Promise<ApiResponse> {
+    return this.request(`/society-calendar/holidays?year=${year}${all ? '&all=1' : ''}`);
+  }
+
+  async getSocietyCalendarManage(year: number): Promise<ApiResponse> {
+    return this.request(`/society-calendar/manage?year=${year}`);
+  }
+
+  async saveSocietyCalendarEvent(data: {
+    id?: number; title: string; startDate: string; endDate: string; type: string;
+    message: string; internalNote: string; audience: string; remindDays: number[];
+  }): Promise<ApiResponse> {
+    const { id, ...body } = data;
+    return this.request(id ? `/society-calendar/${id}` : '/society-calendar', {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  async deleteSocietyCalendarEvent(id: number): Promise<ApiResponse> {
+    return this.request(`/society-calendar/${id}`, { method: 'DELETE' });
+  }
+
   // Consolidation methods
   async getConsolidationReport(date: string, outputType?: string): Promise<ApiResponse> {
     const params = new URLSearchParams({ date });
@@ -2000,14 +2037,14 @@ class ApiService {
   }
 
   async resetPassbookPrinting(memberNo: string, accountType?: string): Promise<ApiResponse> {
-    return this.request('/report/passbook-reset', {
+    return this.request('/reports/passbook-reset', {
       method: 'POST',
       body: JSON.stringify({ memberNo, accountType }),
     });
   }
 
   async updatePassbookTracking(memberNo: string, accountType: string, lastLedgerId: number, lastLineNo: number): Promise<ApiResponse> {
-    return this.request('/report/passbook-update-tracking', {
+    return this.request('/reports/passbook-update-tracking', {
       method: 'POST',
       body: JSON.stringify({ memberNo, accountType, lastLedgerId, lastLineNo }),
     });

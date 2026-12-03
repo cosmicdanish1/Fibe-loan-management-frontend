@@ -8,6 +8,7 @@ import {
 } from 'antd';
 import { FONT_OPTIONS } from '../../config/fontOptions';
 import { TopBarLookSettings } from './TopBarLookSettings';
+import { QuickSearchSettings } from './QuickSearchSettings';
 import { onboardingApi, type OnboardingMode, type OnboardingReport, type OnboardingStatus } from '../../features/onboarding/onboardingApi';
 import { getCalmPreference, setCalmPreference } from '../../features/onboarding/calm';
 import { MOTION_STYLES, saveMotion, detectPc, useMotion } from '../../config/motion';
@@ -76,7 +77,13 @@ import {
   getReportPref, setReportPref, resetReportPref, hasCustomPref,
   type ReportViewId,
 } from '../reports/views/reportViews';
+import { TimePicker } from 'antd';
+import dayjs from 'dayjs';
+import { ageText } from '../../service/Utility/DatabaseBackup/lib/backupInsights';
 import { REPORT_TEXT_SIZES, getReportTextSize, setReportTextSize, type ReportTextSizeId } from '../reports/views/reportTextSize';
+import {
+  EMI_VIEWS, getEmiViews, setEmiView, setManyEmiViews, resetEmiViews, hasCustomEmiViews,
+} from '../../service/Utility/EMIChart/lib/emiViews';
 
 // --- Types & Defaults ---
 
@@ -250,12 +257,15 @@ const TAB_META: Record<string, { title: string; subtitle: string; keywords: stri
   dashboard:  { title: tLabel('Dashboard'),  subtitle: tLabel('Widgets, layout, background, art and quick actions'),  keywords: 'widgets quick actions shortcuts background art picture image notice board layout customize' },
   reports:    { title: tLabel('Reports'),    subtitle: tLabel('Which views each report offers, and which one it opens with'), keywords: 'report views legacy pro bento terminal editorial ledger dense cash book layout switch default' },
   alerts:     { title: tLabel('Alert Channels'), subtitle: tLabel('Telegram, Discord and Jira: what is sent and where'), keywords: 'telegram discord jira alerts notifications webhook login logout errors crashes backup day-end licence digest mute turn off on ticket' },
+  quicksearch: { title: tLabel('Quick Search'), subtitle: tLabel('The shortcut search box: key, background and what it shows'), keywords: 'quick search spotlight shortcut hotkey ctrl space blur dim dark background favourites members commands calculator turn off on' },
   system:     { title: tLabel('System & Window'), subtitle: tLabel('Pop-up messages, sounds, windows and the top bar'), keywords: 'notifications toasts pop-up messages sound effects audio chatbot ai assistant window geometry reset layouts top bar search' },
   developer:  { title: tLabel('Developer'),  subtitle: tLabel('Diagnostic windows'),                 keywords: 'analytics realtime monitor console' },
   approvers:  { title: tLabel('Approvers'),  subtitle: tLabel('Approver codes, in the Two-Factor & Approvals window'), keywords: 'approver otp authenticator two-factor 2fa approval code loan closure early closure pass reverse authorised authorized privilege' },
   assistant:  { title: tLabel('AI Assistant'), subtitle: tLabel('Is the assistant working, and what staff asked it'), keywords: 'ai assistant chatbot chat bot gemini groq together health questions log feedback thumbs quota failing' },
   forgot:      { title: tLabel('Forgot Password'), subtitle: tLabel('How users may reset their own password'), keywords: 'forgot password reset recover authenticator otp email code monthly periodic check two-factor 2fa sign in login' },
   onboarding: { title: tLabel('Welcome Tour'), subtitle: tLabel('When the first-login walkthrough starts'), keywords: 'welcome tour walkthrough onboarding first login every login guide help replay' },
+  emichart:   { title: tLabel('Loan Chart'), subtitle: tLabel('What the EMI Chart window shows about a loan'), keywords: 'emi chart loan chart instalment schedule progress ring balance calendar milestones year penalty early closure compare statement graph views customise' },
+  backups:    { title: tLabel('Backups'),    subtitle: tLabel('The automatic nightly backup: on or off, when, and how long to keep'), keywords: 'backup automatic nightly schedule stop start turn off on time keep days retention catch up missed run now database' },
   license:    { title: tLabel('License'),    subtitle: tLabel('Activation and renewal'),             keywords: 'license key activate renew expiry grace customer' },
 };
 
@@ -928,6 +938,210 @@ const ApproversSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> =
         </div>
       </div>
     </Panel>
+  );
+};
+
+export interface BackupScheduleStatus {
+  enabled: boolean; time: string; keepDays: number;
+  lastAttemptAt: string | null; lastStatus: 'success' | 'failed' | null; lastFile: string | null; lastError: string | null;
+  nextRunAt: string | null; overdue: boolean; running: boolean;
+}
+const KEEP_CHOICES = [7, 14, 30, 60, 90, 180, 365];
+
+/** Settings → Backups: the automatic nightly backup. Administrators only. Each change is saved as you make it. */
+export const BackupSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ accent, isAdmin }) => {
+  const { t } = useTranslation();
+  const [st, setSt] = useState<BackupScheduleStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const unwrap = (res: any) => (res && typeof res === 'object' && 'data' in res ? res.data : res);
+  const load = useCallback(async () => {
+    try {
+      const res: any = await apiService.get('/admin/backup/schedule');
+      if (res?.success === false) throw new Error(res.message || res.error || 'failed');
+      setSt(unwrap(res) as BackupScheduleStatus); setError(null);
+    } catch { setError(t('Could not read the backup settings.')); }
+  }, [t]);
+  // read once when the tab opens; the translate function is not a reason to read again
+  useEffect(() => { if (isAdmin) void load(); }, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  // while a backup runs, look again every few seconds so the result shows up by itself
+  useEffect(() => {
+    if (!st?.running) return;
+    const id = window.setInterval(() => { void load(); }, 4000);
+    return () => window.clearInterval(id);
+  }, [st?.running]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const change = async (patch: Partial<Pick<BackupScheduleStatus, 'enabled' | 'time' | 'keepDays'>>) => {
+    setSaving(true); setError(null);
+    try {
+      const res: any = await apiService.put('/admin/backup/schedule', patch);
+      if (res?.success === false) throw new Error(res.message || res.error || 'failed');
+      setSt(unwrap(res) as BackupScheduleStatus);
+    } catch (e: any) { setError(e?.message ? String(e.message) : t('Could not save the backup settings.')); }
+    finally { setSaving(false); }
+  };
+
+  const runNow = async () => {
+    setError(null);
+    try {
+      const res: any = await apiService.post('/admin/backup/schedule/run-now', {});
+      if (res?.success === false) throw new Error(res.message || res.error || 'failed');
+      setSt(unwrap(res) as BackupScheduleStatus);
+    } catch (e: any) { setError(e?.message ? String(e.message) : t('Could not start the backup.')); }
+  };
+
+  if (!isAdmin) {
+    return (
+      <Panel icon={<Clock size={16} />} tint="#0ea5e9" title={t('Backups')} subtitle="Administrators only">
+        <p className="fz-body" style={{ color: C.dim }}>{t('Only an administrator can change the automatic backup.')}</p>
+      </Panel>
+    );
+  }
+
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+  const chip = (on: boolean) => ({
+    height: 28, border: `1px solid ${on ? accent : C.border}`, background: on ? `color-mix(in srgb, ${accent} 18%, transparent)` : 'transparent', color: on ? C.textStrong : C.dim,
+  });
+
+  return (
+    <div className="space-y-5">
+      <p className="fz-small" style={{ color: C.dim }}>
+        {t('A backup is made every night at the time you choose. If the computer was off at that time, the backup is made as soon as the program is running again. A failed backup is tried again after an hour, up to three times. Backups are kept as set below; manual backups are never deleted by this.')}
+      </p>
+      {error ? <p className="fz-small" role="alert" style={{ color: C.red }}>{error}</p> : null}
+
+      <Panel icon={<Clock size={16} />} tint="#0ea5e9" title={t('Automatic backup')} subtitle={st?.enabled ? t('On') : st ? t('Off') : t('Loading')}>
+        {st ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="fz-body font-semibold" style={{ color: C.textStrong }}>{t('Make a backup every night')}</p>
+                <p className="fz-tiny" style={{ color: C.dimmer }}>{st.enabled ? t('Switch it off to stop automatic backups. Backups made by hand still work.') : t('Automatic backups are stopped. Nothing is backed up unless you do it.')}</p>
+              </div>
+              <Toggle on={st.enabled} onChange={(v) => void change({ enabled: v })} accent={accent} label={t('Automatic backup')} />
+            </div>
+
+            <div className="flex items-center justify-between gap-4" style={{ opacity: st.enabled ? 1 : 0.55 }}>
+              <div>
+                <p className="fz-body font-semibold" style={{ color: C.textStrong }}>{t('Time')}</p>
+                <p className="fz-tiny" style={{ color: C.dimmer }}>{t('Pick a time when nobody is working.')}</p>
+              </div>
+              <TimePicker value={dayjs(st.time, 'HH:mm')} format="HH:mm" allowClear={false} minuteStep={5} disabled={!st.enabled || saving}
+                aria-label={t('Backup time')} onChange={(v) => { if (v) void change({ time: v.format('HH:mm') }); }} />
+            </div>
+
+            <div style={{ opacity: st.enabled ? 1 : 0.55 }}>
+              <p className="fz-body font-semibold" style={{ color: C.textStrong }}>{t('Keep automatic backups for')}</p>
+              <div className="flex flex-wrap gap-2 mt-2" role="radiogroup" aria-label={t('Days to keep')}>
+                {KEEP_CHOICES.map((d) => (
+                  <button key={d} type="button" role="radio" aria-checked={st.keepDays === d} disabled={!st.enabled || saving} onClick={() => void change({ keepDays: d })}
+                    className="rounded-lg px-3 fz-tiny font-semibold cursor-pointer" style={chip(st.keepDays === d)}>{t('{{1}} days', { 1: d })}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </Panel>
+
+      <Panel icon={<Clock size={16} />} tint="#0ea5e9" title={t('Status')} subtitle={t('The last automatic backup and the next one')}
+        right={st ? (
+          <button type="button" disabled={st.running} onClick={() => void runNow()} className="rounded-lg px-3 fz-tiny font-semibold flex items-center gap-2 cursor-pointer"
+            style={{ height: 28, border: `1px solid ${C.border}`, background: C.fill, color: C.text, opacity: st.running ? 0.6 : 1 }}>
+            {st.running ? <RotateCcw size={12} className="settings-spin" /> : null} {st.running ? t('Backing up') : t('Back up now')}
+          </button>
+        ) : undefined}>
+        {st ? (
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="fz-small" style={{ color: C.dim }}>{t('Last attempt')}</span>
+              <span className="fz-body font-semibold" style={{ color: st.lastStatus === 'failed' ? C.red : C.textStrong }}>
+                {st.lastAttemptAt ? `${when(st.lastAttemptAt)} · ${ageText(st.lastAttemptAt)}` : t('Never')}
+                {st.lastStatus ? ' · ' + (st.lastStatus === 'success' ? t('done') : t('failed')) : ''}
+              </span>
+            </div>
+            {st.lastFile && st.lastStatus === 'success' ? (
+              <div className="flex items-baseline justify-between gap-4"><span className="fz-small" style={{ color: C.dim }}>{t('File')}</span><span className="fz-small" style={{ color: C.text, wordBreak: 'break-all' }}>{st.lastFile}</span></div>
+            ) : null}
+            {st.lastError ? <p className="fz-small" role="status" style={{ color: C.red }}>{st.lastError}</p> : null}
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="fz-small" style={{ color: C.dim }}>{t('Next backup')}</span>
+              <span className="fz-body font-semibold" style={{ color: C.textStrong }}>{st.enabled ? when(st.nextRunAt) : t('Stopped')}</span>
+            </div>
+            {st.enabled && st.overdue && !st.running ? <p className="fz-small" role="status" style={{ color: C.amber ?? C.dim }}>{t('A backup is overdue. It starts within a minute.')}</p> : null}
+          </div>
+        ) : <p className="fz-small" style={{ color: C.dim }}>{t('Loading')}</p>}
+      </Panel>
+    </div>
+  );
+};
+
+/** Settings → Loan Chart: which parts of the EMI Chart window you see. Saved as you click. */
+export const EmiChartSettingsSection: React.FC<{ accent: string }> = ({ accent }) => {
+  const { t } = useTranslation();
+  const [, setTick] = useState(0);
+  const refresh = () => setTick(n => n + 1);
+  const pref = getEmiViews();
+  const total = EMI_VIEWS.length;
+  const on = EMI_VIEWS.filter(v => pref[v.id]).length;
+  const groups = Array.from(new Set(EMI_VIEWS.map(v => v.group)));
+
+  return (
+    <div className="space-y-5">
+      <p className="fz-small" style={{ color: C.dim }}>
+        {t('Choose what the EMI Chart window shows about a loan. The instalment table and the Still to pay figure are always there. Choices are saved on this computer for your login and apply straight away, also to an EMI Chart window that is already open.')}
+      </p>
+      <Panel
+        icon={<BarChart2 size={16} />}
+        tint="#14b8a6"
+        title={t('EMI Chart')}
+        subtitle={t('Turn a part off and it disappears from the window')}
+        right={
+          <>
+            <Counter>{t('{{1}} / {{2}} shown', { 1: on, 2: total })}</Counter>
+            <button type="button" onClick={() => { setManyEmiViews(EMI_VIEWS.map(v => v.id), true); refresh(); }}
+              className="rounded-lg px-3 fz-tiny font-semibold cursor-pointer" style={{ height: 28, border: `1px solid ${C.border}`, background: C.fill, color: C.text }}>
+              {t('Show all')}
+            </button>
+            <button type="button" onClick={() => { setManyEmiViews(EMI_VIEWS.map(v => v.id), false); refresh(); }}
+              className="rounded-lg px-3 fz-tiny font-semibold cursor-pointer" style={{ height: 28, border: `1px solid ${C.border}`, background: C.fill, color: C.text }}>
+              {t('Hide all')}
+            </button>
+            {hasCustomEmiViews() && (
+              <button type="button" onClick={() => { resetEmiViews(); refresh(); }}
+                className="rounded-lg px-3 fz-tiny font-semibold flex items-center gap-2 cursor-pointer" style={{ height: 28, border: `1px solid ${C.border}`, background: C.fill, color: C.text }}>
+                <RotateCcw size={12} /> {t('Reset')}
+              </button>
+            )}
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {groups.map(group => (
+            <div key={group}>
+              <p className="fz-tiny font-semibold mb-2" style={{ color: C.dim }}>{t(group)}</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {EMI_VIEWS.filter(v => v.group === group).map(v => {
+                  const checked = pref[v.id];
+                  return (
+                    <div key={v.id} className="rounded-xl p-3 flex items-center gap-3"
+                      style={checked
+                        ? { border: `1px solid color-mix(in srgb, ${accent} 45%, transparent)`, background: `color-mix(in srgb, ${accent} 9%, transparent)` }
+                        : { border: `1px solid ${C.border}`, background: C.fillSoft, opacity: 0.75 }}>
+                      <div className="flex-1 min-w-0">
+                        <p className="fz-tiny font-semibold leading-none" style={{ color: checked ? C.textStrong : C.dim }}>{t(v.label)}</p>
+                        <p className="fz-tiny mt-1" style={{ color: C.dimmer }}>{t(v.desc)}</p>
+                      </div>
+                      <Toggle on={checked} onChange={val => { setEmiView(v.id, val); refresh(); }} accent={accent} label={t('{{1}} in the EMI Chart', { 1: v.label })} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Panel>
+    </div>
   );
 };
 
@@ -2059,9 +2273,12 @@ const SettingsPage: React.FC = () => {
     { key: 'appearance', label: t('Appearance'),      Icon: Palette,   gradient: 'linear-gradient(135deg,#6366f1,#818cf8)' },
     { key: 'dashboard',  label: t('Dashboard'),       Icon: BarChart2, gradient: 'linear-gradient(135deg,#10b981,#34d399)' },
     { key: 'reports',    label: t('Reports'),         Icon: FileText,  gradient: 'linear-gradient(135deg,#ec4899,#f472b6)' },
+    { key: 'emichart',   label: t('Loan Chart'),      Icon: BarChart2, gradient: 'linear-gradient(135deg,#14b8a6,#2dd4bf)' },
+    { key: 'backups',    label: t('Backups'),         Icon: Clock,     gradient: 'linear-gradient(135deg,#0ea5e9,#38bdf8)', adminOnly: true },
     { key: 'language',   label: t('Language'),        Icon: Languages, gradient: 'linear-gradient(135deg,#6366f1,#a5b4fc)' },
     { key: 'system',     label: t('System & Window'), Icon: Monitor,   gradient: 'linear-gradient(135deg,#f59e0b,#fbbf24)' },
-    { key: 'alerts',     label: t('Notifications'),   Icon: Bell,      gradient: 'linear-gradient(135deg,#229ed9,#4fc3f7)', adminOnly: true },
+    { key: 'quicksearch', label: t('Quick Search'),   Icon: Command,   gradient: 'linear-gradient(135deg,#8b5cf6,#c084fc)' },
+    { key: 'alerts',     label: t('Notifications'),   Icon: Bell,     gradient: 'linear-gradient(135deg,#229ed9,#4fc3f7)', adminOnly: true },
     { key: 'approvers',  label: t('Approvers'),       Icon: ShieldCheck, gradient: 'linear-gradient(135deg,#8b5cf6,#a78bfa)', adminOnly: true },
     { key: 'assistant',  label: t('AI Assistant'),    Icon: MessageSquare, gradient: 'linear-gradient(135deg,#6366f1,#8b5cf6)', adminOnly: true },
     { key: 'forgot',     label: t('Forgot Password'), Icon: KeyRound,   gradient: 'linear-gradient(135deg,#f59e0b,#fbbf24)', adminOnly: true },
@@ -2616,6 +2833,7 @@ const SettingsPage: React.FC = () => {
       { key: 'fyBanner'     as const, label: t(CARD_LABELS.fyBanner),      desc: 'Financial year banner with progress',  Icon: Calendar },
       { key: 'quickActions' as const, label: t(CARD_LABELS.quickActions),     desc: 'Configurable one-click shortcut buttons', Icon: Zap },
       { key: 'noticeBoard'  as const, label: t(CARD_LABELS.noticeBoard),      desc: 'Admin notices & sticky notes',          Icon: Bell },
+      { key: 'societyCalendar' as const, label: t(CARD_LABELS.societyCalendar), desc: 'Upcoming holidays and society events',  Icon: Calendar },
       { key: 'shortcuts'    as const, label: t(CARD_LABELS.shortcuts),desc: 'Hotkey reference panel',                Icon: Command },
       { key: 'activeMembers'        as const, label: t(CARD_LABELS.activeMembers),        desc: 'Current active member count',        Icon: Users },
       { key: 'sanctionedLoans'      as const, label: t(CARD_LABELS.sanctionedLoans),      desc: 'Pending disbursal, by loan type',    Icon: Landmark },
@@ -2637,6 +2855,9 @@ const SettingsPage: React.FC = () => {
       { key: 'topDefaulters'       as const, label: t(CARD_LABELS.topDefaulters),       desc: 'The five longest-overdue loans',     Icon: AlertTriangle },
       { key: 'disbursedThisMonth'  as const, label: t(CARD_LABELS.disbursedThisMonth),      desc: 'Loans paid out this month, latest first', Icon: Landmark },
       { key: 'lastBackup'          as const, label: t(CARD_LABELS.lastBackup), desc: 'When the last backup was taken and how old it is', Icon: Clock },
+      { key: 'quickLook'           as const, label: t(CARD_LABELS.quickLook),      desc: 'Light or dark, accent colour, shadows and bold text', Icon: Palette },
+      { key: 'quickSize'           as const, label: t(CARD_LABELS.quickSize),      desc: 'Text size and report text size', Icon: Type },
+      { key: 'quickBehaviour'      as const, label: t(CARD_LABELS.quickBehaviour), desc: 'Language, calm mode and the welcome tour', Icon: Monitor },
     ];
 
     const categories = Array.from(new Set(ALL_QUICK_ACTION_DEFS.map(d => d.category)));
@@ -2650,7 +2871,7 @@ const SettingsPage: React.FC = () => {
           tint="#818cf8"
           title={t('Dashboard Widgets')}
           subtitle="Choose which panels are visible on your dashboard"
-          right={<Counter>{t('{{1}} / {{2}} on', { 1: Object.values(widgetConfig).filter(Boolean).length, 2: WIDGET_DEFS.length })}</Counter>}
+          right={<Counter>{t('{{1}} / {{2}} on', { 1: WIDGET_DEFS.filter(w => widgetConfig[w.key]).length, 2: WIDGET_DEFS.length })}</Counter>}
         >
           <div className="grid grid-cols-2 gap-2.5">
             {WIDGET_DEFS.map(({ key, label, desc, Icon }) => {
@@ -3271,8 +3492,15 @@ const SettingsPage: React.FC = () => {
               {activeTab === 'appearance' && renderAppearance()}
               {activeTab === 'dashboard' && renderDashboard()}
               {activeTab === 'reports' && <ReportViewsSettingsSection accent={accent} />}
+              {activeTab === 'emichart' && <EmiChartSettingsSection accent={accent} />}
+              {activeTab === 'backups' && <BackupSettingsSection accent={accent} isAdmin={isAdmin} />}
               {activeTab === 'language' && <LanguageSettingsSection accent={accent} />}
               {activeTab === 'system' && renderSystem()}
+              {activeTab === 'quicksearch' && (
+                <Panel icon={<Command size={16} />} tint="#a78bfa" title={t('Quick Search')} subtitle={t('Open a search box from anywhere with a shortcut')}>
+                  <QuickSearchSettings accent={accent} />
+                </Panel>
+              )}
               {activeTab === 'alerts' && <AlertSettingsSection accent={accent} isAdmin={isAdmin} />}
               {activeTab === 'approvers' && <ApproversSettingsSection accent={accent} isAdmin={isAdmin} />}
               {activeTab === 'assistant' && <AiAssistantSettingsSection accent={accent} isAdmin={isAdmin} />}

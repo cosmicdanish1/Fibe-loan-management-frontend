@@ -157,6 +157,7 @@ export const ACTION_ROUTE_MAP: Record<string, { route: string; electronMethod: s
   'NOTIFICATION_CENTRE': { route: '/utility/notification-centre', electronMethod: 'openNewWindow' },
   'SUPPORT_DESK': { route: '/utility/support-desk', electronMethod: 'openNewWindow' },
   'SYSTEM_UPDATE': { route: '/utility/system-update', electronMethod: 'openNewWindow' },
+  'SOCIETY_CALENDAR': { route: '/utility/society-calendar', electronMethod: 'openNewWindow' },
   // Help Routes
   'ABOUT': { route: '/help/about', electronMethod: 'openNewWindow' },
   'CONTENTS': { route: '/help/contents', electronMethod: 'openNewWindow' },

@@ -40,7 +40,8 @@ const validSendChannels = [
   'motion-preference',
   'renderer-logs',
   'toolbar-register-state',
-  'toolbar-trigger-save'
+  'toolbar-trigger-save',
+  'quick-search-hide'
 ];
 
 const validReceiveChannels = [
@@ -51,7 +52,9 @@ const validReceiveChannels = [
   'toolbar-state-changed',
   'toolbar-do-save',
   'updater:state',
-  'window-revealed'
+  'window-revealed',
+  'quick-search-shown',
+  'quick-search-closing'
 ];
 
 const validInvokeChannels = [
@@ -74,7 +77,9 @@ const validInvokeChannels = [
   'updater:get-state',
   'updater:check',
   'updater:download',
-  'updater:install'
+  'updater:install',
+  'quick-search-get-config',
+  'quick-search-set-config'
 ];
 
 // Validate IPC channel names
@@ -225,6 +230,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Settings
   openSettingsWindow: () => secureIpcRenderer.send('open-settings-window'),
+
+  // Quick Search (Ctrl+Space box)
+  quickSearch: {
+    getConfig: () => secureIpcRenderer.invoke('quick-search-get-config'),
+    setConfig: (patch: Record<string, unknown>) =>
+      secureIpcRenderer.invoke('quick-search-set-config', patch),
+    hide: () => secureIpcRenderer.send('quick-search-hide'),
+    // The main process sends { config, shot } each time the box is shown (shot = screen picture for the blur, or null).
+    onShown: (cb: (payload: any) => void) =>
+      secureIpcRenderer.on('quick-search-shown', (_event: unknown, payload: unknown) => cb(payload)),
+    // The main process asks the page to fade out (focus lost, or the shortcut pressed again).
+    onClosing: (cb: () => void) => secureIpcRenderer.on('quick-search-closing', () => cb()),
+  },
 
   onSettingsUpdate: (callback: (settings: unknown) => void) => {
     if (typeof callback === 'function') {

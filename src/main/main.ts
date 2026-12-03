@@ -8,6 +8,7 @@ import { randomUUID, createHash } from 'crypto';
 import { initMainLogger, resolveLogDir } from './logger';
 import { initUpdater } from './updater';
 import { scanWithWia } from './scanner';
+import { initQuickSearch, setSessionActive as setQuickSearchSession } from './quickSearch';
 
 // Dev vs packaged — use Electron's built-in flag instead of the external
 // `electron-is-dev` module (which isn't a production dep, so it's absent from
@@ -550,6 +551,9 @@ function createWindow(): void {
     // This allows other windows to appear above it when needed
     mainWindow?.setAlwaysOnTop(false);
 
+    // Quick Search (Ctrl+Space) exists only while a user is logged in and the dashboard is open.
+    setQuickSearchSession(true);
+
     console.log('[DEBUG] Dashboard window opened in maximized mode');
   })
 
@@ -558,6 +562,9 @@ function createWindow(): void {
   // dialog reopens instead (see isLoggingOut / 'auth-logout' handler below).
   mainWindow.on('closed', () => {
     console.log('[DEBUG] Main dashboard window closed');
+
+    // Logout or quit: Quick Search goes away with the session (shortcut unregistered, box destroyed).
+    setQuickSearchSession(false);
 
     // Close all other windows immediately
     const allWindows = BrowserWindow.getAllWindows();
@@ -910,6 +917,7 @@ const WINDOW_CONFIGS: Record<string, {
   '/utility/interest-receivable-received-statement': { title: 'Interest Receivable/Received Statement', frameless: false, width: 1200, height: 850 },
   '/utility/support-desk': { title: 'Support Desk', frameless: false, width: 1100, height: 780, resizable: true, singleton: true },
   '/utility/system-update': { title: 'System Update', frameless: false, width: 900, height: 720, resizable: true, singleton: true },
+  '/utility/society-calendar': { title: 'Society Calendar', frameless: false, width: 1100, height: 780, resizable: true, singleton: true },
 
   // ===== HELP SECTION =====
 
@@ -2197,6 +2205,7 @@ app.whenReady().then(async () => {
   }
 
   initUpdater({ resolveServerUrl })
+  initQuickSearch({ buildUrl: constructURL, preloadPath: PRELOAD_PATH, userDataDir: app.getPath('userData') })
 
   // Start at the logon dialog — the dashboard is only built once credentials
   // check out (see the 'login-success' handler).

@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { apiService } from '../../../../services/api';
 import { Calendar, Search as SearchIcon, Wallet, CalendarCheck, ShieldCheck, Landmark, ReceiptText } from 'lucide-react';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import AwDialog from '../../../../components/shared/kit/AwDialog';
@@ -35,6 +36,17 @@ const RdRepayment: React.FC = () => {
     const [selected, setSelected] = useState<RdPendingInstallmentRow | null>(null);
     const [amount, setAmount] = useState('');
     const [payDate, setPayDate] = useState(toInputDate(new Date()));
+    // ES-615: the payment is dated by the server on the Day-End working date (or today when Day End > Date settings says so
+    // for RD/CD Repayment); the date shown is the one the server will use, and it can not be changed here.
+    const postingDayRef = useRef<string | null>(null);
+    useEffect(() => {
+        let alive = true;
+        apiService.getPostingDate('RD_REPAYMENT').then((res: any) => {
+            const d = res?.data?.date ?? res?.data?.data?.date;
+            if (alive && res?.success && typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) { postingDayRef.current = d; setPayDate(d); }
+        }).catch(() => undefined);
+        return () => { alive = false; };
+    }, []);
     const [narration, setNarration] = useState('');
     const [setupOpen, setSetupOpen] = useState(false);
     const [setupAmount, setSetupAmount] = useState('');
@@ -73,7 +85,7 @@ const RdRepayment: React.FC = () => {
         const rem = remainingOf(row);
         setSelected(row);
         setAmount(rem > 0 ? String(rem) : '');
-        setPayDate(toInputDate(new Date()));
+        setPayDate(postingDayRef.current ?? toInputDate(new Date()));
         setNarration('');
     };
 
@@ -83,7 +95,7 @@ const RdRepayment: React.FC = () => {
 
     const submitPayment = async () => {
         if (!selected || !amountOk) return;
-        const ok = await recordPayment(selected.installmentMonth, selected.installmentYear, amountNum, recordedBy, narration || undefined, payDate || undefined);
+        const ok = await recordPayment(selected.installmentMonth, selected.installmentYear, amountNum, recordedBy, narration || undefined);
         // Keep the dialog and the typed amount/narration open when recording failed so the operator can retry
         if (ok) setSelected(null);
     };
@@ -306,8 +318,8 @@ const RdRepayment: React.FC = () => {
                                     onChange={e => setAmount(e.target.value)} className="aw-input" autoFocus />
                             </div>
                             <div>
-                                <label className="aw-label" htmlFor="rr-date">{t('Payment date')}</label>
-                                <DateInput id="rr-date"  value={payDate} max={toInputDate(new Date())}
+                                <label className="aw-label" htmlFor="rr-date">{t('Working Date')}</label>
+                                <DateInput id="rr-date"  value={payDate} disabled
                                     onChange={e => setPayDate(e.target.value)} className="aw-input" />
                             </div>
                         </div>

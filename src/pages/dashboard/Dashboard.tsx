@@ -25,6 +25,8 @@ import {
   MonthEndOutstandingWidget, MemberBalanceDistributionWidget,
 } from './AnalyticsWidgets';
 import NoticeBoardCard from './NoticeBoardCard';
+import SocietyCalendarCard from './SocietyCalendarCard';
+import { QuickLookWidget, QuickSizeWidget, QuickBehaviourWidget } from './QuickSettingsWidget';
 import BentoGrid from './BentoGrid';
 import { loadArtConfig, saveArtConfig, resolveArt, resolveCardPicture, loadCustomArt, type ArtConfig } from './dashboardArt';
 import { useArtParallax } from './useArtParallax';
@@ -330,6 +332,7 @@ const Dashboard: React.FC = () => {
             </section>
     ),
     noticeBoard: <NoticeBoardCard />,
+    societyCalendar: <SocietyCalendarCard onOpen={() => openWindow('/utility/society-calendar')} />,
     shortcuts: (
                 <section className="aw-card">
                   <div className="aw-card-head">
@@ -374,6 +377,9 @@ const Dashboard: React.FC = () => {
     topDefaulters: <TopDefaultersWidget onOpen={route => openWindow(route)} />,
     disbursedThisMonth: <DisbursedThisMonthWidget onOpen={route => openWindow(route)} />,
     lastBackup: <LastBackupWidget onOpen={route => openWindow(route)} />,
+    quickLook: <QuickLookWidget />,
+    quickSize: <QuickSizeWidget />,
+    quickBehaviour: <QuickBehaviourWidget />,
   };
 
   return (
