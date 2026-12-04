@@ -29,7 +29,7 @@ const RECEIPT_TYPES = [
 ];
 
 const ReceiptForm: React.FC<ReceiptHookReturn> = ({
-    formData, totalAmount, bankHeads, lastSaved, isLoadingMember,
+    formData, totalAmount, bankHeads, lastSaved, isLoadingMember, demandNote,
     updateField, handleMemberSelect,
     addRow, updateRow, removeRow,
     handleSave, handleCancel, handleExit,
@@ -141,6 +141,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                                     </button>
                                 </div>
                                 {isLoadingMember && <p className="aw-meta" style={{ marginTop: 4 }}>{t('Loading…')}</p>}
+                                {demandNote && <p className="aw-meta" role="status" style={{ marginTop: 4, color: demandNote.tone === 'warn' ? 'var(--aw-warning)' : undefined }}>{demandNote.text}</p>}
                                 {formData.memberName && !isLoadingMember && !isGeneral && (
                                     <p className="aw-strong aw-fade-in" style={{ marginTop: 4, color: 'var(--aw-accent)' }}>{formData.memberName}</p>
                                 )}

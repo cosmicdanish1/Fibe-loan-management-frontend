@@ -41,6 +41,26 @@ const UsersPanel: React.FC<{ isAdmin: boolean; onOpenPolicy?: (() => void) | und
     finally { setPwBusy(false); }
   };
 
+  // ES-777: Reset / Unlock need the acting person's own password and a current approver code
+  const [proof, setProof] = useState<{ kind: 'reset' | 'unlock'; user: UserRow } | null>(null);
+  const [proofPw, setProofPw] = useState('');
+  const [proofCode, setProofCode] = useState('');
+  const [proofErr, setProofErr] = useState('');
+  const [proofBusy, setProofBusy] = useState(false);
+  const closeProof = () => { setProof(null); setProofPw(''); setProofCode(''); setProofErr(''); };
+  const submitProof = async () => {
+    if (!proof) return;
+    setProofBusy(true); setProofErr('');
+    try {
+      const u = proof.user;
+      if (proof.kind === 'unlock') await apiService.twoFaAdminUnlock(u.userid, proofPw, proofCode.trim());
+      else await apiService.twoFaAdminReset(u.userid, proofPw, proofCode.trim());
+      flash('ok', proof.kind === 'unlock' ? `${u.username} unlocked` : `2FA reset for ${u.username}. They can now sign in with their password and set up again. If they also forgot their password, set a temporary one in Create / Modify Users.`);
+      closeProof(); await load();
+    } catch (e) { setProofErr(e instanceof Error ? e.message : 'Failed'); }
+    finally { setProofBusy(false); }
+  };
+
   const flash = (kind: 'ok' | 'err', text: string) => {
     setMsg({ kind, text });
     window.setTimeout(() => setMsg((m) => (m && m.text === text ? null : m)), 6000);
@@ -126,14 +146,14 @@ const UsersPanel: React.FC<{ isAdmin: boolean; onOpenPolicy?: (() => void) | und
                       </button>
                     )}
                     {u.locked && (
-                      <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={() => act(() => apiService.twoFaAdminUnlock(u.userid), `${u.username} unlocked`)}>
+                      <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={() => setProof({ kind: 'unlock', user: u })}>
                         <Unlock size={12} /> {t('Unlock')}
                       </button>
                     )}
                     {u.enrolled && (
                       <button type="button" className="aw-btn aw-btn-danger aw-btn-sm" onClick={() => {
                         if (window.confirm(t('Reset two-factor authentication for {{1}}? Their authenticator and recovery codes will be removed and they must set it up again. Before you continue, make sure you are really speaking to {{2}} (call them back or see them in person). Anyone who can read out a name could otherwise ask for a reset.', { 1: u.username, 2: u.username }))) {
-                          void act(() => apiService.twoFaAdminReset(u.userid), `2FA reset for ${u.username}. They can now sign in with their password and set up again. If they also forgot their password, set a temporary one in Create / Modify Users.`);
+                          setProof({ kind: 'reset', user: u });
                         }
                       }}>
                         <RotateCcw size={12} /> {t('Reset')}
@@ -160,6 +180,23 @@ const UsersPanel: React.FC<{ isAdmin: boolean; onOpenPolicy?: (() => void) | und
             <div className="aw-btn-row">
               <button type="button" className="aw-btn aw-btn-secondary" onClick={closePw}>{t('Cancel')}</button>
               <button type="submit" className="aw-btn aw-btn-primary" disabled={pwBusy || !pw1}>{pwBusy && <RotateCcw size={13} className="aw-spin" />} {t('Reset password')}</button>
+            </div>
+          </form>
+        )}
+      </AwDialog>
+
+      <AwDialog open={!!proof} title={proof?.kind === 'unlock' ? t('Unlock') : t('Reset two-factor')} onClose={closeProof} icon={<Unlock size={14} />} maxWidth="28rem" compact>
+        {proof && (
+          <form className="aw-stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); void submitProof(); }}>
+            <p className="aw-meta">{t('Enter your login password and the current authenticator code of an approver for')} <strong>{proof.user.username}</strong>. {t('If no other approver exists, the password alone is enough.')}</p>
+            <label className="aw-label" htmlFor="tfp-pw">{t('Your password')}</label>
+            <PasswordInput id="tfp-pw" className="aw-input" autoFocus value={proofPw} onChange={(e) => setProofPw(e.target.value)} />
+            <label className="aw-label" htmlFor="tfp-code">{t('Approver code')}</label>
+            <input id="tfp-code" className="aw-input" inputMode="numeric" autoComplete="one-time-code" maxLength={20} value={proofCode} onChange={(e) => setProofCode(e.target.value)} />
+            {proofErr && <div className="aw-alert aw-alert-danger" role="alert"><AlertCircle size={16} /><div>{proofErr}</div></div>}
+            <div className="aw-btn-row">
+              <button type="button" className="aw-btn aw-btn-secondary" onClick={closeProof}>{t('Cancel')}</button>
+              <button type="submit" className="aw-btn aw-btn-primary" disabled={proofBusy || !proofPw}>{proofBusy && <RotateCcw size={13} className="aw-spin" />} {proof.kind === 'unlock' ? t('Unlock') : t('Reset')}</button>
             </div>
           </form>
         )}

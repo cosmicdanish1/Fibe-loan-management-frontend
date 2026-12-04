@@ -158,7 +158,7 @@ const PLYearEndProcessContent: React.FC = () => {
 
     setIsPosting(true);
     try {
-      const res = await apiService.initiatePLYearEndProcess();
+      const res = await apiService.initiatePLYearEndProcess(fy.yearCode);
       if (res.success) {
         await showDialog('info', t('Year End Posted'), (res.data as any)?.message || t('P&L Year End Process completed.'));
         await fetchFy();

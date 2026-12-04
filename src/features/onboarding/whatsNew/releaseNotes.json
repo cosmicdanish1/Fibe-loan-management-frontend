@@ -2,6 +2,21 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.28.0",
+      "date": "2026-12-05",
+      "title": "Demand Receipt loads the member demand, 2FA reset needs approval, Year End uses the chosen year",
+      "new": [
+        "Receipt window, Demand Receipt tab: after you pick a member and month, that member's generated demand is filled into the rows for you. A note under the member says if no demand exists, if it is already posted, or if part of it is on other heads that you must add by hand (ES-27).",
+        "Two Factor Settings window, Users panel: Reset and Unlock now open a box asking for your own login password and an approver's current authenticator code before the change is made (ES-777)."
+      ],
+      "improved": [
+        "P&L Year End Process window: the process now runs for the financial year you selected instead of leaving the choice to the server (ES-771, ES-775)."
+      ],
+      "fixed": [
+        "Updation Ledger Posting window: if the server refuses the posting, the window now shows the refusal instead of a Successful message (ES-763)."
+      ]
+    },
+    {
       "version": "1.27.0",
       "date": "2026-12-05",
       "title": "Member Balance Transfer saved for passing, rejected vouchers record, faster voucher lists",

@@ -164,6 +164,8 @@ export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
 
             const result = await resp.json();
             const data = result.data || result;
+            // ES-763: never show "Successful" for a reply that says it was not
+            if (data?.success === false) throw new Error(data.message || 'Ledger posting was refused.');
 
             await showDialog('info', 'electron-react-ts', t('Ledger Posting Successful!'),
                 `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +

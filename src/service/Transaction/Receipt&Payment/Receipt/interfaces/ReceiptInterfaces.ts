@@ -42,6 +42,8 @@ export interface ReceiptHookReturn {
   bankHeads: { code: string; name: string }[];
   lastSaved: { voucherNo: string; memberNo: string; memberName: string; total: number } | null;
   isLoadingMember: boolean;
+  /** ES-27: what the Demand Receipt tab found for the chosen member / month (shown under the member). */
+  demandNote: { tone: 'info' | 'warn'; text: string } | null;
   updateField: (field: keyof ReceiptData, value: any) => void;
   handleMemberSelect: (memberNo: string, memberData?: any) => void;
   addRow: () => void;

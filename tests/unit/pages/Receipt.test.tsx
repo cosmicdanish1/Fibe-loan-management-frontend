@@ -11,6 +11,7 @@ const { api, dialog } = vi.hoisted(() => ({
     getHeadList: vi.fn(),
     saveReceipt: vi.fn(),
     getPostingDate: vi.fn(),
+    getDemandDues: vi.fn(),
   },
   dialog: vi.fn(),
 }));
@@ -53,6 +54,7 @@ describe('Receipt window', () => {
     api.get.mockResolvedValue({ success: true, data: { data: { loan_summary: { rln_balance: '200000.00', eln_balance: '0.00' } } } });
     api.saveReceipt.mockResolvedValue({ success: true, data: { voucherNo: 'R58900' } });
     api.getPostingDate.mockResolvedValue({ success: true, data: { date: '2026-08-25' } });
+    api.getDemandDues.mockResolvedValue({ success: true, data: { found: false, posted: false, lines: [], total: 0, unmappedAmount: 0 } });
   });
 
   it('shows the three tabs, the sections and that the voucher is held until passed', async () => {
@@ -151,6 +153,39 @@ describe('Receipt window', () => {
     expect(p.receiptType).toBe('demand');
     expect(p.month).toMatch(/^[A-Z]{3}$/);
     expect(String(p.year)).toMatch(/^\d{4}$/);
+  });
+
+  it('ES-27: Demand Receipt loads the member demand for the month into the rows, and saves them', async () => {
+    api.getDemandDues.mockResolvedValue({ success: true, data: { found: true, posted: false, total: 1500, unmappedAmount: 0, lines: [
+      { code: 'L1004', accType: 'CD', description: 'Compulsory Deposit (RD/CD)', amount: 1000 },
+      { code: 'A1002', accType: 'RLN', description: 'Regular Loan', amount: 500 },
+    ] } });
+    render(<Receipt />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Demand Receipt' }));
+    await selectMember();
+    expect(await screen.findByText(/Demand for .* loaded: ₹1500/)).toBeInTheDocument();
+    expect(api.getDemandDues).toHaveBeenCalledWith('610031566', expect.stringMatching(/^[A-Z]{3}$/), expect.stringMatching(/^\d{4}$/));
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
+    await waitFor(() => expect(api.saveReceipt).toHaveBeenCalled());
+    const p = api.saveReceipt.mock.calls[0][0];
+    expect(p.rows.map((x: any) => [x.code, Number(x.amount)])).toEqual([['L1004', 1000], ['A1002', 500]]);
+  });
+
+  it('ES-27: says so when the demand is already posted, and loads nothing', async () => {
+    api.getDemandDues.mockResolvedValue({ success: true, data: { found: true, posted: true, lines: [], total: 0, unmappedAmount: 0 } });
+    render(<Receipt />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Demand Receipt' }));
+    await selectMember();
+    expect(await screen.findByText(/already posted for this member/)).toBeInTheDocument();
+  });
+
+  it('ES-27: warns when part of the demand is on heads that are not loaded', async () => {
+    api.getDemandDues.mockResolvedValue({ success: true, data: { found: true, posted: false, total: 1600, unmappedAmount: 100,
+      lines: [{ code: 'L1004', accType: 'CD', description: 'x', amount: 1500 }] } });
+    render(<Receipt />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Demand Receipt' }));
+    await selectMember();
+    expect(await screen.findByText(/₹100 of the demand .*is not loaded/)).toBeInTheDocument();
   });
 
   it('shows the server message when the save is refused', async () => {

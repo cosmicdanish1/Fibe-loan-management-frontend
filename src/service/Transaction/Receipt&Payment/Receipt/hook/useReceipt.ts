@@ -53,6 +53,8 @@ export const useReceipt = (): ReceiptHookReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMember, setIsLoadingMember] = useState(false);
   const [lastSaved, setLastSaved] = useState<{ voucherNo: string; memberNo: string; memberName: string; total: number } | null>(null);
+  const [demandNote, setDemandNote] = useState<{ tone: 'info' | 'warn'; text: string } | null>(null);
+  const demandSeq = useRef(0);
   const memberSeq = useRef(0);   // order guard for member balance lookups
   const savingRef = useRef(false); // in-flight guard for Save
 
@@ -80,6 +82,26 @@ export const useReceipt = (): ReceiptHookReturn => {
       .catch(() => { if (!cancelled) setFormData(prev => ({ ...prev, bankBal: 0 })); });
     return () => { cancelled = true; };
   }, [activeDrCode]);
+
+  // ES-27: on the Demand Receipt tab, load the member's demand for the chosen month into the rows
+  useEffect(() => {
+    const { receiptType, memberNo, month, year } = formData;
+    if (receiptType !== 'demand' || !/^\d+$/.test(String(memberNo || '').trim()) || memberNo === '0') { setDemandNote(null); return; }
+    const seq = ++demandSeq.current;
+    apiService.getDemandDues(String(memberNo), month, year).then(res => {
+      if (seq !== demandSeq.current) return;
+      const d: any = (res as any)?.data?.data ?? (res as any)?.data;
+      if (!res.success || !d) { setDemandNote({ tone: 'warn', text: t('Could not load the demand: {{1}}', { 1: (res as any)?.message || '' }) }); return; }
+      const label = `${month} ${year}`;
+      if (!d.found) { setDemandNote({ tone: 'warn', text: t('No demand was generated for this member for {{1}}. Enter the rows by hand.', { 1: label }) }); return; }
+      if (d.posted) { setDemandNote({ tone: 'warn', text: t('The demand for {{1}} is already posted for this member; it cannot be received again.', { 1: label }) }); return; }
+      const rows: ReceiptRow[] = (d.lines || []).map((l: any) => ({ ...newRow(), code: l.code, accType: l.accType, description: l.description, amount: String(l.amount) }));
+      setFormData(prev => (prev.receiptType === 'demand' && prev.memberNo === memberNo && prev.month === month && prev.year === year) ? { ...prev, rows } : prev);
+      setDemandNote(d.unmappedAmount > 0
+        ? { tone: 'warn', text: t('Demand for {{1}} loaded. ₹{{2}} of the demand (other heads) is not loaded; add it by hand if it is being received.', { 1: label, 2: d.unmappedAmount }) }
+        : { tone: 'info', text: t('Demand for {{1}} loaded: ₹{{2}}. Change an amount if the member pays part.', { 1: label, 2: d.total }) });
+    }).catch(() => { if (seq === demandSeq.current) setDemandNote({ tone: 'warn', text: t('Could not load the demand. Enter the rows by hand.') }); });
+  }, [formData.receiptType, formData.memberNo, formData.month, formData.year, t]);
 
   const totalAmount = useMemo(() =>
     formData.rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0),
@@ -272,7 +294,7 @@ export const useReceipt = (): ReceiptHookReturn => {
   }, []);
 
   return {
-    formData, totalAmount, bankHeads, lastSaved, isLoadingMember,
+    formData, totalAmount, bankHeads, lastSaved, isLoadingMember, demandNote,
     updateField, handleMemberSelect,
     addRow, updateRow, removeRow,
     handleSave, handleCancel, handleExit,

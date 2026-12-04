@@ -485,11 +485,12 @@ class ApiService {
   async twoFaAdminUsers(): Promise<any[]> {
     return await this.req2fa('/auth/2fa/admin/users');
   }
-  async twoFaAdminReset(userid: number): Promise<void> {
-    await this.req2fa(`/auth/2fa/admin/reset/${userid}`, { method: 'POST' });
+  // ES-777: resetting or unlocking someone's 2FA needs the acting admin's password and a current approver code
+  async twoFaAdminReset(userid: number, password: string, code: string): Promise<void> {
+    await this.req2fa(`/auth/2fa/admin/reset/${userid}`, { method: 'POST', body: JSON.stringify({ password, code }) });
   }
-  async twoFaAdminUnlock(userid: number): Promise<void> {
-    await this.req2fa(`/auth/2fa/admin/unlock/${userid}`, { method: 'POST' });
+  async twoFaAdminUnlock(userid: number, password: string, code: string): Promise<void> {
+    await this.req2fa(`/auth/2fa/admin/unlock/${userid}`, { method: 'POST', body: JSON.stringify({ password, code }) });
   }
 
   /**
@@ -2675,6 +2676,11 @@ class ApiService {
     return this.request<any[]>('/transactions/vouchers/rejected');
   }
 
+  /** ES-27: a member's demand for one month as receipt rows (Demand Receipt window). */
+  async getDemandDues(memberNo: string, month: string, year: string): Promise<ApiResponse<any>> {
+    return this.request<any>(`/utilities/receipt/demand-dues?memberNo=${encodeURIComponent(memberNo)}&month=${encodeURIComponent(month)}&year=${encodeURIComponent(year)}`);
+  }
+
   async getPendingVouchers(): Promise<ApiResponse<any[]>> {
     return this.request<any[]>('/transactions/vouchers/pending');
   }
@@ -3077,10 +3083,11 @@ class ApiService {
     return this.request(`/admin/financial-year/closing-entries/${yearCode}`);
   }
 
-  async initiatePLYearEndProcess(): Promise<ApiResponse> {
+  async initiatePLYearEndProcess(yearCode: number): Promise<ApiResponse> {
     // BUG FIX 1e: Was calling transfer-entries endpoint (wrong!) — now calls the dedicated pl-year-end-process route.
     return this.request('/admin/financial-year/pl-year-end-process', {
       method: 'POST',
+      body: JSON.stringify({ yearCode }),
     });
   }
 
