@@ -274,5 +274,5 @@ describe('stress', () => {
     expect(screen.getByText('300 unsaved')).toBeInTheDocument();
     expect(box('A2299').value).toBe(String(299 * 2 + 1));
     expect(box('A2400').value).toBe('400');
-  });
+  }, 90000); // stress test: draws 500 rows and makes 300 edits; the default 15 s is too short on a busy or CI machine
 });

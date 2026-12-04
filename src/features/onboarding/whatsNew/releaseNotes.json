@@ -2,6 +2,18 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.26.1",
+      "date": "2026-12-04",
+      "title": "Installer build fix, no change to the application",
+      "new": [],
+      "improved": [
+        "All windows: versions 1.24.0 to 1.26.0 never produced an installer because an automatic check timed out during the build. This release replaces them and has the same application code, so you get everything from those versions (including the Ask assistant link, locked Date Settings and the new Quick Search look)."
+      ],
+      "fixed": [
+        "Head Opening Balance window: the automatic test that checks 500 heads with 300 edits now has enough time on a busy computer. This only affects the build check, not how the window works."
+      ]
+    },
+    {
       "version": "1.26.0",
       "date": "2026-12-04",
       "title": "Ask assistant on errors, locked date settings, new Quick Search look",
