@@ -111,7 +111,7 @@ describe('Pass Transactions hook', () => {
     const { result } = await mount([voucher('P1')]);
     await act(async () => { await result.current.handleDelete('P1'); });
     expect(api.deleteVoucher).toHaveBeenCalledWith('P1');
-    expect(dialog).toHaveBeenCalledWith('info', expect.anything(), 'Voucher Deleted', expect.anything());
+    expect(dialog).toHaveBeenCalledWith('info', expect.anything(), 'Voucher Rejected', expect.anything());
     expect(api.getPendingVouchers).toHaveBeenCalledTimes(2);
   });
 
@@ -122,7 +122,7 @@ describe('Pass Transactions hook', () => {
     expect(api.deleteVoucher).not.toHaveBeenCalled();
     api.deleteVoucher.mockResolvedValue({ success: false, message: 'Only PENDING vouchers can be deleted' });
     await act(async () => { await result.current.handleDelete('P1'); });
-    expect(dialog).toHaveBeenCalledWith('error', expect.anything(), 'Delete Failed', 'Only PENDING vouchers can be deleted');
+    expect(dialog).toHaveBeenCalledWith('error', expect.anything(), 'Reject Failed', 'Only PENDING vouchers can be deleted');
   });
 
   it('exports one CSV line per row and warns when the list is empty', async () => {
@@ -200,7 +200,7 @@ describe('Pass Transactions table', () => {
       key: `${v.voucherNo}-${i}`, loanCaseNo: v.loanCaseNo || '',
     })));
     return {
-      transactionData: rows, isLoading: false, busyVouchers: [], handleRefresh: vi.fn(), handlePass: vi.fn(), handleDelete: vi.fn(),
+      transactionData: rows, rejectedVouchers: [], rejectedLoading: false, loadRejected: vi.fn(), isLoading: false, busyVouchers: [], handleRefresh: vi.fn(), handlePass: vi.fn(), handleDelete: vi.fn(),
       handleExport: vi.fn(), handleExit: vi.fn(), reagreementResult: null, clearReagreementResult: vi.fn(), ...over,
     } as any;
   };

@@ -143,13 +143,15 @@ const JournalTransferVoucher: React.FC = () => {
   const { failure, reportFail } = useReportFailure(isLoading);
   const voucherRequestId = useRef(0);
 
+  // Only the picked day's vouchers are loaded (a few dozen rows); "All dates" loads every voucher.
+  const listDateParam = allDates ? undefined : workingDate.format('YYYY-MM-DD');
   useEffect(() => {
     fetchVoucherList();
-  }, []);
+  }, [listDateParam]);
 
   const fetchVoucherList = async () => {
     try {
-      const response = await apiService.getAllJournalVoucherReferences();
+      const response = await apiService.getAllJournalVoucherReferences(listDateParam);
       if (isFailure(response)) toastError(response, 'load the voucher list');
       if (response.success && Array.isArray(response.data)) {
         setVoucherList(response.data);

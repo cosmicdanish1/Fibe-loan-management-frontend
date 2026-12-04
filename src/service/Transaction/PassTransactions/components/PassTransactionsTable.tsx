@@ -11,6 +11,9 @@ import { useTranslation } from 'react-i18next';
 
 const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
     transactionData,
+    rejectedVouchers,
+    rejectedLoading,
+    loadRejected,
     isLoading,
     busyVouchers,
     handleRefresh,
@@ -26,6 +29,8 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
     const [detail, setDetail] = useState<any | null>(null);
     // ES-512: the lines of any voucher (what Pass will post), for the approver
     const [linesOf, setLinesOf] = useState<any | null>(null);
+    // ES-635: read-only record of the vouchers rejected here
+    const [showRejected, setShowRejected] = useState(false);
 
     const filteredData = transactionData.filter(item =>
         item.voucherNo.toLowerCase().includes(searchText.toLowerCase()) ||
@@ -96,6 +101,9 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
                 <div className="aw-actions">
                     <button type="button" onClick={handleRefresh} className="aw-btn aw-btn-secondary">
                         <RotateCcw size={13} className={isLoading ? 'aw-spin' : ''} /> {t('Refresh')}
+                    </button>
+                    <button type="button" onClick={() => { setShowRejected(true); loadRejected(); }} className="aw-btn aw-btn-secondary">
+                        <Trash2 size={13} /> {t('Rejected')}
                     </button>
                     <button type="button" onClick={handleExport} className="aw-btn aw-btn-secondary"><Download size={13} /> {t('Export')}</button>
                     <button type="button" onClick={handleExit} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Exit')}</button>
@@ -273,6 +281,38 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
                         <p className="aw-strong" style={{ textAlign: 'right' }}>{t('Voucher total')}: {money(Number(linesOf.voucherAmount ?? 0))}</p>
                     </div>
                 )}
+            </AwDialog>
+
+            <AwDialog open={showRejected} title={t('Rejected vouchers')} icon={<Trash2 size={14} />} onClose={() => setShowRejected(false)} maxWidth="60rem">
+                <div className="aw-stack">
+                    <p className="aw-meta">{t('Vouchers rejected in Pass Transactions are kept here for the record. Nothing was posted for them and they cannot be passed.')}</p>
+                    <div className="aw-table-wrap"><table className="aw-table">
+                        <thead><tr>
+                            <th>{t('Vchr No.')}</th><th>{t('Vchr Typ')}</th><th>{t('MB No.')}</th><th>{t('Case')}</th>
+                            <th className="is-right">{t('Amount')}</th><th>{t('Rejected by')}</th><th>{t('Rejected on')}</th><th>{t('Reason')}</th>
+                        </tr></thead>
+                        <tbody>
+                            {rejectedLoading && rejectedVouchers.length === 0 && (
+                                <tr><td colSpan={8} className="is-muted" style={{ textAlign: 'center' }}><span className="aw-spin" /></td></tr>
+                            )}
+                            {!rejectedLoading && rejectedVouchers.length === 0 && (
+                                <tr><td colSpan={8} className="is-muted" style={{ textAlign: 'center' }}>{t('No voucher has been rejected.')}</td></tr>
+                            )}
+                            {rejectedVouchers.map((r, i) => (
+                                <tr key={`${r.voucherNo}-${i}`}>
+                                    <td className="is-accent" style={{ fontFamily: 'monospace', fontWeight: 600 }}>{r.voucherNo}</td>
+                                    <td className="is-muted">{r.voucherType || '—'}</td>
+                                    <td className="is-muted">{r.memberNo || '—'}</td>
+                                    <td className="is-muted">{r.loanCaseNo || '—'}</td>
+                                    <td className="is-right" style={{ fontWeight: 600 }}>{money(Number(r.amount) || 0)}</td>
+                                    <td>{r.rejectedBy}</td>
+                                    <td className="is-muted">{r.rejectedAt ? dayjs(r.rejectedAt).format('DD/MM/YY HH:mm') : '—'}</td>
+                                    <td className="is-muted" title={r.reason}>{r.reason || '—'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table></div>
+                </div>
             </AwDialog>
 
             <AwDialog open={!!reagreementResult} title={t('Re-agreement passed')} icon={<CheckCircle2 size={14} />} onClose={clearReagreementResult} maxWidth="40rem">

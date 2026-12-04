@@ -29,7 +29,25 @@ export interface TransactionEntry {
     breakdown?: Array<{ srNo: string; code: string; headName?: string; name?: string; trNo?: string; transType?: string; accNo?: string; accType?: string; rp: string; amount: number }>;
 }
 
+/** ES-635: a voucher that was rejected in Pass Transactions (kept for the record). */
+export interface RejectedVoucher {
+    voucherNo: string;
+    voucherType: string;
+    voucherDate: string | null;
+    amount: number;
+    loanCaseNo: string;
+    memberNo: string;
+    description: string;
+    rejectedBy: string;
+    rejectedAt: string;
+    reason: string;
+    lineCount: number;
+}
+
 export interface PassTransactionsHookReturn {
+    rejectedVouchers: RejectedVoucher[];
+    rejectedLoading: boolean;
+    loadRejected: () => Promise<void>;
     transactionData: TransactionEntry[];
     isLoading: boolean;
     /** Voucher numbers with a Pass/Reject request currently in flight (their buttons are disabled). */

@@ -2,6 +2,21 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.27.0",
+      "date": "2026-12-05",
+      "title": "Member Balance Transfer saved for passing, rejected vouchers record, faster voucher lists",
+      "new": [
+        "Pass Transactions window: a new Rejected button opens a read-only list of vouchers that were rejected, showing voucher number, type, member, case, amount, who rejected it, when, and the reason (ES-635)."
+      ],
+      "improved": [
+        "Member Balance Transfer window: the button is now Save transfer instead of Post transfer. The transfer is saved as a pending journal voucher on the working date and nothing moves until it is passed in Pass Transactions, where it can also be reversed or rejected (ES-695).",
+        "Pass Transactions window: removing a voucher is now called Reject. The voucher is kept as REJECTED with your name and the time, nothing is posted for it and it cannot be passed.",
+        "Print Receipt/Payment Voucher and Print Journal/Transfer Voucher windows: only the vouchers of the picked working date are loaded, so the list opens much faster. Choose All dates to load every voucher.",
+        "All windows: versions 1.24.0 to 1.26.1 never produced an installer because a test file name did not match the real folder name (capital letters), so the automatic build check failed. This release replaces them and includes everything from those versions."
+      ],
+      "fixed": []
+    },
+    {
       "version": "1.26.1",
       "date": "2026-12-04",
       "title": "Installer build fix, no change to the application",

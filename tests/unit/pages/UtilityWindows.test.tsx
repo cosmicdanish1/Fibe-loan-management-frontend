@@ -24,7 +24,7 @@ vi.mock('../../../src/service/Utility/NotificationCentre/hook/useNotificationCen
 });
 
 import InterestStatement, { totalsOf, csvOf, money } from '../../../src/service/Utility/InterestReceivableReceivedStatement/page/InterestReceivableReceivedStatement';
-import DatabaseBackup, { formatFileSize, filterBackups } from '../../../src/service/Utility/DatabaseBackUp/page/DatabaseBackup';
+import DatabaseBackup, { formatFileSize, filterBackups } from '../../../src/service/Utility/DatabaseBackup/page/DatabaseBackup';
 import CommunicationCenter, { filterLogs } from '../../../src/service/Utility/CommunicationCenter/page/CommunicationCenter';
 import NotificationCentre, { timeAgo } from '../../../src/service/Utility/NotificationCentre/page/NotificationCentre';
 import SupportDesk, { ticketNo, isDbRequest, ALLOWED_IMAGES, MAX_SCREENSHOT_BYTES } from '../../../src/service/Utility/SupportDesk/page/SupportDesk';

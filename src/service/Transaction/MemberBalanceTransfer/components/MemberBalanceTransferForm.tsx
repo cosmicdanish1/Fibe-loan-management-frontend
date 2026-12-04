@@ -19,7 +19,7 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
     entries, totals, generating, posting, notice, dismissNotice, query, setQuery, generate, post, reset, exit,
   } = p;
 
-  usePageToolbarActions({ onSave: post, saveLabel: posting ? 'Posting' : 'Post transfer', saveEnabled: !(posting || entries.length === 0) });
+  usePageToolbarActions({ onSave: post, saveLabel: posting ? 'Saving' : 'Save transfer', saveEnabled: !(posting || entries.length === 0) });
 
   const options = heads.map(h => ({ value: h.code, label: `${h.code} - ${h.name}` }));
   const ready = entries.length > 0;
@@ -43,7 +43,7 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
             <Zap size={13} /> {generating ? t('Generating') : t('Generate transaction')}
           </button>
           <button type="button" onClick={post} disabled={posting || !ready || limitInvalid} className="aw-btn aw-btn-primary">
-            <Send size={13} /> {posting ? t('Posting') : t('Post transaction')}
+            <Send size={13} /> {posting ? t('Saving') : t('Save transaction')}
           </button>
           <button type="button" onClick={exit} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Exit')}</button>
         </div>
@@ -86,7 +86,7 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
               <DatePicker id="mbt-date" allowClear={false} value={balanceAsOn ? dayjs(balanceAsOn) : null}
                 onChange={d => setBalanceAsOn(d ? d.format('YYYY-MM-DD') : '')} format="DD-MMM-YYYY" className="aw-picker" popupClassName="aw-select-popup"
                 disabledDate={d => d.isBefore(dayjs(dateBounds.min), 'day') || d.isAfter(dayjs(dateBounds.max), 'day')} />
-              {workingDate && <p className="mt-hint">{t('Posted on the working date {{1}}.', { 1: dayjs(workingDate).format('DD-MMM-YYYY') })}</p>}
+              {workingDate && <p className="mt-hint">{t('Saved as a pending voucher on the working date {{1}}. Pass it in Pass Transactions.', { 1: dayjs(workingDate).format('DD-MMM-YYYY') })}</p>}
             </section>
           </aside>
 

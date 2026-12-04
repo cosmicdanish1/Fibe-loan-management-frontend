@@ -99,11 +99,11 @@ export const useMemberBalanceTransfer = () => {
     // Taken before the question, so two quick clicks cannot both get as far as asking and posting
     postingRef.current = true;
     const yes = await ask(
-      t('Post this transfer?'),
-      t('{{1}} members, {{2}} moves out of {{3}}. It is posted on the working date {{4}} and cannot be undone from this window.', {
+      t('Save this transfer for passing?'),
+      t('{{1}} members, {{2}} moves out of {{3}}. It is saved as a pending journal voucher dated {{4}}. Nothing moves until it is passed in Pass Transactions, where it can also be reversed or rejected.', {
         1: entries.length, 2: money(totals.totalDebit), 3: debitHead ?? '', 4: workingDate || t('of today'),
       }),
-      t('Post'),
+      t('Save'),
     );
     if (!yes) { postingRef.current = false; return; }
     setPosting(true); setNotice(null);
@@ -113,13 +113,13 @@ export const useMemberBalanceTransfer = () => {
       });
       if (res.success) {
         const r: any = res.data || {};
-        setNotice({ type: 'success', text: r.message || t('Posted') });
+        setNotice({ type: 'success', text: r.message || t('Saved as a pending journal voucher. Pass it in Pass Transactions.') });
         clearList();
       } else {
-        setNotice({ type: 'error', text: res.message || t('The transfer could not be posted') });
+        setNotice({ type: 'error', text: res.message || t('The transfer could not be saved') });
       }
     } catch (e: any) {
-      setNotice({ type: 'error', text: e?.message || t('The transfer could not be posted') });
+      setNotice({ type: 'error', text: e?.message || t('The transfer could not be saved') });
     } finally {
       postingRef.current = false; setPosting(false);
     }

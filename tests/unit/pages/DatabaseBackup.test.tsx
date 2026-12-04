@@ -12,10 +12,10 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('@/utils/dialog', () => ({ showDialog3: vi.fn(async () => undefined) }));
 
-import DatabaseBackup, { SizeChart } from '../../../src/service/Utility/DatabaseBackUp/page/DatabaseBackup';
+import DatabaseBackup, { SizeChart } from '../../../src/service/Utility/DatabaseBackup/page/DatabaseBackup';
 import {
   ageText, countBySource, filterList, healthOf, isEncrypted, newestOf, sizeSeries, sourceOf, totalSize,
-} from '../../../src/service/Utility/DatabaseBackUp/lib/backupInsights';
+} from '../../../src/service/Utility/DatabaseBackup/lib/backupInsights';
 
 const NOW = Date.parse('2026-12-03T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();

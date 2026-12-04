@@ -57,13 +57,15 @@ const ReceiptPaymentVoucher: React.FC = () => {
   const [totalAmount, setTotalAmount] = useState<number>(0);
   const voucherRequestId = useRef(0);
 
+  // Only the picked day's vouchers are loaded (a few dozen rows); "All dates" loads every voucher.
+  const listDateParam = allDates ? undefined : workingDate.format('YYYY-MM-DD');
   useEffect(() => {
     fetchVoucherList();
-  }, []);
+  }, [listDateParam]);
 
   const fetchVoucherList = async () => {
     try {
-      const response = await apiService.getAllVoucherReferences();
+      const response = await apiService.getAllVoucherReferences(listDateParam);
       if (response.success && Array.isArray(response.data)) {
         setVoucherList(response.data);
       }

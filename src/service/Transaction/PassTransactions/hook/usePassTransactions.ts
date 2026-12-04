@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import {
     TransactionEntry,
+    RejectedVoucher,
     PassTransactionsHookReturn
 } from '../interface/PassTransactionsInterfaces';
 import { apiService } from '../../../../services/api';
@@ -41,6 +42,8 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
   const { t } = useTranslation();
     const [transactionData, setTransactionData] = useState<TransactionEntry[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [rejectedVouchers, setRejectedVouchers] = useState<RejectedVoucher[]>([]);
+    const [rejectedLoading, setRejectedLoading] = useState(false);
     const [reagreementResult, setReagreementResult] = useState<any | null>(null);
     // Per-voucher in-flight guard: the ref blocks a second click synchronously, the state disables the buttons
     const inFlight = useRef<Set<string>>(new Set());
@@ -103,6 +106,20 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
     const handleRefresh = useCallback(() => {
         fetchPendingVouchers();
     }, [fetchPendingVouchers]);
+
+    // ES-635: the record of rejected vouchers (read-only)
+    const loadRejected = useCallback(async () => {
+        setRejectedLoading(true);
+        try {
+            const response = await apiService.getRejectedVouchers();
+            setRejectedVouchers(response.success && Array.isArray(response.data) ? (response.data as RejectedVoucher[]) : []);
+        } catch (error: any) {
+            console.error('Error fetching rejected vouchers:', error);
+            await showDialog('error', 'electron-react-ts', t('Failed to Load Vouchers'), t('Could not retrieve rejected vouchers. Technical: {{1}}', { 1: error.message }));
+        } finally {
+            setRejectedLoading(false);
+        }
+    }, []);
 
     const handlePass = (voucherNo: string) => withVoucherLock(voucherNo, () => runPass(voucherNo));
 
@@ -211,9 +228,9 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
         // This is a CRITICAL fix: deleting a voucher permanently removes it and all its entries.
         // Without this fix, the user saw no dialog and the delete never executed.
         const confirmed = await showConfirm(
-            'Delete Voucher — Final Confirmation',
-            `Voucher No: ${voucherNo}\n\nThis will PERMANENTLY DELETE this voucher and all its transaction entries. This action cannot be undone.\n\nAre you sure you want to delete?`,
-            'Delete'
+            'Reject Voucher — Final Confirmation',
+            `Voucher No: ${voucherNo}\n\nThis will REJECT this voucher. Nothing is posted and it cannot be passed. The voucher is kept as REJECTED with your name and the time, so there is a record of it.\n\nAre you sure you want to reject it?`,
+            'Reject'
         );
         if (!confirmed) return;
 
@@ -223,13 +240,13 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
                 await showDialog(
                     'info',
                     'electron-react-ts',
-                    t('Voucher Deleted'),
-                    t('Voucher {{1}} and all its transaction entries have been permanently removed.', { 1: voucherNo })
+                    t('Voucher Rejected'),
+                    t('Voucher {{1}} has been rejected. It is kept as REJECTED and cannot be passed.', { 1: voucherNo })
                 );
                 fetchPendingVouchers();
             } else {
                 // BUG FIX: was response.error || response.message — .error field doesn't exist
-                await showDialog('error', 'electron-react-ts', t('Delete Failed'), response.message || t('Failed to delete voucher: {{1}}', { 1: voucherNo }));
+                await showDialog('error', 'electron-react-ts', t('Reject Failed'), response.message || t('Failed to reject voucher: {{1}}', { 1: voucherNo }));
             }
         } catch (error: any) {
             console.error('[PassTransaction] Delete Error:', error);
@@ -268,6 +285,9 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
     const clearReagreementResult = useCallback(() => setReagreementResult(null), []);
 
     return {
+        rejectedVouchers,
+        rejectedLoading,
+        loadRejected,
         reagreementResult,
         clearReagreementResult,
         transactionData,

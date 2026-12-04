@@ -2107,16 +2107,17 @@ class ApiService {
     return this.request('/print-voucher/list/all');
   }
 
-  async getAllVoucherReferences(): Promise<ApiResponse<Array<{ voucher_no: string; voucher_date: string }>>> {
-    return this.request('/print-voucher/list/by-date');
+  // date (YYYY-MM-DD) is optional: with it only that day's vouchers come back (fast); without it, every voucher.
+  async getAllVoucherReferences(date?: string): Promise<ApiResponse<Array<{ voucher_no: string; voucher_date: string }>>> {
+    return this.request(`/print-voucher/list/by-date${date ? `?date=${encodeURIComponent(date)}` : ''}`);
   }
 
   async getAllJournalVoucherNos(): Promise<ApiResponse<string[]>> {
     return this.request('/print-voucher/journal/list/all');
   }
 
-  async getAllJournalVoucherReferences(): Promise<ApiResponse<Array<{ voucher_no: string; voucher_date: string }>>> {
-    return this.request('/print-voucher/journal/list/by-date');
+  async getAllJournalVoucherReferences(date?: string): Promise<ApiResponse<Array<{ voucher_no: string; voucher_date: string }>>> {
+    return this.request(`/print-voucher/journal/list/by-date${date ? `?date=${encodeURIComponent(date)}` : ''}`);
   }
 
   async getJournalVoucherByNo(voucherNo: string): Promise<ApiResponse> {
@@ -2670,6 +2671,10 @@ class ApiService {
   }
 
   // Pass Transactions
+  async getRejectedVouchers(): Promise<ApiResponse<any[]>> {
+    return this.request<any[]>('/transactions/vouchers/rejected');
+  }
+
   async getPendingVouchers(): Promise<ApiResponse<any[]>> {
     return this.request<any[]>('/transactions/vouchers/pending');
   }
