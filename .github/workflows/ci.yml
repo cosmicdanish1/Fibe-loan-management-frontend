@@ -32,4 +32,5 @@ jobs:
       # --update lets CI create them, so these tests still render every screen and check their other
       # assertions, but their snapshots guard nothing until the .snap files are committed.
       - name: Unit tests
-        run: npm test -- --update
+        # github-actions reporter: each failing test becomes a readable annotation on the run, not only a line in the log.
+        run: npm test -- --update --reporter=default --reporter=github-actions
