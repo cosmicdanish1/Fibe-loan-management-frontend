@@ -41,7 +41,9 @@ const validSendChannels = [
   'renderer-logs',
   'toolbar-register-state',
   'toolbar-trigger-save',
-  'quick-search-hide'
+  'quick-search-hide',
+  'quick-search-resize',
+  'quick-search-ready'
 ];
 
 const validReceiveChannels = [
@@ -237,7 +239,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     setConfig: (patch: Record<string, unknown>) =>
       secureIpcRenderer.invoke('quick-search-set-config', patch),
     hide: () => secureIpcRenderer.send('quick-search-hide'),
-    // The main process sends { config, shot } each time the box is shown (shot = screen picture for the blur, or null).
+    // The page reports its content height so the window can follow it.
+    // The page has decoded its picture and drawn it: the window can fade in.
+    ready: () => secureIpcRenderer.send('quick-search-ready'),
+    resize: (height: number) => secureIpcRenderer.send('quick-search-resize', height),
+    // The main process sends { config } each time the box is shown.
     onShown: (cb: (payload: any) => void) =>
       secureIpcRenderer.on('quick-search-shown', (_event: unknown, payload: unknown) => cb(payload)),
     // The main process asks the page to fade out (focus lost, or the shortcut pressed again).

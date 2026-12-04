@@ -10,9 +10,17 @@ export interface DatePolicyRow {
   area: string;
   kind: 'posts' | 'stores';
   wired: boolean;
+  /** why a window that is not connected is dated by a fixed rule (it cannot be switched) */
+  fixedReason?: string;
   mode: DateMode;
   changedBy: string | null;
   changedAt: string | null;
+}
+
+export interface DateLock {
+  locked: boolean;
+  unlockedUntil: string | null;
+  unlockMinutes: number;
 }
 
 export interface ImportPreview {
@@ -29,6 +37,7 @@ export const useDatePolicy = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [lock, setLock] = useState<DateLock>({ locked: true, unlockedUntil: null, unlockMinutes: 15 });
   const [history, setHistory] = useState<Array<{ windowKey: string; from: string; to: string; changedBy: string; changedAt: string; source: string }>>([]);
 
   const load = useCallback(async () => {
@@ -39,6 +48,7 @@ export const useDatePolicy = () => {
       const body = unwrap(res);
       if (!res?.success || !Array.isArray(body?.windows)) throw new Error(res?.message || 'The date settings could not be loaded.');
       setRows(body.windows as DatePolicyRow[]);
+      if (body.lock) setLock(body.lock as DateLock);
       setDraft({});
     } catch (e: any) {
       setError(e?.message || 'The date settings could not be loaded.');
@@ -78,6 +88,40 @@ export const useDatePolicy = () => {
       setIsSaving(false);
     }
   }, [dirtyKeys, draft, load]);
+
+  /** Re-reads only the lock state (keeps the unsaved choices): an unlock may have run out while the window was open. */
+  const refreshLock = useCallback(async () => {
+    try {
+      const res: any = await apiService.getDatePolicy();
+      const body = unwrap(res);
+      if (res?.success && body?.lock) setLock(body.lock as DateLock);
+    } catch { /* keep what is shown */ }
+  }, []);
+
+  /** Unlocks the settings for a short time: the admin's password plus an approver's authenticator code. */
+  const unlock = useCallback(async (password: string, code: string): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const res: any = await apiService.unlockDatePolicy(password, code);
+      const body = res?.data?.data ?? res?.data;
+      if (!res?.success || !body?.lock) return { ok: false, message: res?.message || 'The settings could not be unlocked.' };
+      setLock(body.lock as DateLock);
+      return { ok: true, message: '' };
+    } catch (e: any) {
+      return { ok: false, message: e?.message || 'The settings could not be unlocked.' };
+    }
+  }, []);
+
+  /** Locks again at once. */
+  const relock = useCallback(async (): Promise<boolean> => {
+    try {
+      const res: any = await apiService.lockDatePolicy();
+      const body = res?.data?.data ?? res?.data;
+      if (!res?.success) return false;
+      setLock((body?.lock as DateLock) ?? { locked: true, unlockedUntil: null, unlockMinutes: 15 });
+      setDraft({});
+      return true;
+    } catch { return false; }
+  }, []);
 
   /** The settings as the text of a file to download. */
   const exportText = useCallback(async (): Promise<string | null> => {
@@ -123,5 +167,5 @@ export const useDatePolicy = () => {
     } catch { setHistory([]); }
   }, []);
 
-  return { rows, modeOf, setMode, dirtyKeys, discard, save, isLoading, isSaving, error, reload: load, exportText, previewImport, applyImport, history, loadHistory };
+  return { rows, lock, unlock, relock, refreshLock, modeOf, setMode, dirtyKeys, discard, save, isLoading, isSaving, error, reload: load, exportText, previewImport, applyImport, history, loadHistory };
 };

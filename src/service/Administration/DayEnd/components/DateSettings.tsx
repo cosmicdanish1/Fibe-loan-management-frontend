@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertCircle, Download, History, RefreshCw, Save, Search, Upload } from 'lucide-react';
+import { AlertCircle, Download, History, Lock, LockOpen, RefreshCw, Save, Search, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AwDialog from '@/components/shared/kit/AwDialog';
 import { showDialog4 as showDialog } from '@/utils/dialog';
@@ -25,6 +25,12 @@ const DateSettings: React.FC = () => {
   const [filter, setFilter] = useState<Filter>('all');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
+  const locked = dp.lock.locked;
   const fileRef = useRef<HTMLInputElement>(null);
 
   const visible = useMemo(() => {
@@ -47,8 +53,22 @@ const DateSettings: React.FC = () => {
 
   const systemCount = dp.rows.filter((r) => dp.modeOf(r) === 'SYSTEM').length;
 
+  const closeUnlock = () => { setUnlockOpen(false); setPassword(''); setCode(''); setUnlockError(''); };
+
+  const handleUnlock = async () => {
+    setUnlocking(true); setUnlockError('');
+    const res = await dp.unlock(password, code);
+    setUnlocking(false);
+    if (res.ok) closeUnlock(); else setUnlockError(res.message);
+  };
+
+  const handleRelock = async () => {
+    if (!(await dp.relock())) await showDialog('error', 'electron-react-ts', t('Not locked'), t('The date settings could not be locked. Try again.'));
+  };
+
   const handleSave = async () => {
     const res = await dp.save();
+    if (!res.ok) await dp.refreshLock(); // the unlock may have run out: show the true lock state, keep the choices
     await showDialog(res.ok ? 'info' : 'error', 'electron-react-ts', res.ok ? t('Date settings saved') : t('Date settings not saved'), res.message);
   };
 
@@ -80,7 +100,8 @@ const DateSettings: React.FC = () => {
     await showDialog(res.ok ? 'info' : 'error', 'electron-react-ts', res.ok ? t('File applied') : t('File not applied'), res.message);
   };
 
-  const modeLabel = (m: DateMode) => (m === 'SYSTEM' ? t('System date') : t('Working date'));
+  const modeLabel = (m: DateMode | string) => (m === 'SYSTEM' ? t('System date') : m === 'LOCKED' ? t('Locked') : m === 'UNLOCKED' ? t('Unlocked') : t('Working date'));
+  const timeOf = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '');
 
   return (
     <div className="aw-stack aw-narrow" style={{ maxWidth: 1040 }}>
@@ -95,6 +116,21 @@ const DateSettings: React.FC = () => {
         <div className="aw-alert aw-alert-warning" style={{ marginBottom: 0 }}>
           <AlertCircle size={15} />
           <span>{t('A window on System date posts on today\'s real date while the books are still on the working date. Day-End totals count only the working date, so mixing the two can make the day book and cash book disagree.')}</span>
+        </div>
+      </section>
+
+      <section className="aw-card" data-testid="date-lock-card">
+        <div className="aw-inline" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          {locked ? <Lock size={16} /> : <LockOpen size={16} />}
+          <strong>{locked ? t('Locked') : t('Unlocked until {{1}}', { 1: timeOf(dp.lock.unlockedUntil) })}</strong>
+          <span className="aw-meta" style={{ flex: 1, minWidth: 220 }}>
+            {locked
+              ? t('The date settings are locked. To change them, unlock with your password and an approver\'s authenticator code.')
+              : t('Changes are allowed for {{1}} minutes from unlocking, then the settings lock again by themselves.', { 1: dp.lock.unlockMinutes })}
+          </span>
+          {locked
+            ? <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" onClick={() => setUnlockOpen(true)} disabled={dp.isLoading}><LockOpen size={13} /> {t('Unlock')}</button>
+            : <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={handleRelock}><Lock size={13} /> {t('Lock now')}</button>}
         </div>
       </section>
 
@@ -113,10 +149,10 @@ const DateSettings: React.FC = () => {
           </select>
           <span style={{ flex: 1 }} />
           <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={handleExport} disabled={dp.isLoading}><Download size={13} /> {t('Export')}</button>
-          <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={() => fileRef.current?.click()} disabled={dp.isLoading || dp.isSaving}><Upload size={13} /> {t('Import')}</button>
+          <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={() => fileRef.current?.click()} disabled={dp.isLoading || dp.isSaving || locked}><Upload size={13} /> {t('Import')}</button>
           <input ref={fileRef} type="file" accept="application/json,.json" onChange={handleFile} style={{ display: 'none' }} data-testid="date-policy-file" />
           <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={dp.discard} disabled={dp.dirtyKeys.length === 0 || dp.isSaving}>{t('Discard')}</button>
-          <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" onClick={handleSave} disabled={dp.dirtyKeys.length === 0 || dp.isSaving}>
+          <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" onClick={handleSave} disabled={dp.dirtyKeys.length === 0 || dp.isSaving || locked}>
             {dp.isSaving ? <RefreshCw size={13} className="aw-spin" /> : <Save size={13} />} {t('Save changes')}{dp.dirtyKeys.length > 0 ? ` (${dp.dirtyKeys.length})` : ''}
           </button>
         </div>
@@ -158,17 +194,21 @@ const DateSettings: React.FC = () => {
                           <td className="is-muted">{r.kind === 'posts' ? t('Posts to the books') : t('Stores a date only')}</td>
                           <td>
                             <div className="aw-seg" role="radiogroup" aria-label={`${r.label}: ${t('Date used')}`}
-                              style={{ ['--seg-index' as any]: mode === 'SYSTEM' ? 1 : 0, ['--seg-count' as any]: 2, opacity: r.wired ? 1 : 0.55 }}>
+                              style={{ ['--seg-index' as any]: mode === 'SYSTEM' ? 1 : 0, ['--seg-count' as any]: 2, opacity: r.wired && !locked ? 1 : 0.55 }}>
                               {(['WORKING', 'SYSTEM'] as DateMode[]).map((m) => (
                                 <button key={m} type="button" role="radio" aria-checked={mode === m} aria-selected={mode === m}
-                                  disabled={!r.wired} onClick={() => dp.setMode(r.key, m)}
-                                  title={r.wired ? undefined : t('Not connected yet: this window still uses its own date until it is connected')}>
+                                  disabled={!r.wired || locked} onClick={() => dp.setMode(r.key, m)}
+                                  title={!r.wired ? (r.fixedReason ? t(r.fixedReason) : t('Not connected yet: this window still uses its own date until it is connected')) : locked ? t('Locked: unlock the settings to change this') : undefined}>
                                   {modeLabel(m)}
                                 </button>
                               ))}
                             </div>
                           </td>
-                          <td>{r.wired ? <span className="aw-pill tone-success">{t('Connected')}</span> : <span className="aw-pill">{t('Not connected yet')}</span>}</td>
+                          <td>{r.wired
+                            ? <span className="aw-pill tone-success">{t('Connected')}</span>
+                            : r.fixedReason
+                              ? <span className="aw-pill" title={t(r.fixedReason)}>{t('Fixed by rule')}</span>
+                              : <span className="aw-pill">{t('Not connected yet')}</span>}</td>
                           <td className="is-muted">{r.changedBy ? `${r.changedBy}, ${when(r.changedAt)}` : '—'}</td>
                         </tr>
                       );
@@ -197,8 +237,8 @@ const DateSettings: React.FC = () => {
                     {dp.history.map((h, i) => (
                       <tr key={i}>
                         <td>{when(h.changedAt)}</td>
-                        <td>{dp.rows.find((r) => r.key === h.windowKey)?.label ?? h.windowKey}</td>
-                        <td>{modeLabel(h.from as DateMode)}</td><td>{modeLabel(h.to as DateMode)}</td>
+                        <td>{h.windowKey === '(lock)' ? t('Date settings lock') : dp.rows.find((r) => r.key === h.windowKey)?.label ?? h.windowKey}</td>
+                        <td>{modeLabel(h.from)}</td><td>{modeLabel(h.to)}</td>
                         <td>{h.changedBy}</td><td>{h.source === 'import' ? t('File import') : t('Screen')}</td>
                       </tr>
                     ))}
@@ -208,6 +248,25 @@ const DateSettings: React.FC = () => {
             )
         )}
       </section>
+
+      <AwDialog open={unlockOpen} title={t('Unlock date settings')} onClose={closeUnlock} maxWidth="28rem" compact>
+        <form className="aw-stack" onSubmit={(e) => { e.preventDefault(); handleUnlock(); }}>
+          <p className="aw-meta">{t('Enter your login password and the current authenticator code of an approver. If no other approver exists, the password alone is enough.')}</p>
+          <label className="aw-field">
+            <span>{t('Your password')}</span>
+            <input className="aw-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} data-testid="unlock-password" />
+          </label>
+          <label className="aw-field">
+            <span>{t('Approver code')}</span>
+            <input className="aw-input" inputMode="numeric" autoComplete="one-time-code" maxLength={20} value={code} onChange={(e) => setCode(e.target.value)} data-testid="unlock-code" />
+          </label>
+          {unlockError && <div className="aw-alert aw-alert-danger" role="alert" style={{ marginBottom: 0 }}><AlertCircle size={15} /><span>{unlockError}</span></div>}
+          <div className="aw-btn-row" style={{ justifyContent: 'flex-end' }}>
+            <button type="button" className="aw-btn aw-btn-secondary" onClick={closeUnlock}>{t('Cancel')}</button>
+            <button type="submit" className="aw-btn aw-btn-primary" disabled={unlocking || !password}>{unlocking ? <RefreshCw size={13} className="aw-spin" /> : <LockOpen size={13} />} {t('Unlock')}</button>
+          </div>
+        </form>
+      </AwDialog>
 
       <AwDialog open={!!preview} title={t('Import date settings')} onClose={() => setPreview(null)} maxWidth="34rem" compact>
         {preview && (

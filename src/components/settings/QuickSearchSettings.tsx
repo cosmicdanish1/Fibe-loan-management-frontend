@@ -16,7 +16,7 @@ interface Cfg {
   enabled: boolean;
   accelerator: string;
   scope: 'global' | 'app';
-  backdrop: 'off' | 'dim' | 'blur';
+  backdrop: 'screen' | 'liquid' | 'plain';
   blurStrength: number;
   dimStrength: number;
   showMembers: boolean;
@@ -25,7 +25,7 @@ interface Cfg {
 
 const DEFAULTS: Cfg = {
   enabled: true, accelerator: 'Control+Space', scope: 'global',
-  backdrop: 'blur', blurStrength: 10, dimStrength: 25, showMembers: true, showFrequent: true,
+  backdrop: 'screen', blurStrength: 10, dimStrength: 25, showMembers: true, showFrequent: true,
 };
 interface Status { registered: string | null; requested: string; fallback: boolean; error?: string }
 
@@ -59,7 +59,7 @@ export const QuickSearchSettings: React.FC<{ accent: string }> = ({ accent }) =>
   const load = useCallback(async () => {
     try {
       const r = await qs()?.getConfig();
-      if (r) { setCfg(r.config); setStatus(r.status); }
+      if (r) { setCfg({ ...DEFAULTS, ...r.config }); setStatus(r.status); }
     } catch { /* not running in the desktop app */ }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -68,7 +68,7 @@ export const QuickSearchSettings: React.FC<{ accent: string }> = ({ accent }) =>
     setMessage('');
     try {
       const r = await qs().setConfig(patch);
-      if (r?.config) setCfg(r.config);
+      if (r?.config) setCfg({ ...DEFAULTS, ...r.config });
       if (r?.status) setStatus(r.status);
       if (r?.error) setMessage(r.error);
     } catch (e) {
@@ -123,8 +123,6 @@ export const QuickSearchSettings: React.FC<{ accent: string }> = ({ accent }) =>
     );
 
   const off = !cfg.enabled;
-  const blurOn = cfg.backdrop === 'blur';
-  const dimOn = cfg.backdrop !== 'off';
 
   return (
     <div className="space-y-1">
@@ -186,9 +184,9 @@ export const QuickSearchSettings: React.FC<{ accent: string }> = ({ accent }) =>
 
       <div style={row}>
         <div className="min-w-0">
-          <span className="fz-body font-semibold block" style={{ color: S.strong }}>{t('Background')}</span>
+          <span className="fz-body font-semibold block" style={{ color: S.strong }}>{t('Box style')}</span>
           <span className="fz-small block mt-0.5" style={{ color: S.dim }}>
-            {t('What happens to the screen behind the box. Each time the box opens it uses a picture of your screen as its backdrop; the picture is only shown, never saved or sent.')}
+            {t('Screen blur: the whole screen softly blurred and darkened around a solid box. Liquid glass: the same, with a see-through glass box that bends the screen behind it. Plain: a small solid panel. The first two use a half-size picture of your screen taken in the background earlier, so opening is instant; it is kept in memory only, never saved or sent, and may be slightly out of date.')}
           </span>
         </div>
         <select
@@ -198,19 +196,19 @@ export const QuickSearchSettings: React.FC<{ accent: string }> = ({ accent }) =>
           className="rounded-lg px-2 fz-tiny cursor-pointer shrink-0"
           style={{ height: 32, border: `1px solid ${S.border}`, background: S.fill, color: S.text }}
         >
-          <option value="blur">{t('Blur and darken')}</option>
-          <option value="dim">{t('Darken only')}</option>
-          <option value="off">{t('Nothing')}</option>
+          <option value="screen">{t('Screen blur')}</option>
+          <option value="liquid">{t('Liquid glass')}</option>
+          <option value="plain">{t('Plain panel')}</option>
         </select>
       </div>
 
       <div style={row}>
         <div className="min-w-0">
           <span className="fz-body font-semibold block" style={{ color: S.strong }}>{t('Blur strength')}</span>
-          <span className="fz-small block mt-0.5" style={{ color: S.dim }}>{t('Stronger toward the screen edges, clear near the box.')}</span>
+          <span className="fz-small block mt-0.5" style={{ color: S.dim }}>{t('Screen blur and Liquid glass. Stronger toward the screen edges, clear near the box.')}</span>
         </div>
         {Slider({
-          value: cfg.blurStrength, max: 30, unit: 'px', disabled: off || !blurOn,
+          value: cfg.blurStrength, max: 30, unit: 'px', disabled: off || cfg.backdrop === 'plain',
           onChange: (v) => setCfg({ ...cfg, blurStrength: v }),
           onCommit: (v) => void save({ blurStrength: v }),
         })}
@@ -219,10 +217,10 @@ export const QuickSearchSettings: React.FC<{ accent: string }> = ({ accent }) =>
       <div style={row}>
         <div className="min-w-0">
           <span className="fz-body font-semibold block" style={{ color: S.strong }}>{t('Darkness')}</span>
-          <span className="fz-small block mt-0.5" style={{ color: S.dim }}>{t('How dark the screen edges get. Keep it low for a light touch.')}</span>
+          <span className="fz-small block mt-0.5" style={{ color: S.dim }}>{t('Screen blur and Liquid glass. How dark the screen edges get. Keep it low for a light touch.')}</span>
         </div>
         {Slider({
-          value: cfg.dimStrength, max: 60, unit: '%', disabled: off || !dimOn,
+          value: cfg.dimStrength, max: 60, unit: '%', disabled: off || cfg.backdrop === 'plain',
           onChange: (v) => setCfg({ ...cfg, dimStrength: v }),
           onCommit: (v) => void save({ dimStrength: v }),
         })}

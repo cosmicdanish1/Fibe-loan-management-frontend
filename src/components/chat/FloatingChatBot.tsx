@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import { apiService } from '../../services/api';
 import { useTranslation } from 'react-i18next';
+import { ASK_ASSISTANT_EVENT, AskAssistantDetail } from '../../utils/askAssistant';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -76,8 +77,9 @@ const FloatingChatBot: React.FC = () => {
   }, [isOpen]);
 
   const busyRef = useRef(false); // true from send until the answer has fully arrived (isLoading ends at the first word)
-  const sendMessage = useCallback(async () => {
-    const text = input.trim();
+  const sendMessage = useCallback(async (override?: string) => {
+    // `override` is a question sent from outside the input box ("Ask assistant" on an error message, ES-441)
+    const text = (typeof override === 'string' ? override : input).trim();
     if (!text || isLoading || busyRef.current) return;
     busyRef.current = true;
     const userMsg: ChatMessage = { role: 'user', content: text, ts: Date.now() };
@@ -116,6 +118,20 @@ const FloatingChatBot: React.FC = () => {
       setIsLoading(false);
     }
   }, [input, messages, isLoading]);
+
+  // "Ask assistant" on an error dialog: open the panel and ask about that error with the screen that is open.
+  const sendRef = useRef(sendMessage);
+  sendRef.current = sendMessage;
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const text = (e as CustomEvent<AskAssistantDetail>).detail?.text;
+      if (!text) return;
+      setIsOpen(true);
+      void sendRef.current(text);
+    };
+    window.addEventListener(ASK_ASSISTANT_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_ASSISTANT_EVENT, onAsk);
+  }, []);
 
   const rate = useCallback(async (index: number, value: 1 | -1) => {
     const msg = messages[index];
@@ -393,7 +409,7 @@ const FloatingChatBot: React.FC = () => {
               onBlur={e => { e.target.style.borderColor = c.borderLight; e.target.style.boxShadow = 'none'; }}
             />
             <div
-              onClick={sendMessage}
+              onClick={() => sendMessage()}
               style={{
                 width: 36, height: 36, borderRadius: 11,
                 background: input.trim() && !isLoading ? 'linear-gradient(140deg, #6366f1, #8b5cf6)' : c.inputBg,

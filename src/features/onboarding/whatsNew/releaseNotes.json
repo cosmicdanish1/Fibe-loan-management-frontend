@@ -2,6 +2,21 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.26.0",
+      "date": "2026-12-04",
+      "title": "Ask assistant on errors, locked date settings, new Quick Search look",
+      "new": [
+        "Error messages, all windows: the error pop-up now has an \"Ask assistant\" link. It closes the pop-up, opens the floating assistant and asks why it failed and what to do, using the screen you have open (ES-441).",
+        "Day-End, Date Settings window: the settings are now locked. A Locked or Unlocked card shows the state; press Unlock and enter your password plus an approver's authenticator code (the password alone if no other approver exists), or Lock now to lock again. While locked, Import, Save and the date-mode switches are disabled (ES-625)."
+      ],
+      "improved": [
+        "Quick Search box, Settings: the Background option is now Box style with three choices: Screen blur, Liquid glass (a see-through glass box that bends the screen behind it) and Plain panel. Blur and darkness sliders apply to the first two.",
+        "Quick Search box: it opens from a half-size picture of the screen taken earlier in the background, so it appears instantly and fades in and out smoothly; the small panel styles resize to fit their content.",
+        "Date Settings window: the history list now shows lock and unlock events as Date settings lock, and each row shows whether the window is Connected, Fixed by rule or Not connected yet."
+      ],
+      "fixed": []
+    },
+    {
       "version": "1.25.2",
       "date": "2026-12-04",
       "title": "Report windows: more dependable \"Could not load\" reasons",

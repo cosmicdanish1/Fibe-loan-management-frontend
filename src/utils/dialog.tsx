@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, message } from 'antd';
 import i18n from '../i18n';
 import { friendlyError, ApiFailure, FriendlyError } from './friendlyError';
+import { askAssistantAboutError } from './askAssistant';
 
 /**
  * One place for message dialogs (ES-467). It replaces the 54 local copies of `showDialog`:
@@ -11,10 +12,13 @@ import { friendlyError, ApiFailure, FriendlyError } from './friendlyError';
 type Kind = 'info' | 'warning' | 'error';
 const t = (s: string) => (i18n.isInitialized ? (i18n.t(s, { defaultValue: s }) as string) : s);
 
-function antdDialog(kind: Kind, title: string, body: React.ReactNode): Promise<void> {
+function antdDialog(kind: Kind, title: string, body: React.ReactNode | ((close: () => void) => React.ReactNode)): Promise<void> {
   return new Promise<void>((resolve) => {
     const open = kind === 'error' ? Modal.error : kind === 'warning' ? Modal.warning : Modal.info;
-    open({ title, content: body, okText: t('OK'), onOk: () => resolve(), afterClose: () => resolve(), centered: true });
+    // eslint-disable-next-line prefer-const
+    let dialog: { destroy: () => void } | undefined;
+    const close = () => dialog?.destroy();
+    dialog = open({ title, content: typeof body === 'function' ? body(close) : body, okText: t('OK'), onOk: () => resolve(), afterClose: () => resolve(), centered: true });
   });
 }
 
@@ -42,10 +46,15 @@ export async function showDialog4(type: Kind, title: string, message: string, de
   await antdDialog(type, title, <>{lines(message)}{detail ? lines(detail) : null}</>);
 }
 
-function ErrorBody({ fe }: { fe: FriendlyError }) {
+function ErrorBody({ fe, onAsk }: { fe: FriendlyError; onAsk?: () => void }) {
   return (
     <div>
       {fe.lines.map((l, i) => (<div key={i} style={{ marginBottom: 4, whiteSpace: 'pre-wrap' }}>{l}</div>))}
+      {onAsk && (
+        <div style={{ marginTop: 8 }}>
+          <a onClick={onAsk} style={{ cursor: 'pointer' }}>{t('Ask assistant')}</a>
+        </div>
+      )}
       {fe.reference && (
         <div style={{ marginTop: 10, fontSize: 11, color: '#8a94a0' }}>
           {t('Reference')}: <span style={{ fontFamily: 'monospace' }}>{fe.reference}</span>{' '}
@@ -62,7 +71,10 @@ function ErrorBody({ fe }: { fe: FriendlyError }) {
  */
 export function notifyError(res: ApiFailure | null | undefined, action?: string): Promise<void> {
   const fe = friendlyError(res, action ? t(action) : undefined, (k, o) => i18n.t(k, o as any) as string);
-  return antdDialog('error', fe.headline, <ErrorBody fe={fe} />);
+  // "Ask assistant" (ES-441): closes this box and opens the floating assistant with the message above as the question.
+  return antdDialog('error', fe.headline, (close) => (
+    <ErrorBody fe={fe} onAsk={() => { close(); askAssistantAboutError(fe.headline, fe.lines); }} />
+  ));
 }
 
 /** True when an API call came back as a failure (apiService.request never throws; it returns success:false). */

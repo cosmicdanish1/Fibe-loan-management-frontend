@@ -7,6 +7,7 @@ const { api, dialog } = vi.hoisted(() => ({
   api: {
     getDatePolicy: vi.fn(), saveDatePolicy: vi.fn(), exportDatePolicy: vi.fn(),
     previewDatePolicyImport: vi.fn(), importDatePolicy: vi.fn(), getDatePolicyHistory: vi.fn(),
+    unlockDatePolicy: vi.fn(), lockDatePolicy: vi.fn(),
   },
   dialog: vi.fn(),
 }));
@@ -21,7 +22,10 @@ const ROWS = [
   { key: 'RECEIPT_PAYMENT', label: 'Receipt (Receipt / General / Demand)', area: 'Receipt & Payment', kind: 'posts', wired: true, mode: 'WORKING', changedBy: null, changedAt: null },
   { key: 'LOAN_APP', label: 'Loan Application (application date)', area: 'Loan', kind: 'stores', wired: true, mode: 'SYSTEM', changedBy: 'admin', changedAt: '2026-11-23T10:00:00.000Z' },
   { key: 'LOAN_PAYMENT', label: 'Loan Payment (disbursement)', area: 'Loan', kind: 'posts', wired: false, mode: 'WORKING', changedBy: null, changedAt: null },
+  { key: 'FIN_YEAR_CLOSING', label: 'Financial Year Closing', area: 'Year end', kind: 'posts', wired: false, fixedReason: 'Dated at the financial-year end, as the legacy does. It is not switched by Working / System date.', mode: 'WORKING', changedBy: null, changedAt: null },
 ];
+const OPEN = { locked: false, unlockedUntil: new Date(Date.now() + 10 * 60000).toISOString(), unlockMinutes: 15 };
+const LOCKED = { locked: true, unlockedUntil: null, unlockMinutes: 15 };
 
 const seg = (key: string) => within(screen.getByTestId(`row-${key}`)).getAllByRole('radio');
 const selected = (key: string) => seg(key).find((b) => b.getAttribute('aria-checked') === 'true')!.textContent;
@@ -30,7 +34,7 @@ describe('Day End > Date settings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     dialog.mockResolvedValue(undefined);
-    api.getDatePolicy.mockResolvedValue({ success: true, data: { windows: ROWS } });
+    api.getDatePolicy.mockResolvedValue({ success: true, data: { windows: ROWS, lock: OPEN } });
     api.saveDatePolicy.mockResolvedValue({ success: true, data: { changed: 1 } });
     api.getDatePolicyHistory.mockResolvedValue({ success: true, data: { history: [
       { windowKey: 'LOAN_APP', from: 'WORKING', to: 'SYSTEM', changedBy: 'admin', changedAt: '2026-11-23T10:00:00.000Z', source: 'screen' },
@@ -191,6 +195,68 @@ describe('Day End > Date settings', () => {
     expect(await screen.findByText('Forbidden')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Receipt (Receipt / General / Demand)')).toBeInTheDocument();
+  });
+});
+
+describe('Day End > Date settings: the lock (ES-625)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    dialog.mockResolvedValue(undefined);
+    api.getDatePolicy.mockResolvedValue({ success: true, data: { windows: ROWS, lock: LOCKED } });
+    api.getDatePolicyHistory.mockResolvedValue({ success: true, data: { history: [] } });
+  });
+
+  it('when locked, every switch, Save and Import are disabled and Unlock is offered', async () => {
+    render(<DateSettings />);
+    await screen.findByText('Receipt (Receipt / General / Demand)');
+    expect(within(screen.getByTestId('date-lock-card')).getByText('Locked')).toBeInTheDocument();
+    for (const b of seg('RECEIPT_PAYMENT')) expect(b).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Import/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Save changes/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Unlock$/ })).toBeEnabled();
+  });
+
+  it('a window dated by a fixed rule says Fixed by rule, not Not connected', async () => {
+    render(<DateSettings />);
+    await screen.findByText('Financial Year Closing');
+    expect(within(screen.getByTestId('row-FIN_YEAR_CLOSING')).getByText('Fixed by rule')).toBeInTheDocument();
+    expect(within(screen.getByTestId('row-LOAN_PAYMENT')).getByText('Not connected yet')).toBeInTheDocument();
+  });
+
+  it('Unlock sends the password and code, then the switches work', async () => {
+    api.unlockDatePolicy.mockResolvedValue({ success: true, data: { lock: OPEN } });
+    render(<DateSettings />);
+    await screen.findByText('Receipt (Receipt / General / Demand)');
+    fireEvent.click(screen.getByRole('button', { name: /^Unlock$/ }));
+    fireEvent.change(await screen.findByTestId('unlock-password'), { target: { value: 'secret' } });
+    fireEvent.change(screen.getByTestId('unlock-code'), { target: { value: '123456' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Unlock/ }));
+    await waitFor(() => expect(api.unlockDatePolicy).toHaveBeenCalledWith('secret', '123456'));
+    await waitFor(() => expect(within(screen.getByTestId('date-lock-card')).getByText(/Unlocked until/)).toBeInTheDocument());
+    for (const b of seg('RECEIPT_PAYMENT')) expect(b).toBeEnabled();
+  });
+
+  it('a wrong code shows the server message and stays locked', async () => {
+    api.unlockDatePolicy.mockResolvedValue({ success: false, message: 'That approver code is not correct' });
+    render(<DateSettings />);
+    await screen.findByText('Receipt (Receipt / General / Demand)');
+    fireEvent.click(screen.getByRole('button', { name: /^Unlock$/ }));
+    fireEvent.change(await screen.findByTestId('unlock-password'), { target: { value: 'secret' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Unlock/ }));
+    expect(await screen.findByText('That approver code is not correct')).toBeInTheDocument();
+    for (const b of seg('RECEIPT_PAYMENT')) expect(b).toBeDisabled();
+  });
+
+  it('Lock now locks again at once and drops unsaved choices', async () => {
+    api.getDatePolicy.mockResolvedValue({ success: true, data: { windows: ROWS, lock: OPEN } });
+    api.lockDatePolicy.mockResolvedValue({ success: true, data: { lock: LOCKED } });
+    render(<DateSettings />);
+    await screen.findByText('Receipt (Receipt / General / Demand)');
+    fireEvent.click(seg('RECEIPT_PAYMENT')[1]!);
+    fireEvent.click(screen.getByRole('button', { name: /Lock now/ }));
+    await waitFor(() => expect(api.lockDatePolicy).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Unlock$/ })).toBeInTheDocument());
+    expect(selected('RECEIPT_PAYMENT')).toBe('Working date');
   });
 });
 

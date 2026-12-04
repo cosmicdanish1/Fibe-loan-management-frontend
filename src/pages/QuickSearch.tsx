@@ -32,15 +32,15 @@ const MAX_ROWS = 9;
 const MAX_RECENT_MEMBERS = 5;
 
 interface Look {
-  backdrop: 'off' | 'dim' | 'blur';
+  backdrop: 'screen' | 'liquid' | 'plain';
   blurStrength: number;
   dimStrength: number;
   showMembers: boolean;
   showFrequent: boolean;
 }
-const DEFAULT_LOOK: Look = { backdrop: 'blur', blurStrength: 10, dimStrength: 25, showMembers: true, showFrequent: true };
+const DEFAULT_LOOK: Look = { backdrop: 'screen', blurStrength: 10, dimStrength: 25, showMembers: true, showFrequent: true };
 
-// Where the box sits, as a share of the screen height. The blur and dark gradient are centred on it.
+// Where the screen-style box sits, as a share of the screen height. The blur and dark gradient are centred on it.
 const BOX_TOP_PCT = 14;
 const FOCUS_Y_PCT = 30;
 
@@ -115,6 +115,29 @@ async function copyText(text: string): Promise<boolean> {
   } catch { return false; }
 }
 
+/**
+ * Liquid-glass lens map: neutral grey in the middle (no bend) and a ramp toward the edges, so the picture behind the
+ * box is bent a little along its rim like a thick sheet of glass. Red moves x, green moves y.
+ */
+function liquidMap(w: number, h: number): string {
+  const bx = Math.min(0.4, 22 / Math.max(1, w));
+  const by = Math.min(0.4, 22 / Math.max(1, h));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+<defs>
+<linearGradient id="x" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="rgb(255,0,0)"/><stop offset="${bx}" stop-color="rgb(128,0,0)"/><stop offset="${1 - bx}" stop-color="rgb(128,0,0)"/><stop offset="1" stop-color="rgb(0,0,0)"/></linearGradient>
+<linearGradient id="y" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgb(0,255,0)"/><stop offset="${by}" stop-color="rgb(0,128,0)"/><stop offset="${1 - by}" stop-color="rgb(0,128,0)"/><stop offset="1" stop-color="rgb(0,0,0)"/></linearGradient>
+</defs>
+<rect width="${w}" height="${h}" fill="rgb(0,0,0)"/>
+<rect width="${w}" height="${h}" fill="url(#x)"/>
+<rect width="${w}" height="${h}" fill="url(#y)" style="mix-blend-mode:screen"/>
+</svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+// One fixed map, stretched to the box. It must never change while the box is open: a changing image reloads
+// asynchronously and, until it has loaded, the glass shows no blur or bend at all (the "sometimes works" bug).
+const LIQUID_MAP = liquidMap(640, 320);
+
 const QuickSearch: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -130,8 +153,6 @@ const QuickSearch: React.FC = () => {
   const [note, setNote] = useState('');
   // Look and behaviour come from Settings > Quick Search; the main process sends them each time the box opens.
   const [look, setLook] = useState<Look>(DEFAULT_LOOK);
-  const [shot, setShot] = useState<string | null>(null);
-  const [openCount, setOpenCount] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
@@ -345,60 +366,45 @@ const QuickSearch: React.FC = () => {
     listRef.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
-  // 'in' = visible, 'out' = fading away, 'wait' = window is shown but the screen picture is not painted yet.
-  const [phase, setPhase] = useState<'wait' | 'in' | 'out'>('wait');
-  const closeTimer = useRef<number | undefined>(undefined);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [shot, setShot] = useState<string | null>(null);
+  const [boxMode, setBoxMode] = useState<'screen' | 'plain'>('plain');
 
-  const reset = useCallback((payload?: { config?: Partial<Look>; shot?: string | null }) => {
-    window.clearTimeout(closeTimer.current);
+  const reset = useCallback((payload?: { config?: Partial<Look>; shot?: string | null; mode?: "screen" | "plain" }) => {
     if (payload?.config) setLook((l) => ({ ...l, ...payload.config }));
     setShot(payload?.shot ?? null);
-    setQuery(''); setMembers([]); setNote(''); setActive(0);
+    setBoxMode(payload?.mode ?? "plain");
+    setQuery(""); setMembers([]); setNote(""); setActive(0);
     setUsage(readSearchUsage()); setFavs(readFavs()); setRecentMembers(readRecentMembers());
-    // Start everything together only once the picture of the screen is decoded, so the backdrop and box
-    // fade in as one piece instead of the box appearing over a still-sharp screen.
-    setPhase('wait');
-    const begin = () => { setOpenCount((n) => n + 1); setPhase('in'); window.setTimeout(() => inputRef.current?.focus(), 0); };
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+    // Tell the main process once the picture is decoded and drawn, so the window fades in complete.
+    const done = () => requestAnimationFrame(() => requestAnimationFrame(() => api()?.quickSearch?.ready?.()));
     if (payload?.shot) {
       const img = new Image();
       img.src = payload.shot;
-      (img.decode ? img.decode() : Promise.resolve()).catch(() => undefined).then(begin);
-    } else begin();
+      (img.decode ? img.decode() : Promise.resolve()).catch(() => undefined).then(done);
+    } else done();
   }, []);
 
-  // Fade out, then ask the main process to hide the window (and let go of the large picture).
-  const closeBox = useCallback(() => {
-    if (phase === 'out') return;
-    setPhase('out');
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => { hideBox(); setShot(null); }, 130);
-  }, [phase]);
-
-  const closeRef = useRef(closeBox);
-  closeRef.current = closeBox;
+  // The main process fades the window out and hides it.
+  const closeBox = useCallback(() => { hideBox(); }, []);
 
   useEffect(() => {
     inputRef.current?.focus();
     const off = api()?.quickSearch?.onShown?.(reset);
-    const offClosing = api()?.quickSearch?.onClosing?.(() => closeRef.current());
-    return () => { if (typeof off === 'function') off(); if (typeof offClosing === 'function') offClosing(); window.clearTimeout(closeTimer.current); };
+    return () => { if (typeof off === "function") off(); };
   }, [reset]);
 
-  // The window is see-through: the page itself must not paint a background of its own.
+  // The window is a small panel that is as tall as its content: tell the main process whenever that changes.
   useEffect(() => {
-    const els = [document.documentElement, document.body, document.getElementById('root')].filter(Boolean) as HTMLElement[];
-    const before = els.map((el) => el.style.background);
-    els.forEach((el) => { el.style.setProperty('background', 'transparent', 'important'); });
-    return () => { els.forEach((el, i) => { el.style.background = before[i] ?? ''; }); };
+    const el = wrapRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const send = () => api()?.quickSearch?.resize?.(Math.ceil(el.getBoundingClientRect().height));
+    const ro = new ResizeObserver(send);
+    ro.observe(el);
+    send();
+    return () => ro.disconnect();
   }, []);
-
-  // The soft dark gradient: light next to the box, darker toward the screen edges.
-  const dim = Math.min(0.6, Math.max(0, look.dimStrength / 100));
-  const focus = `ellipse 62% 70% at 50% ${FOCUS_Y_PCT}%`;
-  const blurMask = `radial-gradient(${focus}, transparent 0%, transparent 18%, rgba(0,0,0,.6) 55%, #000 100%)`;
-  const dimGradient = `radial-gradient(${focus}, rgba(0,0,0,${(dim * 0.25).toFixed(3)}) 0%, rgba(0,0,0,${(dim * 0.55).toFixed(3)}) 45%, rgba(0,0,0,${dim.toFixed(3)}) 100%)`;
-  const showBlur = look.backdrop === 'blur' && !!shot && look.blurStrength > 0;
-  const showDim = (look.backdrop === 'dim' || look.backdrop === 'blur') && dim > 0;
 
   const toggleFav = useCallback((id: string) => {
     setFavs((prev) => {
@@ -449,38 +455,64 @@ const QuickSearch: React.FC = () => {
 
   let rowIndex = -1;
 
+  const screenMode = boxMode === 'screen' && !!shot;
+  const liquid = screenMode && look.backdrop === 'liquid';
+  const dim = Math.min(0.6, Math.max(0, look.dimStrength / 100));
+  const focus = `ellipse 62% 70% at 50% ${FOCUS_Y_PCT}%`;
+  const blurMask = `radial-gradient(${focus}, transparent 0%, transparent 18%, rgba(0,0,0,.6) 55%, #000 100%)`;
+  const dimGradient = `radial-gradient(${focus}, rgba(0,0,0,${(dim * 0.25).toFixed(3)}) 0%, rgba(0,0,0,${(dim * 0.55).toFixed(3)}) 45%, rgba(0,0,0,${dim.toFixed(3)}) 100%)`;
+
   return (
     <div
       className="fixed inset-0 overflow-hidden"
       onKeyDown={onKeyDown}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) closeBox(); }}
-      style={{ opacity: phase === 'wait' ? 0 : undefined, pointerEvents: phase === 'out' ? 'none' : undefined }}
+      onMouseDown={(e) => { if (screenMode && e.target === e.currentTarget) closeBox(); }}
     >
-      <style>{'@keyframes qsFade{from{opacity:0}to{opacity:1}}@keyframes qsFadeOut{from{opacity:1}to{opacity:0}}@keyframes qsPop{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}@keyframes qsPopOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-4px) scale(.99)}}'}</style>
-
-      {/* The screen behind, blurred more the farther it is from the box, then the soft dark gradient on top. */}
-      {shot && (
-        <div key={`blur-${openCount}`} className="absolute inset-0 pointer-events-none" style={{ animation: phase === 'out' ? 'qsFadeOut 130ms ease-in forwards' : 'qsFade 140ms ease-out' }}>
-          {/* The sharp picture is the base for every look, so "Darken only" and "Nothing" do not rely on a see-through window. */}
-          <img src={shot} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
-          {showBlur && (
-            <img
-              src={shot} alt="" draggable={false}
-              className="absolute inset-0 h-full w-full object-cover"
-              style={{ filter: `blur(${look.blurStrength}px)`, transform: 'scale(1.04)', WebkitMaskImage: blurMask, maskImage: blurMask }}
-            />
-          )}
-        </div>
+      {/* Screen style: the picture taken earlier, blurred more the farther it is from the box, then a soft dark gradient. */}
+      {screenMode && (
+        <>
+          <div className="absolute inset-0 pointer-events-none">
+            <img src={shot!} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+            {look.blurStrength > 0 && (
+              <img
+                src={shot!} alt="" draggable={false}
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{ filter: `blur(${look.blurStrength}px)`, transform: 'scale(1.04)', WebkitMaskImage: blurMask, maskImage: blurMask }}
+              />
+            )}
+          </div>
+          {dim > 0 && <div className="absolute inset-0 pointer-events-none" style={{ background: dimGradient }} />}
+        </>
       )}
-      {showDim && (
-        <div key={`dim-${openCount}`} className="absolute inset-0 pointer-events-none" style={{ background: dimGradient, animation: phase === 'out' ? 'qsFadeOut 130ms ease-in forwards' : 'qsFade 140ms ease-out' }} />
+
+      {liquid && (
+        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+          <filter id="qs-liquid" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+            {/* No x/y/width/height: the map then fills the whole filter region (the box). */}
+            <feImage href={LIQUID_MAP} preserveAspectRatio="none" result="map" />
+            <feDisplacementMap in="SourceGraphic" in2="map" scale="26" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
       )}
 
       <div
-        key={`box-${openCount}`}
-        className="absolute left-1/2 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-[#1c1c1e]"
-        style={{ top: `${BOX_TOP_PCT}%`, width: 640, maxWidth: 'calc(100% - 32px)', maxHeight: '70%', marginLeft: -320, animation: phase === 'out' ? 'qsPopOut 130ms ease-in forwards' : 'qsPop 140ms ease-out' }}
+        ref={wrapRef}
+        className={screenMode
+          ? liquid
+            ? "absolute left-1/2 flex flex-col overflow-hidden rounded-3xl border border-white/50 bg-white/30 dark:border-white/15 dark:bg-[#14141a]/40"
+            : "absolute left-1/2 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-[#1c1c1e]"
+          : "relative flex flex-col overflow-hidden bg-white dark:bg-[#1c1c1e]"}
+        style={screenMode ? {
+          top: `${BOX_TOP_PCT}%`, width: 640, maxWidth: "calc(100% - 32px)", maxHeight: "70%", marginLeft: -320,
+          ...(liquid ? {
+            // The lens filter bends the picture along the rim, then it is blurred, saturated and brightened.
+            backdropFilter: "url(#qs-liquid) blur(14px) saturate(1.9) brightness(1.04)",
+            WebkitBackdropFilter: "url(#qs-liquid) blur(14px) saturate(1.9) brightness(1.04)",
+            boxShadow: "inset 0 1.5px 1px rgba(255,255,255,.75), inset 0 -1px 1px rgba(255,255,255,.25), inset 0 0 22px rgba(255,255,255,.12), 0 24px 60px rgba(0,0,0,.28)",
+          } : null),
+        } : undefined}
       >
+        <div className="relative flex flex-col">
         <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-zinc-700">
           <Search size={18} className="text-slate-400" />
           <input
@@ -542,6 +574,7 @@ const QuickSearch: React.FC = () => {
         <div className="flex items-center justify-between gap-3 px-4 py-2 border-t border-slate-100 text-[11px] text-slate-400 dark:border-zinc-700">
           <span className="truncate">{note || t('Enter opens · Ctrl+D pins · m: members · a: accounts · > commands · w: windows')}</span>
           <span className="truncate">{t('Member: Enter copies the number and opens Member Ledger')}</span>
+        </div>
         </div>
       </div>
     </div>

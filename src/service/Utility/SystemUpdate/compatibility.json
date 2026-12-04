@@ -1,6 +1,7 @@
 {
   "_help": "One row per frontend release, newest first. backendMin = oldest backend this frontend works with (same value as backend-requirement.json at release time). backendMax = newest backend it is known to work with; null means every newer backend. Set backendMax only when a later backend breaks this frontend. The release workflow refuses a tag with no row here.",
   "rows": [
+    { "frontend": "1.26.0", "backendMin": "1.24.0", "backendMax": null },
     { "frontend": "1.25.2", "backendMin": "1.23.1", "backendMax": null },
     { "frontend": "1.25.1", "backendMin": "1.23.1", "backendMax": null },
     { "frontend": "1.25.0", "backendMin": "1.23.1", "backendMax": null },

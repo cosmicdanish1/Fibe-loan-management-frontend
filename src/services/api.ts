@@ -993,6 +993,11 @@ class ApiService {
     return this.request<any>('/admin/day-end/date-policy/import', { method: 'POST', body: JSON.stringify({ file }) });
   }
   async getDatePolicyHistory(): Promise<ApiResponse<any>> { return this.request<any>('/admin/day-end/date-policy/history'); }
+  /** ES-625: the date settings are locked; unlock = the admin's password + an approver's authenticator code */
+  async unlockDatePolicy(password: string, code: string): Promise<ApiResponse<any>> {
+    return this.request<any>('/admin/day-end/date-policy/unlock', { method: 'POST', body: JSON.stringify({ password, code }) });
+  }
+  async lockDatePolicy(): Promise<ApiResponse<any>> { return this.request<any>('/admin/day-end/date-policy/lock', { method: 'POST' }); }
 
   /** The Day-End working date ({ date: 'YYYY-MM-DD' | null }): the day every voucher is dated on */
   async getWorkingDate(): Promise<ApiResponse<{ date: string | null }>> {
