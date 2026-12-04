@@ -60,6 +60,7 @@ export interface ApiResponse<T = any> {
 }
 
 import { retryWithAuthCode } from './authCodeGate';
+import { rememberApiFailure } from './lastApiFailure';
 import { describeHttpFailure, NETWORK_MESSAGE } from '../utils/friendlyError';
 
 /** localStorage key holding the 'remember this device' token for a username. */
@@ -95,12 +96,6 @@ export interface DepositLoanSlabData {
   applicableUpTo?: string; // ISO date string
   createdAt?: string;
   updatedAt?: string;
-}
-
-/** The latest failed API call, so a report window can say why its load failed without every caller passing the answer along (ES-472). */
-let lastApiFailure: { at: number; failure: ApiResponse } | null = null;
-export function getRecentApiFailure(maxAgeMs = 10000): ApiResponse | null {
-  return lastApiFailure && Date.now() - lastApiFailure.at <= maxAgeMs ? lastApiFailure.failure : null;
 }
 
 class ApiService {
@@ -272,7 +267,7 @@ class ApiService {
         ...(network ? { network: true } : {}),
         requestId: failure?.requestId ?? requestId,
       };
-      lastApiFailure = { at: Date.now(), failure: failed };
+      rememberApiFailure(failed);
       return failed;
     } finally {
       if (timeoutId) clearTimeout(timeoutId);

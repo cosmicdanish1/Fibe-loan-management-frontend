@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getRecentApiFailure } from '../../../services/api';
+import { getRecentApiFailure } from '../../../services/lastApiFailure';
 import type { ReportFailure } from './ReportError';
 
 /**
