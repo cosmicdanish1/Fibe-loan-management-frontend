@@ -92,8 +92,9 @@ export const reagreementApi = {
         `/loans/reagreement/${id}/log`)),
 
     /** Reverses a passed re-agreement through the existing Pass Transactions endpoint (refused by the server once repayments exist). */
-    reverse: async (voucherNo: string, reversedBy?: string) => need(await apiService.request<any>(
-        `/transactions/reverse/${encodeURIComponent(voucherNo)}`, { method: 'POST', body: JSON.stringify({ reversedBy: reversedBy || 'admin' }) })),
+    /** ES-762: the server refuses a reversal without a reason (5 to 500 characters); it is kept in the reversal audit. */
+    reverse: async (voucherNo: string, reason: string) => need(await apiService.request<any>(
+        `/transactions/reverse/${encodeURIComponent(voucherNo)}`, { method: 'POST', body: JSON.stringify({ reason: reason.trim() }) })),
 };
 
 export type DocFormat = 'pdf' | 'png' | 'text';

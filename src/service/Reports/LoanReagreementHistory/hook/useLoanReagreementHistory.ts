@@ -62,10 +62,10 @@ export const useLoanReagreementHistory = () => {
         try { const l = await reagreementApi.log(id); setLogs(prev => ({ ...prev, [id]: l })); } catch (e: any) { setError(e.message); }
     }, [logs]);
 
-    const reverse = useCallback(async (voucherNo: string) => {
+    const reverse = useCallback(async (voucherNo: string, reason: string) => {
         setError(null); setNotice(null);
         try {
-            await reagreementApi.reverse(voucherNo);
+            await reagreementApi.reverse(voucherNo, reason);
             await loadHistory(mbno, caseNo, loantype);
             await fetchMemberLoans(mbno); // the loans list must reflect the restored / removed case
             // said after the reload: loading the history clears the notice, so saying it first meant it was never seen

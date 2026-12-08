@@ -15,6 +15,8 @@ const LoanReagreementHistoryView: React.FC<LoanReagreementHistoryHook> = ({
 }) => {
     const [reverseTarget, setReverseTarget] = useState<ReagreementDto | null>(null);
     const [busy, setBusy] = useState(false);
+    const [reverseReason, setReverseReason] = useState('');
+    const reasonOk = reverseReason.trim().length >= 5; // ES-762: the server needs a reason of at least 5 characters
 
     const raFrom = (caseNoX: string) => (history?.reagreements || []).filter(r => r.oldLoanCaseNo === caseNoX);
 
@@ -187,14 +189,19 @@ const LoanReagreementHistoryView: React.FC<LoanReagreementHistoryHook> = ({
 
             <div className="aw-footer"><span>Loan Re-agreement History{history ? ` · Member ${history.mbno}` : ''}</span><span>{fmtDate(localISODate())}</span></div>
 
-            <AwDialog open={!!reverseTarget} title={`Reverse ${reverseTarget?.reagreementNo || ''}`} icon={<Undo2 size={14} />} onClose={() => setReverseTarget(null)} maxWidth="32rem" compact>
+            <AwDialog open={!!reverseTarget} title={`Reverse ${reverseTarget?.reagreementNo || ''}`} icon={<Undo2 size={14} />} onClose={() => { setReverseTarget(null); setReverseReason(''); }} maxWidth="32rem" compact>
                 <div className="aw-stack">
                     <p className="aw-meta">The new case #{reverseTarget?.newLoanCaseNo} is removed and the old case #{reverseTarget?.oldLoanCaseNo} becomes active again with its balance. The receipts posted for voucher {reverseTarget?.voucherNo} are removed and the issued agreement is voided (kept in the history). The server refuses this once any repayment has been recorded on the new case.</p>
+                    <div>
+                        <label className="aw-label" htmlFor="rh-reverse-reason">Reason <span style={{ color: 'var(--aw-danger)' }}>*</span></label>
+                        <input id="rh-reverse-reason" className="aw-input" maxLength={500} value={reverseReason} autoFocus
+                            onChange={e => setReverseReason(e.target.value)} placeholder="Why is this re-agreement being reversed? (at least 5 characters)" />
+                    </div>
                     <div className="aw-btn-row" style={{ justifyContent: 'flex-end' }}>
-                        <button type="button" className="aw-btn aw-btn-secondary" onClick={() => setReverseTarget(null)}>Keep it</button>
-                        <button type="button" className="aw-btn aw-btn-danger" disabled={busy} onClick={async () => {
-                            if (!reverseTarget?.voucherNo) return;
-                            setBusy(true); const ok = await reverse(reverseTarget.voucherNo); setBusy(false); if (ok) setReverseTarget(null);
+                        <button type="button" className="aw-btn aw-btn-secondary" onClick={() => { setReverseTarget(null); setReverseReason(''); }}>Keep it</button>
+                        <button type="button" className="aw-btn aw-btn-danger" disabled={busy || !reasonOk} onClick={async () => {
+                            if (!reverseTarget?.voucherNo || !reasonOk) return;
+                            setBusy(true); const ok = await reverse(reverseTarget.voucherNo, reverseReason); setBusy(false); if (ok) { setReverseTarget(null); setReverseReason(''); }
                         }}><Undo2 size={13} /> {busy ? 'Reversing…' : 'Reverse re-agreement'}</button>
                     </div>
                 </div>

@@ -2,6 +2,20 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.28.1",
+      "date": "2026-12-09",
+      "title": "Reversing a re-agreement now asks for a reason",
+      "new": [],
+      "improved": [
+        "Loan Re-agreement History window, Reverse re-agreement box: there is now a required Reason field (at least 5 characters, up to 500). The Reverse button stays disabled until a reason is typed, and the reason is sent to the server with the reversal (ES-762)."
+      ],
+      "fixed": [
+        "Server, voucher reversal: the server now refuses a reversal that has no reason instead of accepting it; the app now sends the reason you type, so reversing a re-agreement keeps working (ES-762).",
+        "Server, loan re-agreement and loan surety: an unknown loan case or re-agreement now gives a clear not-found message instead of an empty result (ES-778).",
+        "Server, interest calculation: RD and Group Insurance interest are now wired in properly on the server (ES-781)."
+      ]
+    },
+    {
       "version": "1.28.0",
       "date": "2026-12-05",
       "title": "Demand Receipt loads the member demand, 2FA reset needs approval, Year End uses the chosen year",
