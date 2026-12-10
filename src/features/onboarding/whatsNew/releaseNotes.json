@@ -2,6 +2,16 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.28.2",
+      "date": "2026-12-10",
+      "title": "Reversing a re-agreement now asks for a reason (installer rebuilt)",
+      "new": [],
+      "improved": [],
+      "fixed": [
+        "Loan Re-agreement History window, Reverse re-agreement box: this release carries the same changes as 1.28.1 (a required Reason field when reversing a re-agreement) and fixes the automated check that stopped the 1.28.1 installer from being built (ES-762)."
+      ]
+    },
+    {
       "version": "1.28.1",
       "date": "2026-12-09",
       "title": "Reversing a re-agreement now asks for a reason",

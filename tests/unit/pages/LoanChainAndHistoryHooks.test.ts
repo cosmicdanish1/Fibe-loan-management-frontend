@@ -92,9 +92,9 @@ describe('12.9 Loan Re-agreement History', () => {
     await act(async () => { await result.current.handleMemberLookup('610031566', 'A'); });
     await act(async () => { await result.current.selectCase({ loancaseno: '889295', loantype: 'RLN', balance: 1 }); });
     let ok = false;
-    await act(async () => { ok = await result.current.reverse('V1'); });
+    await act(async () => { ok = await result.current.reverse('V1', 'Wrong member selected'); });
     expect(ok).toBe(true);
-    expect(rea.reverse).toHaveBeenCalledWith('V1');
+    expect(rea.reverse).toHaveBeenCalledWith('V1', 'Wrong member selected');
     expect(result.current.notice).toContain('Voucher V1 reversed');
     expect(rea.history.mock.calls.length).toBe(2);
   });
