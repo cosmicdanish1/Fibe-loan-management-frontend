@@ -215,6 +215,10 @@ class ApiService {
         const duration = Date.now() - startTime;
         rendererLogger.apiCall(options.method || 'GET', endpoint, response.status, duration, requestId, requestBody, errorData);
         const serverMessage = Array.isArray(errorData.message) ? errorData.message.join(', ') : errorData.message;
+        // ES-914: the backend refuses every call once the license is locked; make the license gate re-check and show the right screen
+        if (response.status === 403 && errorData.code === 'LICENSE_LOCKED' && typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('license-locked'));
+        }
         const httpError: any = new Error(serverMessage || describeHttpFailure(response.status));
         httpError.apiFailure = {
           status: response.status,

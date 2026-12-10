@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Button, Input, message, Spin } from 'antd';
-import { KeyRound, ShieldCheck, AlertCircle } from 'lucide-react';
+import { KeyRound, ShieldCheck, AlertCircle, Copy } from 'lucide-react';
 import { apiService } from '../../services/api';
 import { useTranslation } from 'react-i18next';
+import { useLicense } from './LicenseContext';
 
 interface Props {
   onActivated: () => void;
@@ -10,13 +11,24 @@ interface Props {
 
 const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
   const { t } = useTranslation();
+  const { serverId } = useLicense();
   const [key, setKey] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const formatKey = (value: string) => {
     const raw = value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-    // New signed key: PWT1-CCCC-DDDD-then the signature in groups of 8 (about 120 characters, normally pasted)
+    // FLM1 key: FLM1-CCCC-EEEE-IIII-GG-T-SSSSSSSSSS then the signature in groups of 8 (about 150 characters, normally pasted)
+    if (raw.startsWith('FLM1')) {
+      const clean = raw.slice(0, 140);
+      const sizes = [4, 4, 4, 4, 2, 1, 10];
+      const head: string[] = [];
+      let pos = 0;
+      for (const n of sizes) { const part = clean.slice(pos, pos + n); if (part) head.push(part); pos += n; }
+      const sig = clean.slice(pos).match(/.{1,8}/g) || [];
+      return [...head, ...sig].join('-');
+    }
+    // Signed key: PWT1-CCCC-DDDD-then the signature in groups of 8 (about 120 characters, normally pasted)
     if (raw.startsWith('PWT1')) {
       const clean = raw.slice(0, 115);
       const head = [clean.slice(0, 4), clean.slice(4, 8), clean.slice(8, 12)].filter(Boolean);
@@ -36,11 +48,12 @@ const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
 
   const isValidFormat = (k: string) =>
     /^PWT0-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/i.test(k) ||
-    /^PWT1-[A-Z0-9]{4}-[A-Z0-9]{4}-([A-Z0-9]{8}-){11,}[A-Z0-9]{1,8}$/i.test(k);
+    /^PWT1-[A-Z0-9]{4}-[A-Z0-9]{4}-([A-Z0-9]{8}-){11,}[A-Z0-9]{1,8}$/i.test(k) ||
+    /^FLM1-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{2}-[A-Z]-[A-Z0-9]{10}-([A-Z2-7]{8}-){11,}[A-Z2-7]{1,8}$/i.test(k);
 
   const handleActivate = async () => {
     if (!isValidFormat(key)) {
-      setError('License key looks incomplete. Paste the whole key, starting with PWT1-');
+      setError('License key looks incomplete. Paste the whole key, starting with FLM1-');
       return;
     }
 
@@ -48,8 +61,8 @@ const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
     setError('');
 
     try {
-      const machineId = await getMachineId();
-      const res = await apiService.activateLicense(key, machineId);
+      // The license binds to the server, not to this PC, so no machine id is sent (ES-1058)
+      const res = await apiService.activateLicense(key);
 
       if (res.success) {
         message.success(t('Software activated successfully!'));
@@ -64,14 +77,14 @@ const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
     }
   };
 
-  const getMachineId = async (): Promise<string> => {
+  const copyServerId = async () => {
+    if (!serverId) return;
     try {
-      const api = (window as any).electronAPI;
-      if (api?.getMachineId) {
-        return (await api.getMachineId()) || 'unknown';
-      }
-    } catch {}
-    return navigator.userAgent.slice(0, 50);
+      await navigator.clipboard.writeText(serverId);
+      message.success(t('Server ID copied'));
+    } catch {
+      message.info(serverId);
+    }
   };
 
   return (
@@ -104,8 +117,8 @@ const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
                 <Input
                   value={key}
                   onChange={handleChange}
-                  placeholder="PWT1-XXXX-XXXX-..."
-                  maxLength={140}
+                  placeholder="FLM1-XXXX-XXXX-..."
+                  maxLength={170}
                   className="pl-9 font-mono text-base tracking-widest bg-white/10 border-white/20 text-white placeholder:text-slate-500"
                   style={{
                     background: 'rgba(255,255,255,0.08)',
@@ -153,15 +166,18 @@ const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
               )}
             </Button>
 
-            {/* Info */}
-            <div className="border-t border-white/10 pt-4 space-y-2">
-              <p className="text-slate-400 text-xs text-center">
-                {t('License is valid for')} <span className="text-white font-semibold">1 {t('year')}</span> {t('from activation date')}
-              </p>
-              <p className="text-slate-500 text-xs text-center">
-                {t('A 30-day grace period applies after expiry')}
-              </p>
-            </div>
+            {/* Server ID: the vendor binds the license key to this */}
+            {serverId && (
+              <div className="border-t border-white/10 pt-4 space-y-2">
+                <p className="text-slate-400 text-xs text-center">
+                  {t('Send this Server ID to your software vendor to get a license key for this server')}
+                </p>
+                <div className="flex items-center justify-center gap-2">
+                  <span className="font-mono text-white text-lg tracking-widest">{serverId}</span>
+                  <Button size="small" icon={<Copy size={14} />} onClick={copyServerId}>{t('Copy')}</Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

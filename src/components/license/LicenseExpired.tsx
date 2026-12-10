@@ -1,9 +1,11 @@
 import React from 'react';
 import { ShieldOff, Phone, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useLicense } from './LicenseContext';
 
 const LicenseExpired: React.FC = () => {
   const { t } = useTranslation();
+  const { message, serverId } = useLicense();
   return (
     <div className="min-h-screen bg-gradient-to-br from-red-950 via-slate-900 to-slate-900 flex items-center justify-center p-6">
       <div className="w-full max-w-md text-center">
@@ -17,9 +19,15 @@ const LicenseExpired: React.FC = () => {
         <p className="text-red-300 text-base mb-2">
           {t('Your software license has expired and the grace period has ended.')}
         </p>
-        <p className="text-slate-400 text-sm mb-10">
+        <p className="text-slate-400 text-sm mb-6">
           {t('Access to Fibe Loan Management has been locked. Please contact your administrator to renew your license.')}
         </p>
+        {message && <p className="text-amber-300 text-xs mb-4">{message}</p>}
+        {serverId && (
+          <p className="text-slate-400 text-xs mb-6">
+            {t('Server ID')}: <span className="font-mono text-white">{serverId}</span>
+          </p>
+        )}
 
         {/* Contact Card */}
         <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">

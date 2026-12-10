@@ -2,6 +2,22 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.29.0",
+      "date": "2026-12-10",
+      "title": "New license keys and server ID on the license screens",
+      "new": [
+        "License Activation screen: accepts the new FLM1 license keys (about 150 characters, normally pasted) as well as the older signed keys (ES-1056).",
+        "License Activation screen: shows the ID of this server (XXXXX-XXXXX) with a Copy button, so you can send it to the vendor to get a license tied to this server (ES-1058)."
+      ],
+      "improved": [
+        "License Expired screen: now shows the message from the server explaining why the license is not valid, and the ID of this server (ES-1058).",
+        "License check: when the server refuses a request because the license is locked, the app re-checks the license at once and shows the correct screen (ES-914).",
+        "License Activation screen: no longer sends the PC machine ID, because the license is now tied to the server (ES-1058).",
+        "License status: the app now also reads the license type and grace days from the server (ES-1057)."
+      ],
+      "fixed": []
+    },
+    {
       "version": "1.28.2",
       "date": "2026-12-10",
       "title": "Reversing a re-agreement now asks for a reason (installer rebuilt)",

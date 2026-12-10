@@ -10,6 +10,11 @@ interface LicenseState {
   message: string;
   customerName: string | null;
   expiresAt: string | null;
+  licenseType: string | null;
+  graceDays: number | null;
+  /** This server's ID (XXXXX-XXXXX), sent to the vendor to get a license bound to this server */
+  serverId: string | null;
+  serverBound: boolean;
 }
 
 interface LicenseContextValue extends LicenseState {
@@ -24,6 +29,10 @@ const defaultState: LicenseState = {
   message: '',
   customerName: null,
   expiresAt: null,
+  licenseType: null,
+  graceDays: null,
+  serverId: null,
+  serverBound: false,
 };
 
 const LicenseContext = createContext<LicenseContextValue>({
@@ -44,6 +53,10 @@ function mapPayload(payload: any): LicenseState {
     message: payload?.message ?? '',
     customerName: payload?.customer_name ?? payload?.customerName ?? null,
     expiresAt: payload?.expires_at ?? payload?.expiresAt ?? null,
+    licenseType: payload?.license_type ?? payload?.licenseType ?? null,
+    graceDays: payload?.grace_days ?? payload?.graceDays ?? null,
+    serverId: payload?.server_id ?? payload?.serverId ?? null,
+    serverBound: !!(payload?.server_bound ?? payload?.serverBound),
   };
 }
 
@@ -114,6 +127,13 @@ export const LicenseProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setIsInitializing(false);
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ES-914: any API call the backend refuses because the license is locked asks for a fresh status
+  useEffect(() => {
+    const onLocked = () => { refresh(); };
+    window.addEventListener('license-locked', onLocked);
+    return () => window.removeEventListener('license-locked', onLocked);
+  }, [refresh]);
 
   return (
     <LicenseContext.Provider value={{ ...state, refresh, isInitializing }}>
