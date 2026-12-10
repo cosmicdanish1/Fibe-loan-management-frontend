@@ -11,11 +11,17 @@
       ],
       "improved": [
         "This version carries every change listed under 1.31.0 (Early Closure payment by bank, Detail Ledger message, support dialog, My Profile previous sign-in), because the 1.31.0 installer was never released.",
+        "Loan Early Closure window: the closure date now starts on the Day-End working date instead of the PC clock date (ES-816).",
+        "Loan Re-agreement window: the application date now starts on the Day-End working date instead of the PC clock date (ES-855).",
         "Loan Application window, Loan Details tab: the loan amount is no longer filled with a fixed 5 lakh or 10 lakh. You enter the amount, and the maximum shown comes from the loan type's limit in Business Rules (ES-806).",
         "Loan Consolidation Chain window: when the server refuses a request, its own message is now shown instead of a general error (ES-985).",
         "Updation Ledger Posting window: the From Member and To Member boxes are removed, because the server always posts for the whole month and branch and ignored them (ES-970)."
       ],
       "fixed": [
+        "Demand Print Order window: with a filter on, editing a row changed the wrong row; it now changes the row you clicked (ES-966).",
+        "NR Repayment window: when the server cannot load the dues (for example a case number shared by two members) its own message is now shown instead of an empty, disabled form (ES-971).",
+        "Payment Voucher Creation window: a row with an amount but no head code is now refused with a message, and the total shown always equals the amount actually saved (ES-999).",
+        "Receipt window, Demand receipt: rows of the previous member or month are cleared when the new selection has no demand to load, so they cannot be saved by mistake (ES-1000).",
         "Loan Nil Certificate window: the member name box now follows the member just loaded instead of keeping the previous member's name; Print is disabled when the member still has an outstanding amount; the certificate number now uses the loaded member (ES-896)."
       ]
     },

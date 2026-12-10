@@ -186,14 +186,23 @@ export const useLoanRepayment = () => {
         try {
             const base = await getApiBaseUrl();
             const res = await fetch(`${base}/loans/due-status/${loancaseno}`, { headers: authHeaders() });
-            if (!res.ok) throw new Error('Failed to load due status');
+            if (!res.ok) {
+                // ES-971: show the server's sentence (e.g. a case number shared by two members) instead of an empty, disabled form
+                const body = await res.json().catch(() => null);
+                throw new Error((Array.isArray(body?.message) ? body.message.join('; ') : body?.message) || 'Failed to load due status');
+            }
             const data = await res.json();
             const status: DueStatus = data.data || data;
             if (seq !== dueSeq.current) return null;
             setDueStatus(status);
             return status;
-        } catch {
-            if (seq === dueSeq.current) setDueStatus(null);
+        } catch (err: any) {
+            if (seq === dueSeq.current) {
+                setDueStatus(null);
+                setPlanError(null);
+                setFlagNotice(null);
+                setMessage({ type: 'error', text: err?.message || 'The dues of this loan could not be loaded.' });
+            }
             return null;
         } finally {
             if (seq === dueSeq.current) setDueStatusLoading(false);

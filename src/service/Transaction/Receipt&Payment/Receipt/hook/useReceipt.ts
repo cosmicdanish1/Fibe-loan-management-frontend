@@ -88,19 +88,21 @@ export const useReceipt = (): ReceiptHookReturn => {
     const { receiptType, memberNo, month, year } = formData;
     if (receiptType !== 'demand' || !/^\d+$/.test(String(memberNo || '').trim()) || memberNo === '0') { setDemandNote(null); return; }
     const seq = ++demandSeq.current;
+    // ES-1000: rows of the previous member / month must not stay (and be saved) when this selection has no loadable demand
+    const clearRows = () => setFormData(prev => (prev.receiptType === 'demand' && prev.memberNo === memberNo && prev.month === month && prev.year === year) ? { ...prev, rows: [newRow()] } : prev);
     apiService.getDemandDues(String(memberNo), month, year).then(res => {
       if (seq !== demandSeq.current) return;
       const d: any = (res as any)?.data?.data ?? (res as any)?.data;
-      if (!res.success || !d) { setDemandNote({ tone: 'warn', text: t('Could not load the demand: {{1}}', { 1: (res as any)?.message || '' }) }); return; }
+      if (!res.success || !d) { setDemandNote({ tone: 'warn', text: t('Could not load the demand: {{1}}', { 1: (res as any)?.message || '' }) }); clearRows(); return; }
       const label = `${month} ${year}`;
-      if (!d.found) { setDemandNote({ tone: 'warn', text: t('No demand was generated for this member for {{1}}. Enter the rows by hand.', { 1: label }) }); return; }
-      if (d.posted) { setDemandNote({ tone: 'warn', text: t('The demand for {{1}} is already posted for this member; it cannot be received again.', { 1: label }) }); return; }
+      if (!d.found) { setDemandNote({ tone: 'warn', text: t('No demand was generated for this member for {{1}}. Enter the rows by hand.', { 1: label }) }); clearRows(); return; }
+      if (d.posted) { setDemandNote({ tone: 'warn', text: t('The demand for {{1}} is already posted for this member; it cannot be received again.', { 1: label }) }); clearRows(); return; }
       const rows: ReceiptRow[] = (d.lines || []).map((l: any) => ({ ...newRow(), code: l.code, accType: l.accType, description: l.description, amount: String(l.amount) }));
       setFormData(prev => (prev.receiptType === 'demand' && prev.memberNo === memberNo && prev.month === month && prev.year === year) ? { ...prev, rows } : prev);
       setDemandNote(d.unmappedAmount > 0
         ? { tone: 'warn', text: t('Demand for {{1}} loaded. ₹{{2}} of the demand (other heads) is not loaded; add it by hand if it is being received.', { 1: label, 2: d.unmappedAmount }) }
         : { tone: 'info', text: t('Demand for {{1}} loaded: ₹{{2}}. Change an amount if the member pays part.', { 1: label, 2: d.total }) });
-    }).catch(() => { if (seq === demandSeq.current) setDemandNote({ tone: 'warn', text: t('Could not load the demand. Enter the rows by hand.') }); });
+    }).catch(() => { if (seq === demandSeq.current) { setDemandNote({ tone: 'warn', text: t('Could not load the demand. Enter the rows by hand.') }); clearRows(); } });
   }, [formData.receiptType, formData.memberNo, formData.month, formData.year, t]);
 
   const totalAmount = useMemo(() =>

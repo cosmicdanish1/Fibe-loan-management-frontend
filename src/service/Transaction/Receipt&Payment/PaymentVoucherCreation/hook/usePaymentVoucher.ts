@@ -99,11 +99,17 @@ export const usePaymentVoucher = (): PaymentVoucherHookReturn => {
       return;
     }
     const validRows = rows.filter(r => r.code && parseFloat(r.amount) > 0);
+    // ES-999: a row with an amount but no head would be dropped from the saved voucher while the total still counted it
+    if (rows.some(r => !r.code && parseFloat(r.amount) > 0)) {
+      await showDialog('warning', t('Input Validation Error'), t('Head Code Missing'), t('A row has an amount but no head code. Pick the head or clear the amount before saving.'));
+      return;
+    }
     if (validRows.length === 0) {
       await showDialog('warning', t('Input Validation Error'), t('No Valid Rows'), t('Please add at least one row with a head code and amount greater than zero.'));
       return;
     }
-    if (totalAmount <= 0) {
+    const savedTotal = validRows.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
+    if (savedTotal <= 0) {
       await showDialog('warning', t('Input Validation Error'), t('Invalid Total Amount'), t('Total payment amount must be greater than zero.'));
       return;
     }
@@ -137,7 +143,7 @@ export const usePaymentVoucher = (): PaymentVoucherHookReturn => {
           `VOUCHER NO    : ${vchr}\n` +
           `MEMBER NO     : ${formData.memberNo} - ${formData.memberName || 'N/A'}\n` +
           `TRANS DATE    : ${formData.transDate}\n` +
-          `TOTAL AMOUNT  : ₹${totalAmount.toLocaleString('en-IN')}\n` +
+          `TOTAL AMOUNT  : ₹${savedTotal.toLocaleString('en-IN')}\n` +
           `ROWS          : ${validRows.length}\n` +
           (formData.narration ? `NARRATION     : ${formData.narration}\n` : '') +
           `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
@@ -148,7 +154,7 @@ export const usePaymentVoucher = (): PaymentVoucherHookReturn => {
           voucherNo: vchr,
           memberNo: formData.memberNo,
           memberName: formData.memberName,
-          total: totalAmount,
+          total: savedTotal,
           transDate: formData.transDate,
         });
         setFormData(withWorkingDate(emptyForm()));
