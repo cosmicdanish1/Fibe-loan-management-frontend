@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import apiService from '../../../../services/api';
 
 export interface RdClosingDecision {
@@ -36,6 +36,9 @@ export interface RdClosingMemberRow {
 
 const PAGE_SIZE = 100;
 
+export type ClosingListFilter = 'all' | 'needs' | 'decided';
+export interface ClosingSummary { total: number; regular: number; needs: number; decided: number }
+
 export const useRdFinancialYearClosing = () => {
     const [yearcode, setYearcode] = useState<number | null>(null);
     const [yearLabel, setYearLabel] = useState('');
@@ -47,6 +50,17 @@ export const useRdFinancialYearClosing = () => {
     const [busyMember, setBusyMember] = useState<string | null>(null);
     const [closeResult, setCloseResult] = useState<{ succeeded: any[]; failed: Array<{ mbno: string; error: string }> } | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // ES-1008: the filter is applied by the server to the whole year, and the counts cover the whole year, not one page
+    const [filter, setFilterState] = useState<ClosingListFilter>('all');
+    const filterRef = useRef<ClosingListFilter>('all');
+    const [summary, setSummary] = useState<ClosingSummary | null>(null);
+
+    const loadSummary = useCallback(async (yc: number) => {
+        try {
+            const res = await apiService.getRdClosingSummary(yc);
+            setSummary(res.success ? ((res.data as any)?.data ?? res.data ?? null) : null);
+        } catch { setSummary(null); }
+    }, []);
 
     const loadFinancialYear = useCallback(async () => {
         const res = await apiService.getCurrentFinancialYear();
@@ -65,7 +79,7 @@ export const useRdFinancialYearClosing = () => {
         setLoading(true);
         setError(null);
         try {
-            const res = await apiService.previewRdClosingAll(yc, PAGE_SIZE, pageIndex * PAGE_SIZE);
+            const res = await apiService.previewRdClosingAll(yc, PAGE_SIZE, pageIndex * PAGE_SIZE, filterRef.current);
             if (res.success) {
                 setMembers(res.data?.members ?? []);
                 setTotal(res.data?.total ?? 0);
@@ -84,8 +98,16 @@ export const useRdFinancialYearClosing = () => {
         const year = yc ?? yearcode ?? (await loadFinancialYear());
         if (!year) return;
         setCloseResult(null);
+        setSummary(null);
+        void loadSummary(year);
         await loadPage(year, 0);
-    }, [yearcode, loadFinancialYear, loadPage]);
+    }, [yearcode, loadFinancialYear, loadPage, loadSummary]);
+
+    const setFilter = useCallback(async (f: ClosingListFilter) => {
+        filterRef.current = f;
+        setFilterState(f);
+        if (yearcode) await loadPage(yearcode, 0);
+    }, [yearcode, loadPage]);
 
     /** Confirm Deny for one member from the list (Allow needs a reason, so it is done in the one-member window). */
     const denyMember = useCallback(async (mbno: string) => {
@@ -95,13 +117,13 @@ export const useRdFinancialYearClosing = () => {
         try {
             const res = await apiService.setRdInterestDecision(mbno, yearcode, 'DENY', '');
             if (!res.success) setError(res.message || 'Could not save the decision.');
-            else await loadPage(yearcode, page);
+            else { await loadPage(yearcode, page); void loadSummary(yearcode); }
         } catch (err: any) {
             setError(err.message || 'Could not save the decision.');
         } finally {
             setBusyMember(null);
         }
-    }, [yearcode, page, loadPage]);
+    }, [yearcode, page, loadPage, loadSummary]);
 
     /** Close the year for every member: each one is posted with his saved decision, else the default (Deny, or Allow when fully regular). */
     const closeAll = useCallback(async (closedBy: string) => {
@@ -113,6 +135,7 @@ export const useRdFinancialYearClosing = () => {
             if (res.success) {
                 setCloseResult(res.data ?? null);
                 await loadPage(yearcode, page);
+                void loadSummary(yearcode);
             } else {
                 setError(res.message || 'Bulk closing failed.');
             }
@@ -121,11 +144,12 @@ export const useRdFinancialYearClosing = () => {
         } finally {
             setClosing(false);
         }
-    }, [yearcode, page, loadPage]);
+    }, [yearcode, page, loadPage, loadSummary]);
 
     return {
         yearcode, yearLabel, members, total, page, pageSize: PAGE_SIZE,
         loading, closing, busyMember, closeResult, error,
         loadForYear, loadPage, denyMember, closeAll,
+        filter, setFilter, summary,
     };
 };

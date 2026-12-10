@@ -13,6 +13,7 @@ import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import type { RootState } from '../../../../store';
 import { useTranslation } from 'react-i18next';
 import MobileAccessBadge from '../components/MobileAccessBadge';
+import { sexFields, sexForSave } from '../utils/memberSex';
 import { isPlaceholderDate, ageOn, retirementDateFor, dateProblems } from '../utils/memberDates';
 import { designationNamesFrom, designationOptionList } from '../utils/designationOptions';
 import { cleanBranchMsNo, officeLabel, wingLabel, officesForWing, resolveWingCode, parseOfficeNo, officeCode, orgProblems, branchBelongsToWing, type WingRow, type OfficeRow } from '../utils/memberBranch';
@@ -546,7 +547,8 @@ const MemberMaster: React.FC = () => {
         f_name: formData.firstName || '',
         m_name: formData.middleName || '',
         l_name: formData.lastName || '',
-        sex: formData.gender === 'female' ? 'F' : 'M',
+        // ES-1003: blank / other codes are saved back as they were, not forced to 'M'
+        sex: sexForSave(formData.gender, formData.sexOther),
         desig: formData.designation || '',
         present_address: formData.homeAddress || '',        // BUG FIX 3
         permanent_address: formData.homeAddress || '',      // BUG FIX 3
@@ -621,7 +623,7 @@ const MemberMaster: React.FC = () => {
             middleName: getVal(savedDetails, ['middleName', 'middle_name', 'm_name']) || formData.middleName,
             lastName: getVal(savedDetails, ['lastName', 'last_name', 'l_name']) || formData.lastName,
             fatherName: getVal(savedDetails, ['fatherName', 'father_name', 'f_name_father', 'fathers_name']) || formData.fatherName,
-            gender: getVal(savedDetails, ['gender', 'sex'])?.toLowerCase() === 'f' ? 'female' : 'male',
+            ...sexFields(getVal(savedDetails, ['gender', 'sex'])),
             dateOfBirth: getVal(savedDetails, ['dateOfBirth', 'date_of_birth', 'dob']) || formData.dateOfBirth,
             age: getVal(savedDetails, ['age', 'memberAge']) || formData.age,
             designation: getVal(savedDetails, ['designation', 'designation_name', 'desig']) || formData.designation,
@@ -729,7 +731,7 @@ const MemberMaster: React.FC = () => {
           middleName: getVal(memberDetails, ['middleName', 'middle_name', 'm_name']) || '',
           lastName: getVal(memberDetails, ['lastName', 'last_name', 'l_name']) || '',
           fatherName: getVal(memberDetails, ['fatherName', 'father_name', 'f_name_father', 'fathers_name']) || '',
-          gender: getVal(memberDetails, ['gender', 'sex'])?.toLowerCase() === 'f' ? 'female' : 'male',
+          ...sexFields(getVal(memberDetails, ['gender', 'sex'])),
           dateOfBirth: fmtDate(getVal(memberDetails, ['dateOfBirth', 'date_of_birth', 'dob'])),
           age: getVal(memberDetails, ['age', 'memberAge']) || 0,
           designation: getVal(memberDetails, ['designation', 'designation_name', 'desig']) || '',

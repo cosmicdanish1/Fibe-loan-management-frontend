@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { GuestSupportButton } from '../../features/guestSupport/GuestSupport';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Status = 'idle' | 'testing' | 'ok' | 'fail' | 'saving';
@@ -154,6 +155,14 @@ export default function ServerSetup() {
           <strong>{t('Tip:')}</strong> {t('On the server PC, run')}{' '}
           <code style={styles.code}>ipconfig</code> {t('and look for the')}{' '}
           <em>{t('IPv4 Address')}</em> {t('under your LAN adapter (usually starts with 192.168.x.x).')}
+        </div>
+
+        {/* No server yet, so a request is kept on this PC with a copyable report and the vendor contact */}
+        <div style={{ textAlign: 'center', marginTop: 16 }}>
+          <GuestSupportButton
+            defaultSituation="SERVER_UNREACHABLE"
+            style={{ background: 'transparent', border: 'none', color: '#2563eb', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          />
         </div>
       </div>
     </div>

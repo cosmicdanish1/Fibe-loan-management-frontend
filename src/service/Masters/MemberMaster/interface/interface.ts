@@ -7,7 +7,9 @@ export interface MemberFormData {
   middleName: string;
   lastName: string;
   fatherName: string;
-  gender: 'male' | 'female';
+  // ES-1003: '' = not recorded (or another code kept in sexOther); a save must not turn it into Male
+  gender: 'male' | 'female' | '';
+  sexOther: string;
   dateOfBirth: string;
   age: number;
   designation: string;
@@ -96,6 +98,7 @@ export const defaultFormValues: MemberFormData = {
   lastName: '',
   fatherName: '',
   gender: 'male',
+  sexOther: '',
   // BUG FIX 11: Date fields must default to '' — not today's date.
   // Pre-filling with today causes silent wrong dates when user skips the field.
   dateOfBirth: '',

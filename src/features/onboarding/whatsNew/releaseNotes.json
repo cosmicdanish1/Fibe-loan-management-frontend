@@ -2,6 +2,28 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.30.0",
+      "date": "2026-12-10",
+      "title": "Ask for help without signing in, safer year-end windows, full EMI chart print",
+      "new": [
+        "Login, Server Setup and License screens: a new Ask for support button lets you send a help request without signing in. If the server cannot be reached, the request is kept on this PC and a copyable report with the vendor contact is shown.",
+        "Communication Center window, History: a new Load older messages button loads the next 500 older messages when there are more than the first 500 (ES-1010)."
+      ],
+      "improved": [
+        "EMI Chart window: Print now prints every instalment of the loan, not only the page shown on screen (ES-1010).",
+        "Head Opening Balance window: now opens on the financial year that holds the working date, not on the last year in the list, which could be a future year (ES-1008).",
+        "Transfer Entries for Closing window: the year you picked stays selected when the list reloads, and if the list of years cannot be loaded the reason is now shown (ES-1008).",
+        "Balance Transfer (financial year) window: for an amount of one crore or more a warning is shown, and clicking Process transfer confirms it to the server (ES-1008).",
+        "RD Financial Year Closing window: the filter and the counts (regular, need a decision, decided) now cover the whole year, not just the page on screen (ES-1008).",
+        "Interest Certificate window: the certificate number now includes the from and to dates, so two certificates of one member for different periods get different numbers (ES-1003).",
+        "Report Head Order window: the note now says the order is used by the Cash Book, Consolidation and Member Ledger reports only (ES-1009)."
+      ],
+      "fixed": [
+        "Member Master window, Gender: a member whose gender is blank or another code is no longer saved as Male; it is saved back as it was (ES-1003).",
+        "EMI Chart window: clicking loan A and then loan B quickly no longer leaves the rows of loan A on screen under loan B (ES-1010)."
+      ]
+    },
+    {
       "version": "1.29.0",
       "date": "2026-12-10",
       "title": "New license keys and server ID on the license screens",

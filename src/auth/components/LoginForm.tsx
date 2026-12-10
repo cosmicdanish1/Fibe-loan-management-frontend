@@ -12,6 +12,7 @@ import LoadingAnimation from '../../components/loaders/LoadingAnimation';
 import { useTranslation } from 'react-i18next';
 import { listenForKonami, specialDayGreeting } from '../../utils/kovaSignature';
 import { reportEgg } from '../../utils/eggHunt';
+import { GuestSupportButton } from '../../features/guestSupport/GuestSupport';
 
 const apiServiceAdopt = (authData: any) => apiService.adoptAuth(authData);
 
@@ -243,6 +244,11 @@ const LoginForm: React.FC = () => {
         <div className="login-trust aw-fade-in">
           <span className="login-chip"><ShieldCheck size={12} /> {t('Secure connection')}</span>
           <span className="login-chip"><Lock size={12} /> {t('Encrypted session')}</span>
+        </div>
+
+        {/* Works with no sign-in: also when the server is down or the license is locked (see GuestSupport) */}
+        <div className="aw-fade-in" style={{ textAlign: 'center' }}>
+          <GuestSupportButton className="aw-btn aw-btn-ghost aw-btn-sm" />
         </div>
       </div>
 

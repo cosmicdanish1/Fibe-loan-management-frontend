@@ -1585,8 +1585,13 @@ class ApiService {
     return this.request(`/rd/closing/${yearcode}/members`);
   }
 
-  async previewRdClosingAll(yearcode: number, limit = 200, offset = 0): Promise<ApiResponse<{ total: number; members: any[] }>> {
-    return this.request(`/rd/closing/${yearcode}/preview?limit=${limit}&offset=${offset}`);
+  async previewRdClosingAll(yearcode: number, limit = 200, offset = 0, filter: 'all' | 'needs' | 'decided' | 'regular' = 'all'): Promise<ApiResponse<{ total: number; members: any[] }>> {
+    return this.request(`/rd/closing/${yearcode}/preview?limit=${limit}&offset=${offset}${filter === 'all' ? '' : `&filter=${filter}`}`);
+  }
+
+  /** ES-1008: counts of the whole year (regular / need a decision / decided), not of one page */
+  async getRdClosingSummary(yearcode: number): Promise<ApiResponse<{ total: number; regular: number; needs: number; decided: number }>> {
+    return this.request(`/rd/closing/${yearcode}/summary`);
   }
 
   async previewRdClosingOne(mbno: string, yearcode: number, overrideEligible?: boolean): Promise<ApiResponse<any>> {

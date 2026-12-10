@@ -66,3 +66,20 @@ export function money(n: number): string {
 /** The body sent to the server: every head, rounded to the paisa */
 export const toBalances = (entries: OpeningEntry[]) =>
   entries.filter(isHead).map(e => ({ headCode: e.code, closingBal: round2(e.openingBal) }));
+
+/**
+ * ES-1008: the year the window opens on. It used to be the LAST year of the list, which is a future year as soon as
+ * one has been created ahead. Now: the year that holds the working date, else the latest year that has already
+ * started, else the last one.
+ */
+export function pickOpeningYear(years: FinancialYear[], workingDate?: string | null, today: string = new Date().toISOString().slice(0, 10)): FinancialYear | null {
+  if (!years.length) return null;
+  const day = (s: string) => String(s ?? '').slice(0, 10);
+  const wd = workingDate && /^\d{4}-\d{2}-\d{2}/.test(workingDate) ? workingDate.slice(0, 10) : null;
+  if (wd) {
+    const holding = years.find(y => day(y.startDate) <= wd && wd <= day(y.endDate));
+    if (holding) return holding;
+  }
+  const started = years.filter(y => day(y.startDate) <= today);
+  return started.length ? started[started.length - 1]! : years[years.length - 1]!;
+}

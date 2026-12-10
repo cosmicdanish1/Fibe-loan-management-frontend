@@ -24,24 +24,29 @@ const RdFinancialYearClosing: React.FC = () => {
         yearcode, yearLabel, members, total, page, pageSize,
         loading, closing, busyMember, closeResult, error,
         loadForYear, loadPage, denyMember, closeAll,
+        filter, setFilter, summary,
     } = useRdFinancialYearClosing();
 
-    const [filter, setFilter] = useState<Filter>('all');
     const [confirmOpen, setConfirmOpen] = useState(false);
 
     useEffect(() => { loadForYear(); }, [loadForYear]);
 
+    // ES-1008: the counts cover the WHOLE year (server side); they show "…" until the server has counted
     const counts = useMemo(() => ({
-        regular: members.filter((m) => m.decision.source === 'AUTO').length,
-        needs: members.filter((m) => m.decision.needsDecision).length,
-        decided: members.filter((m) => m.decision.source === 'SAVED').length,
-    }), [members]);
+        regular: summary?.regular ?? null,
+        needs: summary?.needs ?? null,
+        decided: summary?.decided ?? null,
+        all: summary?.total ?? null,
+    }), [summary]);
+    const cnt = (n: number | null) => (n === null ? '…' : n);
 
-    const shown = useMemo(() => members.filter((m) =>
-        filter === 'all' ? true : filter === 'needs' ? m.decision.needsDecision : m.decision.source === 'SAVED'), [members, filter]);
+    // the server already applied the filter to the whole year; this page holds only the rows asked for
+    const shown = members;
+    // "Close the year" always closes every member, whatever filter is showing
+    const yearTotal = summary?.total ?? (filter === 'all' ? total : 0);
 
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    const closeDisabled = closing || loading || !yearcode || total === 0 || !closedBy;
+    const closeDisabled = closing || loading || !yearcode || yearTotal === 0 || !closedBy;
 
     const openMember = (m: RdClosingMemberRow) => {
         const route = `/administration/rd-interest?mbno=${encodeURIComponent(m.mbno)}${yearcode ? `&year=${yearcode}` : ''}`;
@@ -64,10 +69,10 @@ const RdFinancialYearClosing: React.FC = () => {
         return <span className="aw-pill tone-muted">{t('Same either way')}</span>;
     };
 
-    const chip = (key: Filter, label: string, n: number) => (
+    const chip = (key: Filter, label: string, n: number | null) => (
         <button type="button" key={key} onClick={() => setFilter(key)} aria-pressed={filter === key}
             className={`aw-btn aw-btn-sm ${filter === key ? 'aw-btn-primary' : 'aw-btn-secondary'}`}>
-            {label} ({n})
+            {label} ({cnt(n)})
         </button>
     );
 
@@ -86,7 +91,7 @@ const RdFinancialYearClosing: React.FC = () => {
                     )}
                     <button type="button" onClick={() => setConfirmOpen(true)} disabled={closeDisabled} className="aw-btn aw-btn-danger">
                         {closing ? <RefreshCw size={13} className="aw-spin" /> : <Lock size={13} />}
-                        {closing ? t('Closing all…') : t('Close the year ({{1}} members)', { 1: total })}
+                        {closing ? t('Closing all…') : t('Close the year ({{1}} members)', { 1: yearTotal })}
                     </button>
                 </div>
             </div>
@@ -96,22 +101,22 @@ const RdFinancialYearClosing: React.FC = () => {
                     <div className="aw-stats" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
                         <div className="aw-stat aw-stat-left" style={statStyle('var(--aw-accent)')}>
                             <div className="aw-stat-head"><Users size={14} /><span className="aw-stat-label">{t('Members')}</span></div>
-                            <div className="aw-stat-value">{total}</div>
+                            <div className="aw-stat-value">{cnt(counts.all)}</div>
                             <div className="aw-meta">{t('With RD/CD this year')}</div>
                         </div>
                         <div className="aw-stat aw-stat-left" style={statStyle('var(--aw-success)')}>
-                            <div className="aw-stat-head"><ShieldCheck size={14} /><span className="aw-stat-label">{t('Fully regular (this page)')}</span></div>
-                            <div className="aw-stat-value">{counts.regular}</div>
+                            <div className="aw-stat-head"><ShieldCheck size={14} /><span className="aw-stat-label">{t('Fully regular')}</span></div>
+                            <div className="aw-stat-value">{cnt(counts.regular)}</div>
                             <div className="aw-meta">{t('Allowed automatically')}</div>
                         </div>
-                        <div className="aw-stat aw-stat-left" style={statStyle(counts.needs > 0 ? 'var(--aw-warning)' : 'var(--aw-success)')}>
-                            <div className="aw-stat-head"><AlertTriangle size={14} /><span className="aw-stat-label">{t('Need a decision (this page)')}</span></div>
-                            <div className="aw-stat-value">{counts.needs}</div>
+                        <div className="aw-stat aw-stat-left" style={statStyle(counts.needs ? 'var(--aw-warning)' : 'var(--aw-success)')}>
+                            <div className="aw-stat-head"><AlertTriangle size={14} /><span className="aw-stat-label">{t('Need a decision')}</span></div>
+                            <div className="aw-stat-value">{cnt(counts.needs)}</div>
                             <div className="aw-meta">{t('Deny is used until you decide')}</div>
                         </div>
                         <div className="aw-stat aw-stat-left" style={statStyle('var(--aw-info)')}>
-                            <div className="aw-stat-head"><UserCheck size={14} /><span className="aw-stat-label">{t('Decided (this page)')}</span></div>
-                            <div className="aw-stat-value">{counts.decided}</div>
+                            <div className="aw-stat-head"><UserCheck size={14} /><span className="aw-stat-label">{t('Decided')}</span></div>
+                            <div className="aw-stat-value">{cnt(counts.decided)}</div>
                             <div className="aw-meta">{t('Saved by an employee')}</div>
                         </div>
                     </div>
@@ -140,7 +145,7 @@ const RdFinancialYearClosing: React.FC = () => {
                             <h2 className="aw-card-title">{t('Members')}</h2>
                             <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6 }}>
                                 {chip('needs', t('Need a decision'), counts.needs)}
-                                {chip('all', t('All'), members.length)}
+                                {chip('all', t('All'), counts.all)}
                                 {chip('decided', t('Decided'), counts.decided)}
                             </span>
                         </div>
@@ -152,7 +157,7 @@ const RdFinancialYearClosing: React.FC = () => {
                         ) : shown.length === 0 ? (
                             <div className="aw-empty" style={{ padding: 40 }}>
                                 <CheckCircle2 size={28} />
-                                <strong className="aw-strong">{filter === 'needs' ? t('Nobody on this page needs a decision.') : t('No members to show.')}</strong>
+                                <strong className="aw-strong">{filter === 'needs' ? t('Nobody needs a decision.') : t('No members to show.')}</strong>
                             </div>
                         ) : (
                             <div className="aw-table-wrap" style={{ maxHeight: '56vh' }}>

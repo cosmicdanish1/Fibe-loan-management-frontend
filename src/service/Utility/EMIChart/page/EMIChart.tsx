@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarClock, ChevronLeft, ChevronRight, Download, Printer, RotateCcw, TableProperties } from 'lucide-react';
 import { emiService, LoanData, EMIScheduleItem, EMIScheduleResponse } from '../../../../services/emiService';
 import MemberField from '../../../../components/shared/kit/MemberField';
@@ -22,6 +22,10 @@ interface MemberData {
 }
 
 export const PAGE_SIZE = 12;
+
+/** ES-1010: the rows on screen are one page; the printed chart must hold every instalment. */
+export const rowsFor = <T,>(schedule: T[], page: number, printing: boolean): T[] =>
+  printing ? schedule : schedule.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
 export const rupees = (amount: number): string =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Number(amount) || 0);
@@ -71,6 +75,19 @@ const EMIChart: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [memberNumber, setMemberNumber] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [printing, setPrinting] = useState(false);
+  // ES-1010: only the latest schedule request may write to the screen (clicking loan A then loan B quickly used to leave A's rows under B)
+  const loadSeq = useRef(0);
+  useEffect(() => {
+    const done = () => setPrinting(false);
+    window.addEventListener('afterprint', done);
+    return () => window.removeEventListener('afterprint', done);
+  }, []);
+  const printAll = () => {
+    setPrinting(true);
+    // let the full table render before the print dialog opens
+    setTimeout(() => window.print(), 50);
+  };
   const [error, setError] = useState<string | null>(null);
   const views = useEmiViews();
 
@@ -99,16 +116,19 @@ const EMIChart: React.FC = () => {
   }, [fetchMemberLoans]);
 
   const generateEMISchedule = useCallback(async (loan: LoanData) => {
+    const seq = ++loadSeq.current;
     setLoading(true); setError(null);
     try {
       const response: EMIScheduleResponse = await emiService.getEMISchedule(loan.loanCaseNo);
+      if (seq !== loadSeq.current) return;
       setEmiSchedule(Array.isArray(response?.schedule) ? response.schedule : []);
       setSelectedLoan({ ...loan, ...response?.loanDetails });
     } catch (e: any) {
+      if (seq !== loadSeq.current) return;
       // don't leave the previous loan's schedule on screen under this loan
       setEmiSchedule([]);
       setError(t('Could not load the schedule for {{1}}: {{2}}', { 1: loan.loanCaseNo, 2: e?.message || t('unknown error') }));
-    } finally { setLoading(false); }
+    } finally { if (seq === loadSeq.current) setLoading(false); }
   }, [t]);
 
   const handleLoanSelect = useCallback(async (loan: LoanData) => {
@@ -116,7 +136,7 @@ const EMIChart: React.FC = () => {
     await generateEMISchedule(loan);
   }, [generateEMISchedule]);
 
-  const reset = () => { setSelectedMember(null); setMemberLoans([]); setSelectedLoan(null); setEmiSchedule([]); setMemberNumber(''); setError(null); setCurrentPage(1); };
+  const reset = () => { loadSeq.current++; setSelectedMember(null); setMemberLoans([]); setSelectedLoan(null); setEmiSchedule([]); setMemberNumber(''); setError(null); setCurrentPage(1); };
 
   const sums = useMemo(() => (emiSchedule.length ? totals(emiSchedule) : null), [emiSchedule]);
   const upNext = useMemo(() => nextDue(emiSchedule), [emiSchedule]);
@@ -132,7 +152,7 @@ const EMIChart: React.FC = () => {
   };
 
   const stats = useMemo(() => (selectedLoan && emiSchedule.length ? summarise(selectedLoan, emiSchedule) : null), [selectedLoan, emiSchedule]);
-  const pageRows = useMemo(() => emiSchedule.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE), [emiSchedule, currentPage]);
+  const pageRows = useMemo(() => rowsFor(emiSchedule, currentPage, printing), [emiSchedule, currentPage, printing]);
   const totalPages = Math.ceil(emiSchedule.length / PAGE_SIZE);
 
   return (
@@ -144,7 +164,7 @@ const EMIChart: React.FC = () => {
         </div>
         <div className="aw-actions">
           {selectedLoan && stats ? <button type="button" onClick={exportCsv} className="aw-btn aw-btn-secondary aw-btn-sm"><Download size={14} strokeWidth={1.5} /> {t('CSV')}</button> : null}
-          {selectedLoan && stats ? <button type="button" onClick={() => window.print()} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button> : null}
+          {selectedLoan && stats ? <button type="button" onClick={printAll} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button> : null}
           <button type="button" onClick={reset} className="aw-btn aw-btn-ghost aw-btn-sm"><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>
         </div>
       </div>

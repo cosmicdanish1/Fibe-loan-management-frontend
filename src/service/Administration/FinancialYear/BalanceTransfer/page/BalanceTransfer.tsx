@@ -44,6 +44,9 @@ const closeWindow = () => {
   else window.close();
 };
 
+/** ES-1008: the server refuses one crore or more unless the caller confirms it (ES-357); the confirm dialog says so and sends the flag. */
+const LARGE_TRANSFER = 10_000_000;
+
 const fmtAmount = (n: string | number) =>
   '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -152,6 +155,8 @@ const BalanceTransfer: React.FC<BalanceTransferProps> = ({ className = '' }) => 
       const response = await apiService.manualBalanceTransfer({
         ...transferData,
         amount: parseFloat(transferData.amount),
+        // the user is looking at the confirm dialog that names the large amount, so clicking Process is the confirmation
+        ...(parseFloat(transferData.amount) >= LARGE_TRANSFER ? { confirmLargeAmount: true } : {}),
       });
 
       if (response.success) {
@@ -379,6 +384,11 @@ const BalanceTransfer: React.FC<BalanceTransferProps> = ({ className = '' }) => 
       >
         <div className="aw-stack">
           <p className="aw-meta" style={{ lineHeight: 1.5 }}>{t('This posts immediately to the ledger and cannot be undone here.')}</p>
+          {Number(transferData.amount) >= LARGE_TRANSFER && (
+            <p className="aw-meta" role="alert" style={{ lineHeight: 1.5, fontWeight: 600 }}>
+              {t('This is one crore or more. Check the amount again: clicking Process transfer confirms it.')}
+            </p>
+          )}
           <div className="aw-panel">
             <div className="aw-rows">
               <div className="aw-row"><span className="aw-row-label">{t('Amount')}</span><span className="aw-row-value">{fmtAmount(transferData.amount || 0)}</span></div>

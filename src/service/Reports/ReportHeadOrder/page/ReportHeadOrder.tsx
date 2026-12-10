@@ -1,5 +1,5 @@
 // page/ReportHeadOrder.tsx
-// One global head order for every report that groups rows by account head
+// One global head order, used by the Cash Book, Consolidation and Member Ledger reports (ES-1009: not every report reads it)
 // (Member Detail Ledger, Cash Book, Consolidation, ...). ES-57.
 //
 // Drag-and-drop is pointer-based, not HTML5 DnD, and runs entirely outside React: the grabbed row
@@ -232,7 +232,7 @@ const ReportHeadOrder: React.FC = () => {
     const ok = await confirmDialog(
       'Reset Head Order',
       'Reset to head-code order?',
-      'Your custom order will be replaced by plain head-code order (A1000, A1001, ...). This takes effect on every report immediately.',
+      'Your custom order will be replaced by plain head-code order (A1000, A1001, ...). This takes effect immediately on the Cash Book, Consolidation and Member Ledger reports (the reports that follow this order).',
       'Reset',
     );
     if (!ok) return;

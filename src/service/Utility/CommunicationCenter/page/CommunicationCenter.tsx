@@ -26,6 +26,15 @@ interface Stats { totalPending: number; totalSent: number; totalFailed: number }
 interface ChannelStatus { email: boolean; sms: boolean; whatsapp: boolean }
 
 /** Same filter the queue uses: status, channel, and text in member, recipient or message. */
+/** ES-1010: the history comes in pages of this size; older pages are loaded on request. */
+export const HISTORY_PAGE = 500;
+
+/** The newest page plus the older pages loaded so far, each message once (the newest page wins). */
+export const mergeHistory = (latest: NotificationLog[], older: NotificationLog[]): NotificationLog[] => {
+  const seen = new Set(latest.map((l) => l.id));
+  return [...latest, ...older.filter((l) => !seen.has(l.id))];
+};
+
 export const filterLogs = (logs: NotificationLog[], status: string, channel: string, text: string): NotificationLog[] =>
   logs.filter((l) => {
     if (status !== 'ALL' && l.status !== status) return false;
@@ -40,7 +49,11 @@ const statusTone = (s: string) => (s === 'SENT' ? 'is-ok' : s === 'FAILED' ? 'is
 const CommunicationCenter: React.FC = () => {
   const { t } = useTranslation();
 
-  const [logs, setLogs] = useState<NotificationLog[]>([]);
+  const [latestLogs, setLogs] = useState<NotificationLog[]>([]);
+  const [older, setOlder] = useState<NotificationLog[]>([]);
+  const [moreAvailable, setMoreAvailable] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const logs = useMemo(() => mergeHistory(latestLogs, older), [latestLogs, older]);
   const [stats, setStats] = useState<Stats>({ totalPending: 0, totalSent: 0, totalFailed: 0 });
   const [channels, setChannels] = useState<ChannelStatus>({ email: false, sms: false, whatsapp: false });
   const [loading, setLoading] = useState(false);
@@ -62,18 +75,38 @@ const CommunicationCenter: React.FC = () => {
     setLoading(true);
     try {
       const [logRes, statRes, chRes] = await Promise.all([
-        apiService.get('/notifications/history?limit=500'),
+        apiService.get(`/notifications/history?limit=${HISTORY_PAGE}`),
         apiService.get('/notifications/stats'),
         apiService.get('/notifications/channel-status'),
       ]);
-      if (logRes.success) setLogs(Array.isArray((logRes as any)?.data) ? (logRes as any).data : []);
+      if (logRes.success) {
+        const rows = Array.isArray((logRes as any)?.data) ? (logRes as any).data : [];
+        setLogs(rows);
+        // a full first page means there may be older messages; once older pages are loaded the button stays decided by them
+        setMoreAvailable((prev) => (older.length > 0 ? prev : rows.length >= HISTORY_PAGE));
+      }
       // keep the previously loaded logs rather than blanking the queue
       else message.error(logRes.message || logRes.error || t('Failed to load notification history'));
       if (statRes.success) { const sd = (statRes as any)?.data; if (sd?.totalPending !== undefined) setStats(sd); }
       if (chRes.success) { const cd = (chRes as any)?.data; if (cd?.email !== undefined) setChannels(cd); }
     } catch { message.error(t('Failed to load')); }
     finally { setLoading(false); }
-  }, [t]);
+  }, [t, older.length]);
+
+  const loadOlder = useCallback(async () => {
+    setLoadingOlder(true);
+    try {
+      const res = await apiService.get(`/notifications/history?limit=${HISTORY_PAGE}&offset=${HISTORY_PAGE + older.length}`);
+      if (res.success) {
+        const rows: NotificationLog[] = Array.isArray((res as any)?.data) ? (res as any).data : [];
+        setOlder((prev) => [...prev, ...rows]);
+        setMoreAvailable(rows.length >= HISTORY_PAGE);
+      } else {
+        message.error(res.message || res.error || t('Failed to load older messages'));
+      }
+    } catch { message.error(t('Failed to load older messages')); }
+    finally { setLoadingOlder(false); }
+  }, [older.length, t]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
   useEffect(() => {
@@ -300,6 +333,11 @@ const CommunicationCenter: React.FC = () => {
             <Waiting icon={<Inbox size={24} strokeWidth={1.5} />} text={logs.length ? t('No message matches.') : t('The queue is empty. Add messages on the left.')} />
           )}
           <p className="cx-meta">{t('{{1}} of {{2}} messages · refreshes every 30 seconds', { 1: filtered.length, 2: logs.length })}</p>
+          {moreAvailable ? (
+            <button type="button" onClick={loadOlder} disabled={loadingOlder} className="aw-btn aw-btn-secondary aw-btn-sm">
+              <RefreshCw size={14} strokeWidth={1.5} className={loadingOlder ? 'aw-spin' : undefined} /> {t('Load older messages')}
+            </button>
+          ) : null}
           {!channels.email && !channels.sms && !channels.whatsapp ? <Notice tone="warn">{t('No channel is configured yet, so nothing can be sent.')}</Notice> : null}
         </div>
       </div>

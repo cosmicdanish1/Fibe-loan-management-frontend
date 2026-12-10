@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { isFailure, notifyError } from '@/utils/dialog';
 import { message } from 'antd';
+import { escapeHtml } from '@/utils/html';
 import { Printer, Search, RotateCcw, Award, User } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import { ReportShell, ParamCard, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
@@ -93,7 +94,7 @@ const printCertificate = (text: string) => {
   const html = `<html><head><style>
     @page{size:portrait;margin:12mm}
     body{font-family:'Courier New',monospace;font-size:11px;white-space:pre}
-  </style></head><body><pre>${text}</pre></body></html>`;
+  </style></head><body><pre>${escapeHtml(text)}</pre></body></html>`;
   const iframe = document.createElement('iframe');
   iframe.style.display = 'none';
   document.body.appendChild(iframe);

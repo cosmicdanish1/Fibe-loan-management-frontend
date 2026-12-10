@@ -7,7 +7,7 @@ import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { SECTION_NAMES } from '../../HeadAdditionModification/utils/headTree';
 import {
-  OpeningEntry, FinancialYear, SECTION_ROOTS, toEntry, parseAmount, sidesOf, sectionSum, openingRows, money, toBalances,
+  OpeningEntry, FinancialYear, SECTION_ROOTS, toEntry, parseAmount, sidesOf, sectionSum, openingRows, money, toBalances, pickOpeningYear,
 } from '../utils/openingBalance';
 
 const SOCIETY_NAME = 'Espat Karmchari Co-Operative Credit Society Limited';
@@ -117,11 +117,17 @@ const HeadOpeningBalance: React.FC = () => {
   useEffect(() => {
     if (initialLoad.current) return;
     initialLoad.current = true;
-    loadYears().then(data => {
+    loadYears().then(async data => {
       if (data.length > 0) {
-        const last = data[data.length - 1]!.yearcode;
-        setSelectedYear(last);
-        loadData(last);
+        // ES-1008: open on the working-date year, not on the last (possibly future) year of the list
+        let working: string | null = null;
+        try {
+          const r: any = await apiService.getWorkingDate();
+          working = r?.data?.date ?? r?.data?.data?.date ?? null;
+        } catch { /* fall back to the latest started year */ }
+        const first = pickOpeningYear(data, working)!.yearcode;
+        setSelectedYear(first);
+        loadData(first);
       }
     });
   }, [loadYears, loadData]);

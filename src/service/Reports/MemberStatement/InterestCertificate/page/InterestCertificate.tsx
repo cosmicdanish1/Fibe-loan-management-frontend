@@ -50,7 +50,8 @@ const SOCIETY = {
 export const buildCertificate = (data: InterestData, issueDate: string = dayjs().format('DD-MMM-YYYY')): string => {
   const from = dayjs(data.fromDate).format('DD-MMM-YYYY');
   const to = dayjs(data.toDate).format('DD-MMM-YYYY');
-  const certNo = `IC-${data.memberNo}-${dayjs(data.fromDate).format('YYYYMMDD')}`;
+  // ES-1003: the number carries both dates, so two certificates of one member for different periods never share a number
+  const certNo = `IC-${data.memberNo}-${dayjs(data.fromDate).format('YYYYMMDD')}-${dayjs(data.toDate).format('YYYYMMDD')}`;
   const lines: string[] = [];
 
   lines.push(DSEP);

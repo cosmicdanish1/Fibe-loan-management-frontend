@@ -4,6 +4,7 @@ import { KeyRound, ShieldCheck, AlertCircle, Copy } from 'lucide-react';
 import { apiService } from '../../services/api';
 import { useTranslation } from 'react-i18next';
 import { useLicense } from './LicenseContext';
+import { GuestSupportButton } from '../../features/guestSupport/GuestSupport';
 
 interface Props {
   onActivated: () => void;
@@ -185,6 +186,9 @@ const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
         <p className="text-center text-slate-600 text-xs mt-6">
           {t("Contact your administrator if you don't have a license key")}
         </p>
+        <div className="text-center mt-3">
+          <GuestSupportButton defaultSituation="LICENSE" className="text-indigo-300 hover:text-indigo-200 text-sm underline bg-transparent border-0 cursor-pointer inline-flex items-center gap-1.5" />
+        </div>
       </div>
     </div>
   );

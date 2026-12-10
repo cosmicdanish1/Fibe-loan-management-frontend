@@ -2,6 +2,7 @@ import React from 'react';
 import { ShieldOff, Phone, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLicense } from './LicenseContext';
+import { GuestSupportButton } from '../../features/guestSupport/GuestSupport';
 
 const LicenseExpired: React.FC = () => {
   const { t } = useTranslation();
@@ -46,6 +47,10 @@ const LicenseExpired: React.FC = () => {
             </div>
             <span>{t('Request a new license key')}</span>
           </div>
+        </div>
+
+        <div className="mt-5">
+          <GuestSupportButton defaultSituation="LICENSE" className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold border-0 cursor-pointer" />
         </div>
 
         <p className="text-slate-600 text-xs mt-8">

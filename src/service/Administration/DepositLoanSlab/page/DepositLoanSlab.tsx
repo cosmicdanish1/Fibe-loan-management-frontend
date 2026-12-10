@@ -240,9 +240,9 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = () => {
       }
     }
 
-    // No two slabs may cover the same amount, tenure and effective-date range
-    const span = (lo: number, hi: number, lo2: number, hi2: number) =>
-      (lo < hi2 && lo2 < hi) || (lo === lo2 && hi === hi2);
+    // No two slabs may cover the same amount, tenure and effective-date range.
+    // ES-1008: ranges are inclusive, exactly as the server checks them: 0-5000 and 5000-10000 both contain 5000, so they overlap.
+    const span = (lo: number, hi: number, lo2: number, hi2: number) => lo <= hi2 && lo2 <= hi;
     for (let a = 0; a < rows.length; a++) {
       for (let b = a + 1; b < rows.length; b++) {
         const x = rows[a]!;

@@ -1,6 +1,6 @@
 // page/TransferEntriesForClosing.tsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Lock, ChevronRight, Database, Building2,
   Calendar, X, CheckCircle2, AlertCircle, RefreshCw, Plus,
@@ -55,18 +55,29 @@ const TransferEntriesForClosing: React.FC<{ className?: string }> = ({ className
   const [newEnd, setNewEnd] = useState('');
   const [isCreatingYear, setIsCreatingYear] = useState(false);
 
+  // ES-1008: the year the user picked is kept when the list is reloaded (e.g. after creating a year)
+  const selectedCodeRef = useRef('');
+  selectedCodeRef.current = selectedCode;
+
   const loadYears = async () => {
     setIsLoadingYears(true);
     try {
       const res = await apiService.getFinancialYears();
       if (res.success && res.data) {
         setYears(res.data);
-        // Auto-select first non-closed year
-        const open = res.data.find((y: FinancialYear) => !y.closedAt);
-        if (open) setSelectedCode(String(open.yearCode));
+        const stillThere = selectedCodeRef.current && res.data.some((y: FinancialYear) => String(y.yearCode) === selectedCodeRef.current);
+        if (!stillThere) {
+          // nothing picked yet (or the pick is gone): the first non-closed year
+          const open = res.data.find((y: FinancialYear) => !y.closedAt);
+          if (open) setSelectedCode(String(open.yearCode));
+        }
+        setStatusMsg(null);
+      } else {
+        setStatusMsg({ type: 'error', text: res.error || res.message || t('Could not load the financial years.') });
       }
-    } catch {
-      /* silent — user can still type */
+    } catch (err: any) {
+      // ES-1008: this used to be swallowed; the user now sees why the year list is empty
+      setStatusMsg({ type: 'error', text: err?.message || t('Could not load the financial years. Check the server connection.') });
     } finally {
       setIsLoadingYears(false);
     }
