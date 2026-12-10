@@ -29,7 +29,7 @@ export interface ChainResult {
 /** One of the member's loans, as listed in the "Member's loans" dropdown. */
 export interface MemberLoan {
     loancaseno: string;
-    loantype: 'RLN' | 'ALN';
+    loantype: 'RLN' | 'ALN' | 'ELN';
     loanAmt: number;
     balance: number;
     consolidatedInto: string | null;
@@ -43,7 +43,7 @@ const authHeaders = (): Record<string, string> => {
 export const useLoanConsolidationChain = () => {
     const [mbno, setMbno] = useState('');
     const [loancaseno, setLoancaseno] = useState('');
-    const [loantype, setLoantype] = useState<'RLN' | 'ALN'>('ALN');
+    const [loantype, setLoantype] = useState<'RLN' | 'ALN' | 'ELN'>('ALN');
     const [chain, setChain] = useState<ChainResult | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export const useLoanConsolidationChain = () => {
     const [loansLoading, setLoansLoading] = useState(false);
 
     /** Loads one chain. Takes its inputs explicitly so it can run straight after a state change. */
-    const fetchChainFor = useCallback(async (no: string, caseNo: string, type: 'RLN' | 'ALN') => {
+    const fetchChainFor = useCallback(async (no: string, caseNo: string, type: 'RLN' | 'ALN' | 'ELN') => {
         if (!no || !caseNo) return;
         setLoading(true);
         setError(null);
@@ -62,7 +62,10 @@ export const useLoanConsolidationChain = () => {
                 `${base}/loans/case/${caseNo}/consolidation-chain?mbno=${encodeURIComponent(no)}&loantype=${encodeURIComponent(type)}`,
                 { headers: authHeaders() },
             );
-            if (!res.ok) throw new Error('Failed to load consolidation chain');
+            if (!res.ok) {
+                const body = await res.json().catch(() => null); // ES-985: show the server's own message
+                throw new Error(body?.message || 'Failed to load consolidation chain');
+            }
             const data = await res.json();
             const result: ChainResult = data.data || data;
             if (!result.links || result.links.length === 0) {
@@ -103,7 +106,7 @@ export const useLoanConsolidationChain = () => {
             if (!res.ok) throw new Error('Could not load this member’s loans.');
             const body = await res.json();
             const rows: MemberLoan[] = (body.data || body || [])
-                .filter((r: any) => r.loantype === 'RLN' || r.loantype === 'ALN')
+                .filter((r: any) => r.loantype === 'RLN' || r.loantype === 'ALN' || r.loantype === 'ELN')
                 .map((r: any) => ({
                     loancaseno: String(r.loancaseno),
                     loantype: r.loantype,

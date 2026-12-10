@@ -66,9 +66,10 @@ const LoanConsolidationChainView: React.FC<Props> = ({
                     </div>
                     <div>
                         <label className="aw-label" htmlFor="lcc-type">Loan type</label>
-                        <select id="lcc-type" value={loantype} onChange={e => setLoantype(e.target.value as 'RLN' | 'ALN')} className="aw-input">
+                        <select id="lcc-type" value={loantype} onChange={e => setLoantype(e.target.value as 'RLN' | 'ALN' | 'ELN')} className="aw-input">
                             <option value="ALN">Emergency Loan (ALN)</option>
                             <option value="RLN">Regular Loan (RLN)</option>
+                            <option value="ELN">Loan Against RD (ELN)</option>
                         </select>
                     </div>
                     <button type="button" onClick={fetchChain} disabled={loading || !mbno || !loancaseno} className="aw-btn aw-btn-primary" style={{ width: '100%' }}>
@@ -90,7 +91,7 @@ const LoanConsolidationChainView: React.FC<Props> = ({
                 /* Legacy view: the chain, exactly as before */
                 <div className="aw-stack">
                     <p className="aw-meta">
-                        Member <b>#{chain.mbno}</b> — {chain.loantype === 'ALN' ? 'Emergency Loan' : 'Regular Loan'} — {chain.chainLength} case{chain.chainLength === 1 ? '' : 's'} in this chain
+                        Member <b>#{chain.mbno}</b> — {chain.loantype === 'ALN' ? 'Emergency Loan' : chain.loantype === 'ELN' ? 'Loan Against RD' : 'Regular Loan'} — {chain.chainLength} case{chain.chainLength === 1 ? '' : 's'} in this chain
                     </p>
 
                     {chain.links.map((link, i) => {

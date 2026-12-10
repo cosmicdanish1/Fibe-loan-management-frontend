@@ -141,6 +141,7 @@ export const useUserManagement = (opts: HookOptions = {}): UseUserManagementRetu
       firstName: user.firstName,
       lastName: user.lastName,
       userLevel: user.role,
+      avatar: (user as any).avatar || '', // ES-789: show the saved photo
       allowPassTransactions: (user as any).allowPassTransactions ?? false,
       // Keep the account's real state so saving an edit never silently re-activates it
       isActive: user.isActive !== false,
@@ -336,6 +337,8 @@ export const useUserManagement = (opts: HookOptions = {}): UseUserManagementRetu
         isActive: formData.isActive,
         allowPassTransactions: formData.allowPassTransactions,
       };
+      // ES-789: the photo chosen in Identity profile is saved too (the server limits it to 500 KB)
+      if (formData.avatar) payload.avatar = formData.avatar;
 
       if (formData.password) {
         payload.password = formData.password;

@@ -60,7 +60,8 @@ const LoanNilCertificate: React.FC = () => {
 
       if (data && data.memberNo) {
         setCertificateData(data);
-        if (data.memberName && !memberName) setMemberName(data.memberName);
+        // ES-896: the name box always follows the member that was loaded (it kept the previous member's name)
+        if (data.memberName) setMemberName(data.memberName);
         if (!data.isNil) {
           message.warning('Member has active outstanding loans');
         } else {
@@ -85,7 +86,8 @@ const LoanNilCertificate: React.FC = () => {
   }, []);
 
   const handlePrint = useCallback(() => {
-    if (!certificateData) return;
+    // ES-896: a nil certificate can only be printed when nothing is outstanding
+    if (!certificateData || !certificateData.isNil) return;
     const certHtml = document.querySelector('.certificate-border')?.outerHTML || '';
     printCertificateHtml(certHtml);
   }, [certificateData]);
@@ -98,7 +100,7 @@ const LoanNilCertificate: React.FC = () => {
       actions={
         <>
           <button type="button" className="aw-btn aw-btn-ghost" onClick={handleReset}><RotateCcw size={14} /> Reset</button>
-          <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!certificateData}><Printer size={14} /> Print</button>
+          <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!certificateData || !certificateData.isNil} title={certificateData && !certificateData.isNil ? 'The member has outstanding loans: a nil certificate cannot be printed' : undefined}><Printer size={14} /> Print</button>
         </>
       }
       aside={
@@ -137,12 +139,12 @@ const LoanNilCertificate: React.FC = () => {
                       </div>
 
                       <div className="space-y-4 fz-body">
-                        <p className="text-slate-700"><span className="font-bold">Certificate No:</span> LNC-{memberNo}-{dayjs().format('YYYYMMDD')}</p>
+                        <p className="text-slate-700"><span className="font-bold">Certificate No:</span> LNC-{certificateData.memberNo}-{dayjs().format('YYYYMMDD')}</p>
                         <p className="text-slate-700"><span className="font-bold">Date:</span> {dayjs().format('DD-MMM-YYYY')}</p>
                         
                         <div className="my-6 p-4 bg-white rounded-lg border-2 border-emerald-200">
                           <p className="text-slate-700 leading-relaxed">
-                            This is to certify that <span className="font-bold text-emerald-700">Mr./Mrs. {certificateData.memberName}</span>,
+                            This is to certify that <span className="font-bold text-emerald-700">{certificateData.memberName}</span>,
                             Member No: <span className="font-bold">{certificateData.memberNo}</span>,
                             {!certificateData.isNil ? (
                               <span className="text-red-600 font-bold"> has active loan(s) with outstanding balance.</span>

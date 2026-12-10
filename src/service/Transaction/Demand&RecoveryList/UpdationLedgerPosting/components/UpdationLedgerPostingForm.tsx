@@ -67,17 +67,7 @@ const UpdationLedgerPostingForm: React.FC<UpdationLedgerPostingHookReturn> = ({
                                     optionFilterProp="label"
                                     options={branches.map(b => ({ value: String(b.officeno), label: `${b.officeno}-${b.office_name}` }))} />
                             </div>
-                            <div>
-                                <label className="aw-label" htmlFor="ulp-from">{t('From Member')}</label>
-                                <input id="ulp-from" type="text" value={formData.fromMember} onChange={e => updateField('fromMember', e.target.value)}
-                                    className="aw-input" style={{ fontFamily: 'monospace' }} />
-                            </div>
-                            <div>
-                                <label className="aw-label" htmlFor="ulp-to">{t('To Member')}</label>
-                                <input id="ulp-to" type="text" value={formData.toMember} onChange={e => updateField('toMember', e.target.value)}
-                                    className="aw-input" style={{ fontFamily: 'monospace' }} />
-                            </div>
-                        </div>
+                                        </div>
                         <div className="aw-inline" style={{ gap: 'var(--aw-gap)', alignItems: 'flex-end', flexWrap: 'wrap' }}>
                             <div>
                                 <span className="aw-label">{t('Mode of receipt')}</span>

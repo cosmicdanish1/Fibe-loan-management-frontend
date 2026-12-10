@@ -94,8 +94,7 @@ export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
                 year: formData.year,
                 branch: formData.branch,
             });
-            if (formData.fromMember) params.append('fromMember', formData.fromMember);
-            if (formData.toMember) params.append('toMember', formData.toMember);
+            // ES-970: the From / To member range was never honoured by the server (the post covers the whole month and branch); the fields were removed
 
             const resp = await fetch(`${base}/transactions/ledger-posting/summary?${params}`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {},

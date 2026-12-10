@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
+import { useWorkingReportDate } from '../../../../hooks/useWorkingReportDate';
 import {
     ActiveLoanRow, ReagreementDto, ReagreementQuote, reagreementApi,
 } from '../../../../services/reagreementApi';
@@ -15,17 +16,26 @@ export interface AppliedResult {
     id: number; reagreementNo: string; newLoanCaseNo: string; oldLoanCaseNo: string;
 }
 
-const todayIso = () => dayjs().format('YYYY-MM-DD');
+// ES-855: the application date starts on the Day-End WORKING date (set by the hook once it is known), not the PC clock
+let workingDateIso = '';
+const todayIso = () => workingDateIso || dayjs().format('YYYY-MM-DD');
 
 /** All figures come from the server (POST /loans/reagreement/quote). This hook only sends the
  *  user's inputs — tenure, rate, application date — and keeps the latest answer. */
 export const useLoanReagreement = () => {
+    const [workingDate] = useWorkingReportDate();
+    workingDateIso = workingDate.format('YYYY-MM-DD');
     const [mbno, setMbno] = useState('');
     const [memberName, setMemberName] = useState('');
     const [loans, setLoans] = useState<ActiveLoanRow[]>([]);
     const [openList, setOpenList] = useState<ReagreementDto[]>([]);
     const [selected, setSelected] = useState<ActiveLoanRow | null>(null);
     const [form, setForm] = useState<ReagreementForm>({ tenure: '', rate: '', applicationDate: todayIso(), reason: '' });
+    // when the working date arrives, an application date still on the PC clock date moves to it
+    useEffect(() => {
+        const clock = dayjs().format('YYYY-MM-DD');
+        setForm(prev => (prev.applicationDate === clock && prev.applicationDate !== workingDateIso ? { ...prev, applicationDate: workingDateIso } : prev));
+    }, [workingDate]);
     const [quote, setQuote] = useState<ReagreementQuote | null>(null);
     const [quoteLoading, setQuoteLoading] = useState(false);
     const [loadingLoans, setLoadingLoans] = useState(false);

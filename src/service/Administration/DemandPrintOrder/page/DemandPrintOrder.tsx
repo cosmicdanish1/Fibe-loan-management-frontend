@@ -187,7 +187,7 @@ const DemandPrintOrder: React.FC = () => {
                   </tr>
                 )}
 
-                {!loading && filteredRows.map((row, index) => (
+                {!loading && filteredRows.map((row) => { const index = rows.indexOf(row); /* ES-966: position in the full list, not in the filtered one */ return (
                   editingRow === index ? (
                     <tr key={index} className="is-dirty">
                       <td className="has-input" style={{ minWidth: 150 }}>
@@ -244,7 +244,7 @@ const DemandPrintOrder: React.FC = () => {
                       </td>
                     </tr>
                   )
-                ))}
+                ); })}
               </tbody>
             </table>
           </div>

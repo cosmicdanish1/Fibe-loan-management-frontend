@@ -129,12 +129,11 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
 
     switch (value.toUpperCase()) {
       case 'ALN':
-        defaultAmount = '500000'; // 5 lakh max for Emergency Loan
-        shouldAutoPopulate = true;
+        // ES-806: no hard-coded amount; the limit comes from the loan type's card in Business Rules (shown in the panel)
+        shouldAutoPopulate = false;
         break;
       case 'RLN':
-        defaultAmount = '1000000'; // 10 lakh max for Regular Loan
-        shouldAutoPopulate = true;
+        shouldAutoPopulate = false;
         break;
       case 'ELN':
         // Loan Against RD — user specifies amount
@@ -172,8 +171,7 @@ const LoanDetailsTab: React.FC<LoanDetailsTabProps> = ({
   const typeNoun = typeCode === 'ALN' ? t('Emergency') : t('Regular');
   const amountNum = parseFloat(loanDetails.loanAmount || '0') || 0;
   const amountPlaceholder =
-    typeCode === 'ALN' ? t('Max ₹5,00,000')
-      : typeCode === 'RLN' ? t('Default ₹10,00,000')
+    typeCode === 'ALN' || typeCode === 'RLN' ? (eligibilityStatus?.maxLimit ? t('Max {{1}}', { 1: inr(eligibilityStatus.maxLimit) }) : t('Enter the loan amount'))
         : isLoanAgainstRd
           ? (isRdPanel ? t('Up to {{1}}', { 1: inr(eligibilityStatus!.maxLoanAmount) }) : t("Depends on the member's RD"))
           : undefined;

@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { useWorkingReportDate } from '../../../../hooks/useWorkingReportDate';
 import { getApiBaseUrl } from '../../../../services/serverConfig';
 import apiService from '../../../../services/api';
 import { retryWithAuthCode } from '../../../../services/authCodeGate';
@@ -212,7 +213,15 @@ export interface ClosureForm {
 
 // Local calendar date (toISOString would give the UTC date, which is
 // yesterday for part of the day in IST).
+// ES-816: the closure date starts on the Day-End WORKING date (set by the hook once it is known), not the PC clock
+let workingDateIso = '';
+const dayjsClockIso = (): string => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
 const todayIso = (): string => {
+    if (workingDateIso) return workingDateIso;
     const d = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -235,7 +244,14 @@ const makeDefaultForm = (): ClosureForm => ({
 });
 
 export const useLoanEarlyClosure = () => {
+    const [workingDate] = useWorkingReportDate();
+    workingDateIso = workingDate.format('YYYY-MM-DD');
     const [form, setForm] = useState<ClosureForm>(makeDefaultForm);
+    // when the working date arrives, a closure date still sitting on the PC clock date moves to it (a picked date stays)
+    useEffect(() => {
+        const clock = dayjsClockIso();
+        setForm(prev => (prev.closureDate === clock && workingDateIso && prev.closureDate !== workingDateIso ? { ...prev, closureDate: workingDateIso } : prev));
+    }, [workingDate]);
     // Bumped on every quote request AND every input change that makes the
     // current quote stale, so late responses for old inputs are dropped.
     const quoteSeq = useRef(0);

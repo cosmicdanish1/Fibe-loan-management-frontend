@@ -2,6 +2,24 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.31.1",
+      "date": "2026-12-10",
+      "title": "Includes all 1.31.0 changes, plus fixes in loan and certificate windows",
+      "new": [
+        "Loan Consolidation Chain window: the loan type list now includes Loan Against RD, so its chains can be viewed too.",
+        "Create / Modify Users window, Identity profile: the photo you choose is now saved with the user and shown again when the user is opened (the server accepts up to 500 KB) (ES-789)."
+      ],
+      "improved": [
+        "This version carries every change listed under 1.31.0 (Early Closure payment by bank, Detail Ledger message, support dialog, My Profile previous sign-in), because the 1.31.0 installer was never released.",
+        "Loan Application window, Loan Details tab: the loan amount is no longer filled with a fixed 5 lakh or 10 lakh. You enter the amount, and the maximum shown comes from the loan type's limit in Business Rules (ES-806).",
+        "Loan Consolidation Chain window: when the server refuses a request, its own message is now shown instead of a general error (ES-985).",
+        "Updation Ledger Posting window: the From Member and To Member boxes are removed, because the server always posts for the whole month and branch and ignored them (ES-970)."
+      ],
+      "fixed": [
+        "Loan Nil Certificate window: the member name box now follows the member just loaded instead of keeping the previous member's name; Print is disabled when the member still has an outstanding amount; the certificate number now uses the loaded member (ES-896)."
+      ]
+    },
+    {
       "version": "1.31.0",
       "date": "2026-12-10",
       "title": "Early Closure can be paid by bank, report fixes, My Profile last sign-in",

@@ -64,7 +64,9 @@ describe('My Profile window', () => {
     expect(screen.getByText('192.168.1.20:3001')).toBeInTheDocument();
     expect(screen.getByText('Signed out at 17:45')).toBeInTheDocument();
     expect(screen.getAllByText('Signed in').length).toBe(2);
-    expect(screen.getAllByText(/22 Nov 2026, 15:30/).length).toBe(2); // the rail and the list
+    // ES-988: the rail shows the sign-in BEFORE this session (21 Nov), so it appears twice (rail + list); the open session (22 Nov) only in the list
+    expect(screen.getAllByText(/21 Nov 2026, 09:30/).length).toBe(2);
+    expect(screen.getAllByText(/22 Nov 2026, 15:30/).length).toBe(1);
   });
 
   it('with no sign-ins recorded it says so', async () => {
