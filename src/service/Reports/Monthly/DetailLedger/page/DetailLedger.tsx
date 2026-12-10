@@ -158,6 +158,10 @@ const DetailLedger: React.FC = () => {
       if (response.success && response.data) {
         setData(response.data.transactions || []);
         setHeadName(response.data.headName || '');
+        // ES-1024: a very long head is cut by the server; say so instead of showing a part as if it were all
+        if (response.data.metadata?.truncated) {
+          reportFilter('This head has more entries than one report can hold. Showing the first part only; choose a shorter date range to see the rest.');
+        }
       } else {
         setData([]);
         reportFail('Failed to load ledger data');

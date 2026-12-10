@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { LifeBuoy, X, Send, Loader2, CheckCircle2, Copy, Clock, Phone, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLicense } from '../../components/license/LicenseContext';
@@ -255,7 +256,8 @@ export const GuestSupportButton: React.FC<ButtonProps> = ({ defaultSituation = '
         {children ?? (<><LifeBuoy size={13} /> {t('Need help? Contact support')}</>)}
         {waiting > 0 ? <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.8 }}>({waiting} {t('waiting to send')})</span> : null}
       </button>
-      {open ? <GuestSupportDialog defaultSituation={defaultSituation} onClose={() => { setOpen(false); setWaiting(queuedCount()); }} /> : null}
+      {/* Portal: a parent with an animation/transform (login's fade-in) would otherwise trap position:fixed inside itself */}
+      {open ? createPortal(<GuestSupportDialog defaultSituation={defaultSituation} onClose={() => { setOpen(false); setWaiting(queuedCount()); }} />, document.body) : null}
     </>
   );
 };

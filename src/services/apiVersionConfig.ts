@@ -82,16 +82,16 @@ export const API_ROUTES = {
     reports: {
         heads: () => '/reports/heads',
         banks: () => '/reports/banks',
-        wings: () => '/report/wings',
+        wings: () => '/reports/wings',
         offices: (wingNo?: string) => {
-            const base = '/report/offices';
+            const base = '/reports/offices';
             return wingNo ? `${base}?wingNo=${wingNo}` : base;
         },
-        loanTypes: () => '/report/loan-types',
-        defaulters: () => '/report/defaulters',
-        cashbookMonthly: () => '/report/cashbook/monthly',
-        memberProfile: (memberNo: string) => `/report/member/profile/${memberNo}`,
-        diagnostic: () => '/report/diagnostic',
+        loanTypes: () => '/reports/loan-types',
+        defaulters: () => '/reports/defaulters',
+        cashbookMonthly: () => '/reports/cashbook/monthly',
+        memberProfile: (memberNo: string) => `/reports/member/profile/${memberNo}`,
+        diagnostic: () => '/reports/diagnostic',
     },
 };
 

@@ -2,6 +2,23 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.31.0",
+      "date": "2026-12-10",
+      "title": "Early Closure can be paid by bank, report fixes, My Profile last sign-in",
+      "new": [
+        "Loan Early Closure window, Closure date, adjustment & payment: you can now choose the payment mode, Cash or Bank. For Bank you pick the bank account the closure amount is received into, and the window will not continue until one is chosen (ES-818)."
+      ],
+      "improved": [
+        "Loan Early Closure window: the old Receipt No. box is gone because the server never used it; it is replaced by the payment mode choice (ES-818).",
+        "Detail Ledger window: if a head has more entries than one report can hold, a message now says only the first part is shown and suggests a shorter date range (ES-1024).",
+        "Ask for support dialog (Login, Server Setup and License screens): the dialog now always opens on top of the screen instead of being trapped inside the login panel."
+      ],
+      "fixed": [
+        "My Profile window, Last sign-in: it used to show the current session, so it always read now. It now shows your previous sign-in (ES-988).",
+        "Reports (wings, offices, loan types, defaulters, monthly cash book, member profile): these screens called an address the server does not have; they now use the correct reports address (ES-953)."
+      ]
+    },
+    {
       "version": "1.30.0",
       "date": "2026-12-10",
       "title": "Ask for help without signing in, safer year-end windows, full EMI chart print",

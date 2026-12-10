@@ -8,6 +8,7 @@ import { GOLD_GLOW_STYLE, useEggHunt } from '../../../../../utils/eggHunt';
 import { apiService } from '../../../../../services/api';
 import { getApiBaseUrlSync } from '../../../../../services/apiVersionConfig';
 import { useChangePassword } from '../../ChangePassword/hook/useChangePassword';
+import { previousSignIn } from '../utils/previousSignIn';
 
 // One sign-in of the signed-in user, from the login log (GET /auth/me/recent-logins).
 type LoginRow = { loginDate: string; loginTime: string; logoutTime: string | null; active: boolean };
@@ -53,7 +54,7 @@ const MyProfile: React.FC = () => {
   const email = me?.email || user?.email || '';
   const role = me?.role || user?.role || '';
   const server = (() => { try { return new URL(getApiBaseUrlSync(), window.location.href).host; } catch { return ''; } })();
-  const lastLogin = logins && logins.length > 0 ? logins[0] : null;
+  const lastLogin = previousSignIn(logins); // ES-988: the sign-in before this session, not this session
 
   const submitPassword = async () => {
     const result = await pwd.submitPasswordChange();

@@ -1878,28 +1878,13 @@ class ApiService {
     toDate: string;
     headCode?: string;
   }): Promise<ApiResponse> {
-    const params = new URLSearchParams({
-      memberNo: data.memberNo,
-      fromDate: data.fromDate,
-      toDate: data.toDate
+    // ES-953: the real route is POST /reports/rd/statement (the old /report/rd-statement never existed).
+    // There is no FD statement route (Fixed Deposit is on hold), so the dead getFDStatement helper was removed.
+    return this.request('/reports/rd/statement', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ memberNo: data.memberNo, fromDate: data.fromDate, toDate: data.toDate }),
     });
-    if (data.headCode) params.append('headCode', data.headCode);
-    return this.request(`/report/rd-statement?${params.toString()}`);
-  }
-
-  async getFDStatement(data: {
-    memberNo: string;
-    fromDate: string;
-    toDate: string;
-    headCode?: string;
-  }): Promise<ApiResponse> {
-    const params = new URLSearchParams({
-      memberNo: data.memberNo,
-      fromDate: data.fromDate,
-      toDate: data.toDate
-    });
-    if (data.headCode) params.append('headCode', data.headCode);
-    return this.request(`/report/fd-statement?${params.toString()}`);
   }
 
   async getMemberStatement(data: {
@@ -1915,7 +1900,7 @@ class ApiService {
   }
 
   async getMemberProfile(memberNo: string): Promise<ApiResponse> {
-    return this.request(`/report/member-profile?memberNo=${encodeURIComponent(memberNo)}`);
+    return this.request(`/reports/member/profile/${encodeURIComponent(memberNo)}`);
   }
 
   async getInterestCertificate(data: {
@@ -1930,7 +1915,7 @@ class ApiService {
   }
 
   async getLoanNilCertificate(memberNo: string): Promise<ApiResponse> {
-    return this.request(`/report/loan-nil-certificate?memberNo=${encodeURIComponent(memberNo)}`);
+    return this.request(`/reports/loan-nil-certificate/${encodeURIComponent(memberNo)}`);
   }
 
   async getSuretyRegister(data: {
@@ -1950,12 +1935,11 @@ class ApiService {
     toDate: string;
     depositType?: string;
   }): Promise<ApiResponse> {
-    const params = new URLSearchParams();
-    params.append('fromDate', data.fromDate);
-    params.append('toDate', data.toDate);
-    if (data.depositType) params.append('depositType', data.depositType);
-
-    return this.request(`/report/deposit-maturity?${params.toString()}`);
+    return this.request('/reports/deposit/maturity', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fromDate: data.fromDate, toDate: data.toDate, depositType: data.depositType }),
+    });
   }
 
   async getAccountClosingRegister(data: {

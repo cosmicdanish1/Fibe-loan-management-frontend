@@ -43,7 +43,7 @@ const loadView = (): ClosureView => {
 const LoanEarlyClosureForm: React.FC<Props> = ({
     form, activeLoans, quote, quoteLoading, loading, message, closed, requireTypeConfirm,
     updateForm, handleMemberLookup, handleLoanSelect, recalculate, toggleApplyRdShare, toggleAdjustPayrollLag, recordPayrollLagRefund,
-    applySuggestedAdjustment, handleExecuteClosure, handleReset, holdInfo, toggleNextMonth, quoteError, clearQuoteError,
+    applySuggestedAdjustment, handleExecuteClosure, handleReset, holdInfo, toggleNextMonth, quoteError, clearQuoteError, bankList,
 }) => {
   const { t } = useTranslation();
     // Pop-up card explaining why an option cannot be used: either the server refused it (quoteError) or the window already
@@ -242,7 +242,7 @@ const LoanEarlyClosureForm: React.FC<Props> = ({
                             <section className="aw-card aw-fade-in">
                                 <div className="aw-card-head">
                                     <span className="aw-card-icon"><IndianRupee size={14} /></span>
-                                    <h2 className="aw-card-title">{t('Closure date, adjustment & receipt')}</h2>
+                                    <h2 className="aw-card-title">{t('Closure date, adjustment & payment')}</h2>
                                 </div>
                                 <div className="aw-stack">
                                     <div>
@@ -259,8 +259,25 @@ const LoanEarlyClosureForm: React.FC<Props> = ({
                                         <input id="lec-adj" type="number" value={form.adjustment || ''} onChange={e => updateForm('adjustment', Number(e.target.value))} placeholder="0" className="aw-input" />
                                     </div>
                                     <div>
-                                        <label className="aw-label" htmlFor="lec-rcpt">{t('Receipt No.')}</label>
-                                        <input id="lec-rcpt" type="text" value={form.receiptNo} onChange={e => updateForm('receiptNo', e.target.value)} className="aw-input" />
+                                        <span className="aw-label">{t('Payment mode')}</span>
+                                        <div className="aw-seg" role="tablist" style={{ ['--seg-index' as any]: form.paymentMode === 'BANK' ? 1 : 0, ['--seg-count' as any]: 2, minWidth: 180 }}>
+                                            {(['CASH', 'BANK'] as const).map(mode => (
+                                                <button key={mode} type="button" role="tab" aria-selected={form.paymentMode === mode} onClick={() => updateForm('paymentMode', mode)}>
+                                                    {mode}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    {form.paymentMode === 'BANK' && (
+                                        <div>
+                                            <label className="aw-label" htmlFor="lec-bank">{t('Bank')}</label>
+                                            <select id="lec-bank" className="aw-input" value={form.bankCode} onChange={e => updateForm('bankCode', e.target.value)}>
+                                                <option value="">{t('Select bank account...')}</option>
+                                                {bankList.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
+                                            </select>
+                                        </div>
+                                    )}
+                                    <div>
                                     </div>
                                 </div>
                             </section>

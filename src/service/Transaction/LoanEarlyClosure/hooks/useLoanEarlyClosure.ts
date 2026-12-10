@@ -198,7 +198,9 @@ export interface ClosureForm {
     /** yyyy-mm-dd, defaults to today. What the quote/execution is calculated as of. */
     closureDate: string;
     adjustment: number;
-    receiptNo: string;
+    /** ES-818: how the member pays; BANK needs the bank head. (The old receiptNo field was never used by the server.) */
+    paymentMode: 'CASH' | 'BANK';
+    bankCode: string;
     /** Adjust RD / Share Value toward the closure amount before asking the
      *  member to pay the rest — defaults to checked per business policy. */
     applyRdShare: boolean;
@@ -224,7 +226,8 @@ const makeDefaultForm = (): ClosureForm => ({
     selectedLoanCase: '',
     closureDate: todayIso(),
     adjustment: 0,
-    receiptNo: '',
+    paymentMode: 'CASH',
+    bankCode: '',
     // every closure option starts unchecked (the Closure options card)
     applyRdShare: false,
     adjustPayrollLag: false,
@@ -439,8 +442,29 @@ export const useLoanEarlyClosure = () => {
         await fetchQuote(form.selectedLoanCase, value, form.closureDate, form.applyRdShare, form.mbno, form.adjustPayrollLag);
     }, [quote, form.selectedLoanCase, form.adjustment, form.closureDate, form.applyRdShare, form.mbno, form.adjustPayrollLag, fetchQuote]);
 
+    // ES-818: the bank accounts the closure can be received into (same list as NR Repayment)
+    const [bankList, setBankList] = useState<{ code: string; name: string }[]>([]);
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const token = localStorage.getItem('accessToken');
+                const res = await fetch(`${await getApiBaseUrl()}/reports/banks`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+                if (!res.ok) return;
+                const body = await res.json();
+                const list = Array.isArray(body) ? body : (body.data || []);
+                if (!cancelled && Array.isArray(list)) setBankList(list);
+            } catch { /* the list stays empty; BANK then cannot be chosen */ }
+        })();
+        return () => { cancelled = true; };
+    }, []);
+
     const handleExecuteClosure = async () => {
         if (!form.selectedLoanCase || !quote) return;
+        if (form.paymentMode === 'BANK' && !form.bankCode) {
+            setMessage({ type: 'error', text: 'Choose the bank account the closure amount is received into.' });
+            return;
+        }
         setLoading(true);
         setMessage(null);
         try {
@@ -456,7 +480,8 @@ export const useLoanEarlyClosure = () => {
                 },
                 body: JSON.stringify({
                     adjustment: form.adjustment,
-                    receiptNo: form.receiptNo,
+                    paymentMode: form.paymentMode,
+                    bankCode: form.paymentMode === 'BANK' ? form.bankCode : undefined,
                     closureDate: form.closureDate,
                     applyRdShare: form.applyRdShare,
                     mbno: form.mbno,
@@ -496,6 +521,7 @@ export const useLoanEarlyClosure = () => {
     };
 
     return {
+        bankList,
         holdInfo,
         toggleNextMonth,
         quoteError,
