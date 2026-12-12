@@ -54,7 +54,7 @@ export interface PassTransactionsHookReturn {
     busyVouchers: string[];
     handleRefresh: () => void;
     handlePass: (voucherNo: string) => Promise<void>;
-    handleDelete: (voucherNo: string) => Promise<void>;
+    handleDelete: (voucherNo: string, reason: string) => Promise<void>;
     handleExport: () => void;
     handleExit: () => void;
     /** Set after a re-agreement is passed, so the screen can show the result and the saved agreement. */

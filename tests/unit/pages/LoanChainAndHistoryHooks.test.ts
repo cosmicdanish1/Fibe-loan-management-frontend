@@ -27,7 +27,7 @@ describe('12.8 Loan Consolidation Chain', () => {
     });
     const { result } = renderHook(() => useLoanConsolidationChain());
     await act(async () => { await result.current.loadMemberLoans('610031566'); });
-    expect(result.current.memberLoans.map(l => l.loancaseno)).toEqual(['889295', '3199']); // open first, the ELN loan is not listed
+    expect(result.current.memberLoans.map(l => l.loancaseno)).toEqual(['889295', '9', '3199']); // open first (largest balance first), then the closed one; ES-985: the ELN / Loan Against RD loan is listed too
     await vi.waitFor(() => expect(result.current.chain?.links[0]?.loancaseno).toBe('889295'));
     expect(String(fetchMock.mock.calls.at(-1)![0])).toContain('/loans/case/889295/consolidation-chain?mbno=610031566&loantype=RLN');
   });

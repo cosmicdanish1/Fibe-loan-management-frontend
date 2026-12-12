@@ -36,8 +36,8 @@ const selectMember = async () => {
   await screen.findAllByText('A ANAND');
 };
 
-const addRow = async (amount: string, head = 'A1023 - AGM ADVANCE') => {
-  fireEvent.click(screen.getByRole('button', { name: /Add Row/ }));
+const addRow = async (amount: string, head = 'A1023 - AGM ADVANCE', clickAdd = true) => {
+  if (clickAdd) fireEvent.click(screen.getByRole('button', { name: /Add Row/ }));
   const select = (await screen.findAllByText('Select...'))[0]!;
   fireEvent.mouseDown(select);
   fireEvent.click((await screen.findAllByText(head)).pop()!);
@@ -146,7 +146,9 @@ describe('Receipt window', () => {
     render(<Receipt />);
     fireEvent.click(screen.getByRole('tab', { name: 'Demand Receipt' }));
     await selectMember();
-    await addRow('10');
+    // ES-1000: when no demand is found the window leaves one blank row to fill by hand, so wait for it and use it
+    expect(await screen.findByText(/No demand was generated/)).toBeInTheDocument();
+    await addRow('10', 'A1023 - AGM ADVANCE', false);
     fireEvent.click(screen.getByRole('button', { name: /^Save$/ }));
     await waitFor(() => expect(api.saveReceipt).toHaveBeenCalled());
     const p = api.saveReceipt.mock.calls[0][0];

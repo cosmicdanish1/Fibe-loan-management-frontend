@@ -21,7 +21,7 @@ describe('Loan Nil Certificate window', () => {
   it('a member with no loan gets the nil certificate with the full name', async () => {
     api.get.mockResolvedValue({ success: true, data: { memberNo: '610031568', memberName: 'Mr KRISHNA RAO', isNil: true, outstandingLoans: [] } });
     await generate('610031568');
-    await waitFor(() => expect(screen.getByText(/Mr\.\/Mrs\. Mr KRISHNA RAO/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Mr KRISHNA RAO', { selector: 'span' })).toBeInTheDocument());
     expect(screen.getByText(/has no outstanding loan balance/)).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/reports/loan-nil-certificate/610031568');
   });

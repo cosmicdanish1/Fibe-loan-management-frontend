@@ -1,6 +1,6 @@
 // hook/useLoanSanction.ts
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { message } from 'antd';
 import dayjs from 'dayjs';
 import {
@@ -13,6 +13,7 @@ import { API_ROUTES, getApiBaseUrl } from '../../../../services/apiVersionConfig
 import { reagreementApi, ReagreementQuote } from '../../../../services/reagreementApi';
 import { useTranslation } from 'react-i18next';
 import { fieldErrorsFromBody } from '../../../../utils/friendlyError';
+import { apiService } from '../../../../services/api';
 
 export interface UseLoanSanctionOptions {
     /** Embedded use (dialog inside Loan Payment): open with this case already chosen, if it is still pending. */
@@ -214,7 +215,10 @@ export const useLoanSanction = (options: UseLoanSanctionOptions = {}): LoanSanct
         return found;
     };
 
+    // ES-1002: only the answer of the latest selection may fill the form (a slow answer for case A must not land under case B)
+    const caseSeq = useRef(0);
     const handleLoanCaseChange = async (caseNo: string) => {
+        const seq = ++caseSeq.current;
         setSelectedLoanCase(caseNo);
 
         setReagreement(null);
@@ -265,8 +269,10 @@ export const useLoanSanction = (options: UseLoanSanctionOptions = {}): LoanSanct
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
             });
 
+            if (seq !== caseSeq.current) return;
             if (response.ok) {
                 const data = await response.json();
+                if (seq !== caseSeq.current) return;
                 console.log('✅ Frontend Hook Received Data:', data);
 
                 // Handle potential response wrapping (common in some NestJS setups)
@@ -334,12 +340,25 @@ export const useLoanSanction = (options: UseLoanSanctionOptions = {}): LoanSanct
                 throw new Error('Failed to load loan details');
             }
         } catch (error) {
+            if (seq !== caseSeq.current) return;
             console.error('❌ Error loading loan details:', error);
             message.error(t('Failed to load loan details'));
         } finally {
-            setIsLoadingDetails(false);
+            if (seq === caseSeq.current) setIsLoadingDetails(false);
         }
     };
+
+    // ES-1002: the sanction date starts on the Day-End working date, not the PC clock
+    useEffect(() => {
+        let alive = true;
+        apiService.getPostingDate('LOAN_SANCTION').then(res => {
+            const d = (res as any)?.data?.date ?? (res as any)?.data?.data?.date;
+            if (alive && res.success && typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+                setSanctionDetails(prev => ({ ...prev, sanctionDate: dayjs(d).format('DD-MM-YYYY') }));
+            }
+        }).catch(() => undefined);
+        return () => { alive = false; };
+    }, []);
 
     // ES-506: load the Business Rules rate / penalty for the chosen loan type and put them in the fields
     useEffect(() => {

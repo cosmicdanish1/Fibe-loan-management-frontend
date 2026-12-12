@@ -1710,6 +1710,7 @@ const MemberMaster: React.FC = () => {
         open={showLookupModal}
         onClose={() => setShowLookupModal(false)}
         onSelect={(member) => handleMemberSelect(member.memberNo)}
+        includeInactive
       />
 
       {/* Member Master layout. Controls, cards, buttons, chips and colours come from the shared window kit

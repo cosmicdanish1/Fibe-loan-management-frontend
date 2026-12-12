@@ -2691,8 +2691,9 @@ class ApiService {
     });
   }
 
-  async deleteVoucher(voucherNo: string): Promise<ApiResponse<any>> {
-    return this.request<any>(`/transactions/voucher/${voucherNo}`, {
+  async deleteVoucher(voucherNo: string, reason: string): Promise<ApiResponse<any>> {
+    // ES-822: a rejection always carries a reason
+    return this.request<any>(`/transactions/voucher/${voucherNo}?reason=${encodeURIComponent(reason)}`, {
       method: 'DELETE'
     });
   }

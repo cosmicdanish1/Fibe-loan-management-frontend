@@ -21,9 +21,11 @@ interface MemberLookupProps {
     isModal?: boolean;
     /** Only list members that hold this ("cd" = a compulsory deposit). */
     has?: string;
+    /** Also list inactive members (Member Master only). */
+    includeInactive?: boolean;
 }
 
-const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose, isModal = false, has }) => {
+const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose, isModal = false, has, includeInactive }) => {
   const { t } = useTranslation();
     const [searchTerm, setSearchTerm] = useState('');
     const [members, setMembers] = useState<Member[]>([]);
@@ -56,6 +58,7 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose, isModal 
             }
             url.searchParams.append('limit', '500');
             if (has) url.searchParams.append('has', has);
+            if (includeInactive) url.searchParams.append('includeInactive', 'true');
 
             const token = localStorage.getItem('accessToken');
             const response = await fetch(url.toString(), {

@@ -2,6 +2,22 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.31.2",
+      "date": "2026-12-12",
+      "title": "Includes all 1.31.0 and 1.31.1 changes, plus Pass Transactions reject reason and sanction date fixes",
+      "new": [
+        "Pass Transactions window: Reject now asks for a reason first (at least 5 characters). The reason is kept with the rejected voucher (ES-822)."
+      ],
+      "improved": [
+        "This version carries every change listed under 1.31.0 and 1.31.1 (Early Closure payment by bank, Detail Ledger message, My Profile previous sign-in, loan and certificate fixes), because the installers for 1.31.0 and 1.31.1 were never released.",
+        "Loan Sanction window: the sanction date now starts on the Day-End working date instead of the PC clock date (ES-1002).",
+        "Member Master window, member search: inactive members are now also listed so they can be found and opened."
+      ],
+      "fixed": [
+        "Loan Sanction window: when you pick one case after another quickly, a slow answer for the first case can no longer fill the form under the second case (ES-1002)."
+      ]
+    },
+    {
       "version": "1.31.1",
       "date": "2026-12-10",
       "title": "Includes all 1.31.0 changes, plus fixes in loan and certificate windows",

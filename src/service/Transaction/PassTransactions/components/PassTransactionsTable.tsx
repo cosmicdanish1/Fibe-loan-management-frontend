@@ -31,6 +31,9 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
     const [linesOf, setLinesOf] = useState<any | null>(null);
     // ES-635: read-only record of the vouchers rejected here
     const [showRejected, setShowRejected] = useState(false);
+    // ES-822: Reject asks for a reason first (at least 5 characters, like Reverse)
+    const [rejectFor, setRejectFor] = useState<string | null>(null);
+    const [rejectReason, setRejectReason] = useState('');
 
     const filteredData = transactionData.filter(item =>
         item.voucherNo.toLowerCase().includes(searchText.toLowerCase()) ||
@@ -173,7 +176,7 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
                                                 <button type="button" onClick={() => (isRa ? setDetail(head) : setLinesOf(head))} className="aw-btn aw-btn-secondary aw-btn-sm">
                                                     <Eye size={12} /> {t('Details')}
                                                 </button>
-                                                <button type="button" onClick={() => handleDelete(voucherNo)} disabled={busy} className="aw-btn aw-btn-danger aw-btn-sm">
+                                                <button type="button" onClick={() => { setRejectReason(''); setRejectFor(voucherNo); }} disabled={busy} className="aw-btn aw-btn-danger aw-btn-sm">
                                                     <Trash2 size={12} /> {t('Reject')}
                                                 </button>
                                                 <button type="button" onClick={() => handlePass(voucherNo)} disabled={busy} className="aw-btn aw-btn-primary aw-btn-sm">
@@ -281,6 +284,17 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
                         <p className="aw-strong" style={{ textAlign: 'right' }}>{t('Voucher total')}: {money(Number(linesOf.voucherAmount ?? 0))}</p>
                     </div>
                 )}
+            </AwDialog>
+
+            <AwDialog open={!!rejectFor} title={t('Reject voucher {{1}}', { 1: rejectFor || '' })} icon={<Trash2 size={14} />} onClose={() => setRejectFor(null)} maxWidth="28rem" compact>
+                <div className="aw-stack">
+                    <p className="aw-meta">{t('Nothing is posted and the voucher cannot be passed. The reason is kept with the rejected voucher.')}</p>
+                    <textarea className="aw-input" rows={3} maxLength={200} value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder={t('Reason (at least 5 characters)')} autoFocus />
+                    <div className="pt-actions">
+                        <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={() => setRejectFor(null)}>{t('Cancel')}</button>
+                        <button type="button" className="aw-btn aw-btn-danger aw-btn-sm" disabled={rejectReason.trim().length < 5} onClick={() => { const v = rejectFor!; const r = rejectReason.trim(); setRejectFor(null); handleDelete(v, r); }}>{t('Reject')}</button>
+                    </div>
+                </div>
             </AwDialog>
 
             <AwDialog open={showRejected} title={t('Rejected vouchers')} icon={<Trash2 size={14} />} onClose={() => setShowRejected(false)} maxWidth="60rem">

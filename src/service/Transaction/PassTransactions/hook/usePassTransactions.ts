@@ -221,9 +221,9 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
         }
     };
 
-    const handleDelete = (voucherNo: string) => withVoucherLock(voucherNo, () => runDelete(voucherNo));
+    const handleDelete = (voucherNo: string, reason: string) => withVoucherLock(voucherNo, () => runDelete(voucherNo, reason));
 
-    const runDelete = async (voucherNo: string) => {
+    const runDelete = async (voucherNo: string, reason: string) => {
         // BUG FIX: Modal.confirm silently no-ops in Electron — replaced with native confirm dialog.
         // This is a CRITICAL fix: deleting a voucher permanently removes it and all its entries.
         // Without this fix, the user saw no dialog and the delete never executed.
@@ -235,7 +235,7 @@ export const usePassTransactions = (): PassTransactionsHookReturn => {
         if (!confirmed) return;
 
         try {
-            const response = await apiService.deleteVoucher(voucherNo);
+            const response = await apiService.deleteVoucher(voucherNo, reason);
             if (response.success) {
                 await showDialog(
                     'info',

@@ -109,8 +109,8 @@ describe('Pass Transactions hook', () => {
 
   it('delete asks first, then removes the voucher and reloads', async () => {
     const { result } = await mount([voucher('P1')]);
-    await act(async () => { await result.current.handleDelete('P1'); });
-    expect(api.deleteVoucher).toHaveBeenCalledWith('P1');
+    await act(async () => { await result.current.handleDelete('P1', 'Wrong entry'); });
+    expect(api.deleteVoucher).toHaveBeenCalledWith('P1', 'Wrong entry');
     expect(dialog).toHaveBeenCalledWith('info', expect.anything(), 'Voucher Rejected', expect.anything());
     expect(api.getPendingVouchers).toHaveBeenCalledTimes(2);
   });
@@ -118,10 +118,10 @@ describe('Pass Transactions hook', () => {
   it('delete: Cancel keeps the voucher; a refusal shows the reason', async () => {
     (window as any).electronAPI.showMessageBox.mockResolvedValueOnce({ response: 1 });
     const { result } = await mount([voucher('P1')]);
-    await act(async () => { await result.current.handleDelete('P1'); });
+    await act(async () => { await result.current.handleDelete('P1', 'Wrong entry'); });
     expect(api.deleteVoucher).not.toHaveBeenCalled();
     api.deleteVoucher.mockResolvedValue({ success: false, message: 'Only PENDING vouchers can be deleted' });
-    await act(async () => { await result.current.handleDelete('P1'); });
+    await act(async () => { await result.current.handleDelete('P1', 'Wrong entry'); });
     expect(dialog).toHaveBeenCalledWith('error', expect.anything(), 'Reject Failed', 'Only PENDING vouchers can be deleted');
   });
 
@@ -162,7 +162,7 @@ describe('Pass Transactions stress (hook)', () => {
     api.passTransaction.mockImplementation(() => new Promise(res => { release = () => res({ success: true, data: {} }); }));
     const { result } = await mount([voucher('P1')]);
     let both!: Promise<unknown>;
-    act(() => { both = Promise.all([result.current.handlePass('P1'), result.current.handleDelete('P1')]); });
+    act(() => { both = Promise.all([result.current.handlePass('P1'), result.current.handleDelete('P1', 'Wrong entry')]); });
     await waitFor(() => expect(api.passTransaction).toHaveBeenCalledTimes(1));
     await act(async () => { release(); await both; });
     expect(api.deleteVoucher).not.toHaveBeenCalled();
