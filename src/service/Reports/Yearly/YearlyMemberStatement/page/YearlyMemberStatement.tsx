@@ -16,6 +16,7 @@ import { useReportViews } from '../../../../../components/reports/views/reportVi
 import { useYearlySpec } from '../views/yearlyPro';
 import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../../components/shared/kit/DateInput';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 
 interface WingData {
     wingNo: string;
@@ -40,7 +41,9 @@ interface YearlyStatementData {
 const YearlyMemberStatement: React.FC = () => {
     // State
     const [fromDate, setFromDate] = useState<dayjs.Dayjs>(dayjs(indianFinancialYearStart()));
-    const [toDate, setToDate] = useState<dayjs.Dayjs>(dayjs());
+    // ES-974: the To date opens on the Day-End working date, not the PC clock
+    const [toDate, setToDate] = useWorkingReportDate();
+    const [workingDay] = useWorkingReportDate(); // the date Reset goes back to
     const [wings, setWings] = useState<WingData[]>([]);
     const [offices, setOffices] = useState<OfficeData[]>([]);
     const [selectedWing, setSelectedWing] = useState<string>('');
@@ -141,13 +144,13 @@ const YearlyMemberStatement: React.FC = () => {
         setSelectedWing('');
         setSelectedOffice('');
         setFromDate(dayjs(indianFinancialYearStart()));
-        setToDate(dayjs());
+        setToDate(workingDay);
         setStatementData([]);
         setOutputType('screen');
         setSortBy('MBNO');
         setCurrentPage(1);
         setPageSize(20);
-    }, []);
+    }, [workingDay]);
 
     const paginatedData = useMemo(
         () => statementData.slice((currentPage - 1) * pageSize, currentPage * pageSize),

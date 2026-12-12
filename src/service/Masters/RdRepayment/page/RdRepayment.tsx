@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiService } from '../../../../services/api';
+import { useWorkingDay } from '../../../../hooks/useWorkingDay';
 import { Calendar, Search as SearchIcon, Wallet, CalendarCheck, ShieldCheck, Landmark, ReceiptText } from 'lucide-react';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import AwDialog from '../../../../components/shared/kit/AwDialog';
@@ -53,7 +54,9 @@ const RdRepayment: React.FC = () => {
 
     useEffect(() => { loadFinancialYear(); }, [loadFinancialYear]);
 
-    const now = new Date();
+    // ES-1007: Overdue / Due now / target month follow the Day-End working date, not the PC clock
+    const workingDay = useWorkingDay();
+    const now = workingDay ? workingDay.toDate() : new Date();
     const nowKey = now.getFullYear() * 12 + (now.getMonth() + 1);
     const amountNotSet = !!summary && summary.monthlyAmount == null;
 

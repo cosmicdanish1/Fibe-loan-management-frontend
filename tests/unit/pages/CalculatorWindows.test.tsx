@@ -207,17 +207,17 @@ describe('Society Calculator window', () => {
   it('opens the other calculators from the rail', async () => {
     render(<Society />);
     fireEvent.click(screen.getByRole('tab', { name: 'Early closure' }));
-    expect(screen.getByLabelText('Outstanding principal')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Outstanding principal')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Penalty' }));
     expect(await screen.findByLabelText(/Unpaid principal of the installment/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'Scratch-pad' }));
-    expect(screen.getByLabelText('Expression')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Expression')).toBeInTheDocument();
   });
 
-  it('the scratch-pad works the sum out as you type', () => {
+  it('the scratch-pad works the sum out as you type', async () => {
     render(<Society />);
     fireEvent.click(screen.getByRole('tab', { name: 'Scratch-pad' }));
-    fireEvent.change(screen.getByLabelText('Expression'), { target: { value: '12500 × 12% + 300' } });
+    fireEvent.change(await screen.findByLabelText('Expression'), { target: { value: '12500 × 12% + 300' } });
     expect(screen.getByText('1,800')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Expression'), { target: { value: '5 ÷ 0' } });
     fireEvent.keyDown(screen.getByLabelText('Expression'), { key: 'Enter' });

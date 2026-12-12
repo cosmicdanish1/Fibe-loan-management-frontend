@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiService } from '../../../../../services/api';
+import { fetchWorkingDay } from '../../../../../hooks/useWorkingDay';
 import {
     ModifyShortRecoveryFormData,
     ShortRecoveryRecord,
@@ -35,6 +36,17 @@ const MONTH_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP
 
 export const useModifyShortRecovery = (): ModifyShortRecoveryHookReturn => {
   const { t } = useTranslation();
+    // ES-1007: month / year open on the Day-End working date, not the PC clock
+    useEffect(() => {
+        let alive = true;
+        fetchWorkingDay().then((d) => {
+            if (!alive || !d) return;
+            const pcMonth = MONTH_ABBR[new Date().getMonth()] as string;
+            const pcYear = new Date().getFullYear().toString();
+            setFormData((prev) => (prev.month === pcMonth && prev.year === pcYear ? { ...prev, month: MONTH_ABBR[Number(d.slice(5, 7)) - 1] as string, year: d.slice(0, 4) } : prev));
+        });
+        return () => { alive = false; };
+    }, []);
     const [formData, setFormData] = useState<ModifyShortRecoveryFormData>({
         wing: '',
         month: MONTH_ABBR[new Date().getMonth()] as string,

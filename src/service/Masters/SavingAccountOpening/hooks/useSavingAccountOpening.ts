@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { isFailure, toastError } from '@/utils/dialog';
 import { SavingAccountData, SavingAccountHookReturn, SavingNominee } from '../interfaces/interface';
 import { apiService } from '../../../../services/api';
+import { fetchWorkingDay } from '../../../../hooks/useWorkingDay';
 
 const notify = async (type: 'info' | 'warning' | 'error', title: string, message: string, detail: string) => {
     if ((window as any).electronAPI?.showMessageBox) {
@@ -12,12 +13,26 @@ const notify = async (type: 'info' | 'warning' | 'error', title: string, message
 };
 
 // Local (not UTC) calendar date as YYYY-MM-DD
+// ES-1007: the working day (set once it arrives); the PC date is only the fallback
+let workingDayText: string | null = null;
 const localToday = (): string => {
+    if (workingDayText) return workingDayText;
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 export const useSavingAccountOpening = (): SavingAccountHookReturn => {
+    useEffect(() => {
+        let alive = true;
+        fetchWorkingDay().then((d) => {
+            if (!alive || !d) return;
+            const pcToday = localToday();
+            workingDayText = d;
+            // only replace the default the person has not touched
+            setData((prev) => (prev.openingDate === pcToday ? { ...prev, openingDate: d } : prev));
+        });
+        return () => { alive = false; };
+    }, []);
     const [data, setData] = useState<SavingAccountData>({
         memberNo: '',
         accountNo: '',

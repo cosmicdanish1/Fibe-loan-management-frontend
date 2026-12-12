@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import dayjs from 'dayjs';
+import { fetchWorkingDay, workingBaseDate } from '../../../../../hooks/useWorkingDay';
 import type { InterestCalculationData, MemberRecord } from '../types/types';
 import { getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 import { message } from 'antd';
@@ -7,11 +8,26 @@ import { useTranslation } from 'react-i18next';
 
 export const useInterestCalculation = () => {
   const { t } = useTranslation();
+  // ES-1007: the date range opens on the Day-End working date, not the PC clock
+  useEffect(() => {
+    let alive = true;
+    const pcFrom = dayjs().subtract(1, 'month').format('YYYY-MM-DD');
+    const pcTo = dayjs().format('YYYY-MM-DD');
+    fetchWorkingDay().then((d) => {
+      if (!alive || !d) return;
+      setFormData((prev) => ({
+        ...prev,
+        fromDate: prev.fromDate === pcFrom ? dayjs(d).subtract(1, 'month').format('YYYY-MM-DD') : prev.fromDate,
+        toDate: prev.toDate === pcTo ? d : prev.toDate,
+      }));
+    });
+    return () => { alive = false; };
+  }, []);
   const [formData, setFormData] = useState<InterestCalculationData>({
     calcInterestFor: 'all_members',
     accountType: 'SB',
-    fromDate: dayjs().subtract(1, 'month').format('YYYY-MM-DD'),
-    toDate: dayjs().format('YYYY-MM-DD'),
+    fromDate: dayjs(workingBaseDate()).subtract(1, 'month').format('YYYY-MM-DD'),
+    toDate: dayjs(workingBaseDate()).format('YYYY-MM-DD'),
     memberNo: '',
     memberName: '',
     interestRate: 4.0,
@@ -55,7 +71,7 @@ export const useInterestCalculation = () => {
       // Yearly Fund Process works on a whole financial year: start from the current financial year (1 April to 31 March),
       // not from the one-month window the other interest runs use, so the clerk cannot close the wrong year by default.
       if (name === 'calcInterestFor' && value === 'yearly_fund_process') {
-        const today = dayjs();
+        const today = dayjs(workingBaseDate()); // ES-1007: the working date
         const startYear = today.month() >= 3 ? today.year() : today.year() - 1;
         next.fromDate = `${startYear}-04-01`;
         next.toDate = `${startYear + 1}-03-31`;
@@ -244,8 +260,8 @@ export const useInterestCalculation = () => {
     setFormData({
       calcInterestFor: 'all_members',
       accountType: 'SB',
-      fromDate: dayjs().subtract(1, 'month').format('YYYY-MM-DD'),
-      toDate: dayjs().format('YYYY-MM-DD'),
+      fromDate: dayjs(workingBaseDate()).subtract(1, 'month').format('YYYY-MM-DD'),
+      toDate: dayjs(workingBaseDate()).format('YYYY-MM-DD'),
       memberNo: '',
       memberName: '',
       interestRate: 4.0,

@@ -119,7 +119,7 @@ const EMIChart: React.FC = () => {
     const seq = ++loadSeq.current;
     setLoading(true); setError(null);
     try {
-      const response: EMIScheduleResponse = await emiService.getEMISchedule(loan.loanCaseNo);
+      const response: EMIScheduleResponse = await emiService.getEMISchedule(loan.loanCaseNo, memberNumber ? { mbno: memberNumber, loantype: loan.loanType } : { loantype: loan.loanType });
       if (seq !== loadSeq.current) return;
       setEmiSchedule(Array.isArray(response?.schedule) ? response.schedule : []);
       setSelectedLoan({ ...loan, ...response?.loanDetails });
@@ -129,7 +129,7 @@ const EMIChart: React.FC = () => {
       setEmiSchedule([]);
       setError(t('Could not load the schedule for {{1}}: {{2}}', { 1: loan.loanCaseNo, 2: e?.message || t('unknown error') }));
     } finally { if (seq === loadSeq.current) setLoading(false); }
-  }, [t]);
+  }, [t, memberNumber]);
 
   const handleLoanSelect = useCallback(async (loan: LoanData) => {
     setSelectedLoan(loan); setError(null); setCurrentPage(1);
@@ -253,9 +253,9 @@ const EMIChart: React.FC = () => {
                       labels={{ principal: t('principal'), interest: t('interest'), paid: t('Paid'), due: t('To pay'), overdue: t('Overdue'), balance: t('Balance') }} />
                   </ViewCard>
                 ) : null}
-                {views.penalty && sums && sums.overdueCount > 0 ? <ViewCard title={t('Owed now, with penalty')}><PenaltyPanel loanCaseNo={selectedLoan.loanCaseNo} /></ViewCard> : null}
+                {views.penalty && sums && sums.overdueCount > 0 ? <ViewCard title={t('Owed now, with penalty')}><PenaltyPanel loanCaseNo={selectedLoan.loanCaseNo} memberNo={selectedMember?.memberNo ?? memberNumber} loanType={selectedLoan.loanType} /></ViewCard> : null}
                 {views.closure ? (
-                  <ViewCard title={t('Early closure')} expandable={false}><ClosurePanel loanCaseNo={selectedLoan.loanCaseNo} memberNo={selectedMember?.memberNo ?? memberNumber} /></ViewCard>
+                  <ViewCard title={t('Early closure')} expandable={false}><ClosurePanel loanCaseNo={selectedLoan.loanCaseNo} memberNo={selectedMember?.memberNo ?? memberNumber} loanType={selectedLoan.loanType} /></ViewCard>
                 ) : null}
                 {views.compare ? (
                   <ViewCard title={t('Compare loans')} expandable={false}>

@@ -1,3 +1,4 @@
+import { workingBaseDate } from '../../../../hooks/useWorkingDay';
 // Formatting helpers shared by every Society Calculator tab.
 
 const inr2 = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -22,7 +23,7 @@ export const cleanDecimal = (s: string): string => {
 export const cleanInt = (s: string): string => s.replace(/[^0-9]/g, '');
 
 export const todayYmd = (): string => {
-  const d = new Date();
+  const d = workingBaseDate(); // ES-1007: the Day-End working date, not the PC clock
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 

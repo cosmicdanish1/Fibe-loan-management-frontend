@@ -8,6 +8,7 @@ import { CrDrIndicator } from '@/components/shared/CrDrIndicator';
 import { escapeHtml } from '@/utils/html';
 import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import DateInput from '../../../../../components/shared/kit/DateInput';
+import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 
 
 interface ShareWarrantItem {
@@ -25,7 +26,9 @@ const ShareWarrantPrinting: React.FC = () => {
   // State
   const [memberFrom, setMemberFrom] = useState<string>('');
   const [memberTo, setMemberTo] = useState<string>('');
-  const [warrantDate, setWarrantDate] = useState(dayjs());
+  // ES-975: the warrant date opens on the Day-End working date, not the PC clock
+  const [warrantDate, setWarrantDate] = useWorkingReportDate();
+  const [workingDay] = useWorkingReportDate(); // the date Reset goes back to
   const [tableData, setTableData] = useState<ShareWarrantItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const { failure, reportFail } = useReportFailure(loading);
@@ -56,9 +59,9 @@ const ShareWarrantPrinting: React.FC = () => {
   const handleReset = useCallback(() => {
     setMemberFrom('');
     setMemberTo('');
-    setWarrantDate(dayjs());
+    setWarrantDate(workingDay);
     setTableData([]);
-  }, []);
+  }, [workingDay]);
 
   const totalShares = useMemo(() => {
     return tableData.reduce((sum, item) => {

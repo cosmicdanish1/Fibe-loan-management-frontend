@@ -4,6 +4,7 @@ import { message } from 'antd';
 import { escapeHtml } from '@/utils/html';
 import { Printer, Search, RotateCcw, Award, User } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
+import { fetchWorkingDay, workingBaseDate } from '../../../../../hooks/useWorkingDay';
 import { ReportShell, ParamCard, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { useReportFailure } from '@/components/reports/views/useReportFailure';
@@ -41,8 +42,8 @@ const SOCIETY = {
 };
 
 const buildCertificate = (data: ShareData): string => {
-  const certNo = `SC-${data.memberNo}-${dayjs().format('YYYYMMDD')}`;
-  const issueDate = dayjs().format('DD-MMM-YYYY');
+  const certNo = `SC-${data.memberNo}-${dayjs(workingBaseDate()).format('YYYYMMDD')}`;
+  const issueDate = dayjs(workingBaseDate()).format('DD-MMM-YYYY');
   const joinDate = data.membershipDate ? dayjs(data.membershipDate).format('DD-MMM-YYYY') : 'N/A';
   const lines: string[] = [];
 
@@ -134,6 +135,7 @@ const NewShareCertificate: React.FC = () => {
         return;
       }
       if (data.memberName && !memberName) setMemberName(data.memberName);
+      await fetchWorkingDay();
       const text = buildCertificate(data);
       setCertText(text);
       if (outputType === 'printer') {

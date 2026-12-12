@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { fetchWorkingDay } from '../../../../hooks/useWorkingDay';
 import type { 
   LoanPaymentState, 
   PaymentEntry, 
@@ -30,6 +31,18 @@ const useLoanPayment = (initialState: Partial<LoanPaymentState> = {}) => {
     totalPayment: 0,
     ...initialState
   });
+
+  // ES-1007: the cheque date opens on the Day-End working date (DD/MM/YYYY), not the PC clock
+  useEffect(() => {
+    let alive = true;
+    fetchWorkingDay().then((d) => {
+      if (!alive || !d) return;
+      const pc = new Date().toLocaleDateString('en-GB');
+      const wd = `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+      setState((prev) => (prev.chequeDetails?.date === pc ? { ...prev, chequeDetails: { ...prev.chequeDetails, date: wd } } : prev));
+    });
+    return () => { alive = false; };
+  }, []);
 
   const updateField = <K extends keyof LoanPaymentState>(
     field: K,

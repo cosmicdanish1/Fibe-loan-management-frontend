@@ -258,7 +258,7 @@ export const SplitArea: React.FC<{ schedule: EMIScheduleItem[]; labels: { princi
 /* ── Penalty on overdue (asks the server) ────────────────── */
 export interface DueStatus { totalDue?: number; totalEmi?: number; totalPenalDue?: number; totalPrincipalDue?: number; totalInterestDue?: number; unpaidInstallments?: { installmentNo: number; dueDate: string; penalDue: number; monthsOverdue: number; principalDue: number; interestDue: number }[] }
 
-export const PenaltyPanel: React.FC<{ loanCaseNo: string }> = ({ loanCaseNo }) => {
+export const PenaltyPanel: React.FC<{ loanCaseNo: string; memberNo?: string; loanType?: string }> = ({ loanCaseNo, memberNo, loanType }) => {
   const { t } = useTranslation();
   const expanded = useExpanded();
   const [data, setData] = useState<DueStatus | null>(null);
@@ -268,14 +268,18 @@ export const PenaltyPanel: React.FC<{ loanCaseNo: string }> = ({ loanCaseNo }) =
     setState('loading'); setData(null);
     (async () => {
       try {
-        const res: any = await apiService.get(`/loans/due-status/${encodeURIComponent(loanCaseNo)}`);
+        // ES-935/ES-945: member + loan type pick one loan when a case number is shared
+        const qs = new URLSearchParams();
+        if (memberNo) qs.set('mbno', String(memberNo));
+        if (loanType) qs.set('loantype', loanType);
+        const res: any = await apiService.get(`/loans/due-status/${encodeURIComponent(loanCaseNo)}${qs.toString() ? `?${qs.toString()}` : ''}`);
         if (res?.success === false) throw new Error(res.message || res.error || 'failed');
         const d = unwrap(res);
         if (live) { setData((d && d.data && d.totalDue === undefined ? d.data : d) as DueStatus); setState('ok'); }
       } catch { if (live) setState('error'); }
     })();
     return () => { live = false; };
-  }, [loanCaseNo]);
+  }, [loanCaseNo, memberNo, loanType]);
 
   if (state === 'loading') return <Waiting icon={null} text={t('Loading')} />;
   if (state === 'error' || !data) return <Notice tone="warn">{t('Could not read what is owed on this loan.')}</Notice>;
@@ -302,7 +306,7 @@ export const PenaltyPanel: React.FC<{ loanCaseNo: string }> = ({ loanCaseNo }) =
 /* ── Early closure quote (asks the server, on request) ───── */
 export interface ClosureQuote { finalClosureAmount?: number; payableByMember?: number; nrPrincipal?: number; nrInterest?: number; closureInterest?: number; penalInterest?: number; averageRemainingPrincipal?: number; futureInstallmentCount?: number }
 
-export const ClosurePanel: React.FC<{ loanCaseNo: string; memberNo: string }> = ({ loanCaseNo, memberNo }) => {
+export const ClosurePanel: React.FC<{ loanCaseNo: string; memberNo: string; loanType?: string }> = ({ loanCaseNo, memberNo, loanType }) => {
   const { t } = useTranslation();
   const [quote, setQuote] = useState<ClosureQuote | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
@@ -310,7 +314,7 @@ export const ClosurePanel: React.FC<{ loanCaseNo: string; memberNo: string }> = 
   const ask = async () => {
     setState('loading');
     try {
-      const res: any = await apiService.post(`/loans/early-closure/quote/${encodeURIComponent(loanCaseNo)}`, { mbno: memberNo, applyRdShare: false });
+      const res: any = await apiService.post(`/loans/early-closure/quote/${encodeURIComponent(loanCaseNo)}`, { mbno: memberNo, applyRdShare: false, loantype: loanType || undefined });
       if (res?.success === false) throw new Error(res.message || res.error || 'failed');
       const d = unwrap(res);
       setQuote((d && d.data && d.finalClosureAmount === undefined ? d.data : d) as ClosureQuote); setState('ok');

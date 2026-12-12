@@ -112,9 +112,9 @@ class EMIService {
   /**
    * Get EMI schedule for a loan case number from loan_master
    */
-  async getEMISchedule(loanCaseNo: string): Promise<EMIScheduleResponse> {
+  async getEMISchedule(loanCaseNo: string, scope?: { mbno?: string; loantype?: string }): Promise<EMIScheduleResponse> {
     try {
-      const response = await apiService.getLoanEMISchedule(loanCaseNo);
+      const response = await apiService.getLoanEMISchedule(loanCaseNo, scope);
       
       if (!response.success || !response.data) {
         throw new Error(response.error || 'Failed to fetch EMI schedule');

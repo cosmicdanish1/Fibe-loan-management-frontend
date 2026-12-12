@@ -179,13 +179,17 @@ export const useLoanRepayment = () => {
     }, []);
 
     // What the loan owes right now (oldest unpaid first), from the same engine Early Closure uses.
-    const fetchDueStatus = useCallback(async (loancaseno: string): Promise<DueStatus | null> => {
+    const fetchDueStatus = useCallback(async (loancaseno: string, mbno?: string, loantype?: string): Promise<DueStatus | null> => {
         if (!loancaseno) return null;
         const seq = ++dueSeq.current;
         setDueStatusLoading(true);
         try {
             const base = await getApiBaseUrl();
-            const res = await fetch(`${base}/loans/due-status/${loancaseno}`, { headers: authHeaders() });
+            // ES-935: member + loan type pick one loan when a case number is shared by several members
+            const qs = new URLSearchParams();
+            if (mbno) qs.set('mbno', mbno);
+            if (loantype) qs.set('loantype', loantype);
+            const res = await fetch(`${base}/loans/due-status/${loancaseno}${qs.toString() ? `?${qs.toString()}` : ''}`, { headers: authHeaders() });
             if (!res.ok) {
                 // ES-971: show the server's sentence (e.g. a case number shared by two members) instead of an empty, disabled form
                 const body = await res.json().catch(() => null);
@@ -244,11 +248,11 @@ export const useLoanRepayment = () => {
         setSentVoucher(null);
         setMessage(null);
         const seq = dueSeq.current + 1; // the id fetchDueStatus is about to take
-        const [status] = await Promise.all([fetchDueStatus(loancaseno), fetchPending(form.mbno, loancaseno)]);
+        const [status] = await Promise.all([fetchDueStatus(loancaseno, form.mbno, loanTypeOf(loancaseno)), fetchPending(form.mbno, loancaseno)]);
         if (seq !== dueSeq.current) return; // a newer selection superseded this one
         // Loan Repayment collects what is due: the amount starts at the full dues and can be lowered (Custom).
         setForm(prev => ({ ...prev, paymentAmount: status?.totalDue || 0 }));
-    }, [fetchDueStatus, fetchPending, form.mbno]);
+    }, [fetchDueStatus, fetchPending, form.mbno, activeLoans]);
 
     // Ask the server how the amount will be applied. It also says when the amount is more than the dues.
     useEffect(() => {

@@ -6,6 +6,7 @@ import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 import { DataTable, Facts, Field, Group, Hero, More, Waiting } from '../../../../components/calc/CalcKit';
+import { fetchWorkingDay, workingBaseDate } from '../../../../hooks/useWorkingDay';
 
 export interface StatementData { key: string; demandForMonth: string; balanceForMonth: number; interestReceived: number; interestReceivable: number; amount: number; month: number; year: number }
 
@@ -26,11 +27,12 @@ export const csvOf = (rows: StatementData[]): string => {
   return [headers, ...body].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
 };
 
+// ES-1007: the period opens on the Day-End working date, not the PC clock
 const defaultFilters = () => ({
-  fromMonth: dayjs().subtract(6, 'month').month() + 1,
-  fromYear: dayjs().subtract(6, 'month').year(),
-  toMonth: dayjs().month() + 1,
-  toYear: dayjs().year(),
+  fromMonth: dayjs(workingBaseDate()).subtract(6, 'month').month() + 1,
+  fromYear: dayjs(workingBaseDate()).subtract(6, 'month').year(),
+  toMonth: dayjs(workingBaseDate()).month() + 1,
+  toYear: dayjs(workingBaseDate()).year(),
   branch: undefined as string | undefined,
   fromMember: '',
   toMember: '',
@@ -48,7 +50,18 @@ const InterestReceivableReceivedStatement: React.FC = () => {
   const [filters, setFilters] = useState(defaultFilters);
   const [page, setPage] = useState(1);
 
-  const years = useMemo(() => Array.from({ length: 11 }, (_, i) => dayjs().year() - 5 + i), []);
+  const years = useMemo(() => Array.from({ length: 11 }, (_, i) => dayjs(workingBaseDate()).year() - 5 + i), []);
+  useEffect(() => {
+    let alive = true;
+    const pc = { m: dayjs().month() + 1, y: dayjs().year() };
+    fetchWorkingDay().then((d) => {
+      if (!alive || !d) return;
+      const w = defaultFilters();
+      setFilters((prev) => (prev.toMonth === pc.m && prev.toYear === pc.y
+        ? { ...prev, fromMonth: w.fromMonth, fromYear: w.fromYear, toMonth: w.toMonth, toYear: w.toYear } : prev));
+    });
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     (async () => {

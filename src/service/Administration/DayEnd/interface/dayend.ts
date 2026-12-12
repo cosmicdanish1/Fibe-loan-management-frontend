@@ -1,6 +1,10 @@
 // types/dayend.ts
 
-export interface DayendData {
+export interface CashFigures { opening: number; receipts: number; payments: number; closing: number }
+  export interface CashReconciliation { ledger: CashFigures; cashBook: CashFigures; difference: CashFigures; balanced: boolean }
+
+  export interface DayendData {
+    reconciliation?: CashReconciliation; // ES-963
     date: string;
     openingBalance: number;
     totalCredit: number;

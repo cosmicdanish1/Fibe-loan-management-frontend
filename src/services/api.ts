@@ -769,8 +769,13 @@ class ApiService {
     return this.request(`/loans/search/member-loans${queryString}`);
   }
 
-  async getLoanEMISchedule(loanCaseNo: string): Promise<ApiResponse> {
-    return this.request(`/loans/master/${loanCaseNo}/emi-schedule`);
+  async getLoanEMISchedule(loanCaseNo: string, scope?: { mbno?: string; loantype?: string }): Promise<ApiResponse> {
+    // ES-945: member + loan type pick one loan when a member holds two types under one case number
+    const qs = new URLSearchParams();
+    if (scope?.mbno) qs.set('mbno', scope.mbno);
+    if (scope?.loantype) qs.set('loantype', scope.loantype);
+    const q = qs.toString();
+    return this.request(`/loans/master/${loanCaseNo}/emi-schedule${q ? `?${q}` : ''}`);
   }
 
   async getLoanFromMaster(loanCaseNo: string): Promise<ApiResponse> {
@@ -2197,16 +2202,6 @@ class ApiService {
     const q = new URLSearchParams({ fromDate, toDate });
     if (opts?.includeZeroTransaction !== undefined) q.set('includeZeroTransaction', String(opts.includeZeroTransaction));
     return this.request(`/reports/profit-loss?${q.toString()}`);
-  }
-
-  async getFinancialSummary(
-    fromDate: string,
-    toDate: string,
-    includeOpBal: boolean,
-    hideZeroClosing: boolean,
-    hideZeroTrans: boolean
-  ): Promise<ApiResponse> {
-    return this.request(`/reports/financial-summary?fromDate=${fromDate}&toDate=${toDate}&includeOpBal=${includeOpBal}&hideZeroClosing=${hideZeroClosing}&hideZeroTrans=${hideZeroTrans}`);
   }
 
   async getMemberLoanDetail(memberFrom: string, memberTo: string, loanType?: string): Promise<ApiResponse> {

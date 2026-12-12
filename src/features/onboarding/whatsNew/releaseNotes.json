@@ -2,6 +2,22 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.32.0",
+      "date": "2026-12-13",
+      "title": "Day End cash check, dates that follow the working date, loans picked by member and loan type",
+      "new": [
+        "Day End window: a new table, \"Cash check: ledger Cash In Hand vs cash book\", shows Opening, Receipts, Payments and Closing from the ledger and from the cash book side by side, with the difference (ES-963).",
+        "Modify Business Rules window, RD System: new switch \"Count Skipped Months as Missed\". When on, a month with no instalment and no deposit is counted as missed in RD interest (ES-918)."
+      ],
+      "improved": [
+        "Day End window: the Ledger Consistency tick is now real. It turns green only when the ledger Cash In Hand and the cash book agree, and the message reads \"Ledger and cash book agree. Closing enabled.\" (ES-963).",
+        "Interest Calculation window, Interest Calculation Posting window, RD Repayment window, Saving Account Opening window, Import Demand List window, Modify Short Recovery window, Loan Payment window (cheque date), Share Certificate, New Share Certificate, Share Warrant Printing, Yearly Member Statement and Society Calculator: dates, months and years now start on the Day-End working date instead of the PC clock date. A date you already changed is kept (ES-1007, ES-974, ES-975).",
+        "Loan Early Closure, NR Repayment (due status) and EMI Chart windows: when a member holds two loan types under one case number, or several members share a case number, the loan you pick is identified by member and loan type, so the right loan is quoted, closed and shown (ES-935, ES-945).",
+        "Interest Certificate window: the certificate now counts interest and loan repaid for all loan types and all voucher types, and the printed lines say \"all loans, all vouchers\" and \"interest on loans\"."
+      ],
+      "fixed": []
+    },
+    {
       "version": "1.31.2",
       "date": "2026-12-12",
       "title": "Includes all 1.31.0 and 1.31.1 changes, plus Pass Transactions reject reason and sanction date fixes",

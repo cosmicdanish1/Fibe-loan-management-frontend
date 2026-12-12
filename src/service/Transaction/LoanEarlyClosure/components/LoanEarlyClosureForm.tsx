@@ -68,7 +68,7 @@ const LoanEarlyClosureForm: React.FC<Props> = ({
         try { localStorage.setItem(viewKey(), next); } catch { /* storage unavailable */ }
     };
 
-    const selectedLoan = activeLoans.find(l => l.loancaseno === form.selectedLoanCase);
+    const selectedLoan = activeLoans.find(l => l.loancaseno === form.selectedLoanCase && (!form.selectedLoanType || l.loantype === form.selectedLoanType));
     const selectedLoanIsClosed = !!selectedLoan && Number(selectedLoan.balance) <= 0;
 
     const openLoans = activeLoans.filter(l => Number(l.balance) > 0);
@@ -101,14 +101,14 @@ const LoanEarlyClosureForm: React.FC<Props> = ({
     });
 
     const loanRow = (loan: typeof activeLoans[number], closedRow: boolean) => {
-        const selected = form.selectedLoanCase === loan.loancaseno;
+        const selected = form.selectedLoanCase === loan.loancaseno && (!form.selectedLoanType || form.selectedLoanType === loan.loantype);
         return (
             <button
-                key={loan.loancaseno}
+                key={`${loan.loancaseno}-${loan.loantype}`}
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                onClick={() => handleLoanSelect(loan.loancaseno)}
+                onClick={() => handleLoanSelect(loan.loancaseno, loan.loantype)}
                 className="aw-right-cell"
                 style={{ flexDirection: 'column', alignItems: 'stretch', gap: 2, padding: '8px 12px', border: `1px solid ${selected ? 'var(--aw-accent)' : 'var(--aw-border)'}`, opacity: closedRow ? 0.85 : 1 }}
             >
@@ -295,7 +295,7 @@ const LoanEarlyClosureForm: React.FC<Props> = ({
                             <LoanPositionPanel
                                 mbno={form.mbno}
                                 loancaseno={form.selectedLoanCase}
-                                loantype={activeLoans.find(l => l.loancaseno === form.selectedLoanCase)?.loantype}
+                                loantype={selectedLoan?.loantype}
                                 showClosure={false}
                                 refreshKey={closed ? 'closed' : 'open'}
                                 compact={!detailed}

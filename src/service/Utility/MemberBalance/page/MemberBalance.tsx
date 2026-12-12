@@ -1,10 +1,11 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Printer, RotateCcw, Wallet } from 'lucide-react';
 import { API_ROUTES, getApiBaseUrl } from '../../../../services/apiVersionConfig';
 import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 import MemberField from '../../../../components/shared/kit/MemberField';
+import { fetchWorkingDay, workingDaySync } from '../../../../hooks/useWorkingDay';
 import { DataTable, Facts, Field, Group, Hero, Notice, Status, Waiting } from '../../../../components/calc/CalcKit';
 
 export interface BalanceItem {
@@ -54,7 +55,7 @@ export const readBalance = (result: any): { data: MemberBalanceData; items: Bala
       totalLiabilities: d.summary?.totalLiabilities?.toString() || '0',
       netBalance: d.summary?.netBalance?.toString() || '0',
       balanceItems: d.balanceItems || [],
-      balanceDate: localISODate(),
+      balanceDate: workingDaySync() ?? localISODate(), // ES-1007: As on = the Day-End working date
     };
   } else { bd = result; }
 
@@ -85,6 +86,7 @@ export const inr = (n: number): string => `₹${n.toLocaleString('en-IN', { mini
 
 const MemberBalance: React.FC = () => {
   const { t } = useTranslation();
+  useEffect(() => { void fetchWorkingDay(); }, []); // ES-1007: known before the first search
   const [memberNumber, setMemberNumber] = useState('');
   const [memberData, setMemberData] = useState<MemberBalanceData | null>(null);
   const [balances, setBalances] = useState<BalanceItem[]>([]);

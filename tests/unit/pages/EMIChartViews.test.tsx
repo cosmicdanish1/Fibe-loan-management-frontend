@@ -214,7 +214,7 @@ describe('EMI chart window follows the choices', () => {
   });
   it('asks the server for the penalty only when something is overdue and the view is on', async () => {
     await open();
-    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/loans/due-status/889317'));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/loans/due-status/889317')));
   });
 });
 

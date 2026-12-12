@@ -46,7 +46,7 @@ const SOCIETY = {
   reg:  'Reg No: A.R/DRG/1796     Tel: 0788-2298736',
 };
 
-/** The certificate: the interest the member paid on the regular loan, and the loan repaid through demand receipts, in the period. */
+/** The certificate: the interest the member paid on his loans, and the loan principal repaid (all loan types, all voucher types), in the period. */
 export const buildCertificate = (data: InterestData, issueDate: string = dayjs().format('DD-MMM-YYYY')): string => {
   const from = dayjs(data.fromDate).format('DD-MMM-YYYY');
   const to = dayjs(data.toDate).format('DD-MMM-YYYY');
@@ -77,8 +77,8 @@ export const buildCertificate = (data: InterestData, issueDate: string = dayjs()
   lines.push('');
   lines.push(`  has paid the following to the Society from ${from} to ${to}:`);
   lines.push('');
-  lines.push(`  ${'Loan repaid'.padEnd(16)}: Rs.  ${fmtAmt(data.loanRepaid).padStart(14)}   (regular loan, demand receipts)`);
-  lines.push(`  ${'Interest paid'.padEnd(16)}: Rs.  ${fmtAmt(data.totalInterest).padStart(14)}   (interest on regular loan)`);
+  lines.push(`  ${'Loan repaid'.padEnd(16)}: Rs.  ${fmtAmt(data.loanRepaid).padStart(14)}   (all loans, all vouchers)`);
+  lines.push(`  ${'Interest paid'.padEnd(16)}: Rs.  ${fmtAmt(data.totalInterest).padStart(14)}   (interest on loans)`);
   lines.push('');
   lines.push(SEP);
   lines.push('');

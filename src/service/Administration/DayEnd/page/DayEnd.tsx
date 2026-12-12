@@ -218,7 +218,7 @@ const DayEnd: React.FC = () => {
             <div style={{ flex: 1 }}>
               <div>{isBalanced ? t('Accounts Balanced') : t('Ledger Unbalanced')}</div>
               <div style={{ fontWeight: 500, opacity: .85 }}>
-                {isBalanced ? t('System verified. Closing enabled.') : t('Day end restricted until resolved.')}
+                {isBalanced ? t('Ledger and cash book agree. Closing enabled.') : t('Day end restricted until resolved.')}
               </div>
             </div>
             {!isBalanced && <span className="aw-pill tone-danger">₹{Math.abs(difference).toLocaleString('en-IN')}</span>}
@@ -232,6 +232,44 @@ const DayEnd: React.FC = () => {
             <MetricCard label={t('System Closing')} value={dayendData.closingBalance} isAmount icon={<LayoutDashboard />} tone="var(--aw-info)" />
           </div>
 
+          {/* ES-963: the two sources side by side; the tick is real only when they agree */}
+
+          {dayendData.reconciliation && (
+
+            <section className="aw-card">
+
+              <div className="aw-card-head"><h2 className="aw-card-title">{t('Cash check: ledger Cash In Hand vs cash book')}</h2></div>
+
+              <table className="aw-table" style={{ width: '100%' }}>
+
+                <thead><tr><th></th><th style={{ textAlign: 'right' }}>{t('Ledger (A1001)')}</th><th style={{ textAlign: 'right' }}>{t('Cash book')}</th><th style={{ textAlign: 'right' }}>{t('Difference')}</th></tr></thead>
+
+                <tbody>
+
+                  {([['Opening', 'opening'], ['Receipts', 'receipts'], ['Payments', 'payments'], ['Closing', 'closing']] as const).map(([label, k]) => (
+
+                    <tr key={k}>
+
+                      <td>{t(label)}</td>
+
+                      <td style={{ textAlign: 'right' }}>₹{dayendData.reconciliation!.ledger[k].toLocaleString('en-IN')}</td>
+
+                      <td style={{ textAlign: 'right' }}>₹{dayendData.reconciliation!.cashBook[k].toLocaleString('en-IN')}</td>
+
+                      <td style={{ textAlign: 'right', color: Math.abs(dayendData.reconciliation!.difference[k]) >= 0.01 ? 'var(--aw-danger)' : undefined }}>₹{dayendData.reconciliation!.difference[k].toLocaleString('en-IN')}</td>
+
+                    </tr>
+
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </section>
+
+          )}
+
           <div className="aw-split aw-split-wide" style={{ height: 'auto', gridTemplateColumns: 'minmax(0, 7fr) minmax(0, 5fr)' }}>
             {/* System verification */}
             <section className="aw-card" style={{ alignSelf: 'start' }}>
@@ -241,7 +279,7 @@ const DayEnd: React.FC = () => {
               </div>
               <div className="aw-rows">
                 {[
-                  { label: t('Ledger Consistency'), status: isBalanced },
+                  { label: t('Ledger Consistency'), status: isBalanced }, // ES-963: both cash sources must agree
                   { label: t('Voucher Sync'), status: voucherSyncOk },
                   { label: t('Date Alignment'), status: dateAlignmentOk },
                   { label: t('Balance Reconciliation'), status: isBalanced },

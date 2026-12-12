@@ -1,6 +1,7 @@
 // hooks/useDayend.ts
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { DayendData, UseDayendReturn } from '../interface/dayend';
+import { cashSourcesAgree, cashMaxDifference } from './cashReconciliation';
 import { apiService } from '../../../../services/api';
 import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
@@ -81,6 +82,7 @@ export const useDayend = (): UseDayendReturn => {
         journalVouchers: Number(raw.journalVouchers ?? 0),
         dayendFlag: raw.dayendFlag || 'N',
         noWorkingDateSet: Boolean(raw.noWorkingDateSet),
+        reconciliation: raw.reconciliation || undefined,
       };
 
       return data;
@@ -270,12 +272,15 @@ export const useDayend = (): UseDayendReturn => {
 export const useDayendCalculations = (data: DayendData) => {
   return useMemo(() => {
     const calculatedClosingBalance = data.openingBalance + data.totalCredit - data.totalDebit;
-    const isBalanced = Math.abs(calculatedClosingBalance - data.closingBalance) < 0.01;
+    const arithmeticOk = Math.abs(calculatedClosingBalance - data.closingBalance) < 0.01;
+    // ES-963: the arithmetic alone is a tautology; both cash sources must agree as well
+    const sources = cashSourcesAgree(data);
+    const isBalanced = arithmeticOk && sources !== false;
 
     return {
       calculatedClosingBalance,
       isBalanced,
-      difference: data.closingBalance - calculatedClosingBalance,
+      difference: sources === false ? cashMaxDifference(data) : data.closingBalance - calculatedClosingBalance,
     };
   }, [data]);
 };

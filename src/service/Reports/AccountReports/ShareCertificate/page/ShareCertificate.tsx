@@ -3,6 +3,7 @@ import { isFailure, notifyError } from '@/utils/dialog';
 import { message } from 'antd';
 import { Printer, Search, RotateCcw, Award, User } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
+import { fetchWorkingDay, workingBaseDate } from '../../../../../hooks/useWorkingDay';
 import dayjs from 'dayjs';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { ReportShell, ParamCard, OutputChoice, ReportEmpty, LegacyDocument } from '../../../../../components/reports/views/ReportShell';
@@ -30,7 +31,7 @@ const fmtAmt = (n: number) =>
   (n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const buildCertificate = (d: ShareData): string => {
-  const certNo = `SC-${d.memberNo}-${dayjs().format('YYYYMMDD')}`;
+  const certNo = `SC-${d.memberNo}-${dayjs(workingBaseDate()).format('YYYYMMDD')}`;
   const joinDate = d.membershipDate ? dayjs(d.membershipDate).format('DD-MMM-YYYY') : 'N/A';
   const lines: string[] = [];
 
@@ -44,7 +45,7 @@ const buildCertificate = (d: ShareData): string => {
   lines.push(ctr(`Certificate No: ${certNo}`));
   lines.push(drl());
   lines.push('');
-  lines.push(row('Date of Issue', dayjs().format('DD-MMM-YYYY')));
+  lines.push(row('Date of Issue', dayjs(workingBaseDate()).format('DD-MMM-YYYY')));
   lines.push('');
   lines.push(rl());
   lines.push('  This is to certify that:');
@@ -128,6 +129,7 @@ const ShareCertificate: React.FC = () => {
 
       if (data && data.memberNo) {
         setMemberName(data.memberName || '');
+        await fetchWorkingDay();
         const text = buildCertificate(data);
         setCertText(text);
         message.success('Share Certificate generated');

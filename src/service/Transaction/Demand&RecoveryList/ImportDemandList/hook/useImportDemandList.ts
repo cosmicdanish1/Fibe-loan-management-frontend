@@ -8,6 +8,7 @@ import {
     ImportDemandListHookReturn,
 } from '../interface/ImportDemandListInterfaces';
 import { getApiBaseUrl } from '../../../../../services/serverConfig';
+import { fetchWorkingDay } from '../../../../../hooks/useWorkingDay';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
 
@@ -16,6 +17,18 @@ const currentMonth = MONTH_ABBR[new Date().getMonth()] as string;
 
 export const useImportDemandList = (): ImportDemandListHookReturn => {
   const { t } = useTranslation();
+    // ES-1007: the demand month / year open on the Day-End working date, not the PC clock
+    useEffect(() => {
+        let alive = true;
+        fetchWorkingDay().then((d) => {
+            if (!alive || !d) return;
+            const month = MONTH_ABBR[Number(d.slice(5, 7)) - 1] as string;
+            const year = d.slice(0, 4);
+            // only replace the untouched PC-clock defaults
+            setImportConfig((prev) => (prev.monthStr === currentMonth && prev.yearStr === new Date().getFullYear().toString() ? { ...prev, monthStr: month, yearStr: year } : prev));
+        });
+        return () => { alive = false; };
+    }, []);
     const [importConfig, setImportConfig] = useState<ImportConfig>({
         divisionRO: 'BHILAI',
         branch: '',

@@ -15,19 +15,21 @@ import type {
 } from '../interface/interfaces';
 import apiService from '../../../../services/api';
 import dayjs from 'dayjs';
+import { fetchWorkingDay, workingBaseDate } from '../../../../hooks/useWorkingDay';
 import { useTranslation } from 'react-i18next';
 
 // Initial form data
-const initialFormData: CalculationData = {
+// ES-1007: "today" is the Day-End working date (the PC clock only until it is known); built per use, not once at load
+const buildInitialFormData = (): CalculationData => ({
   selectedAccount: 'SAVINGS ACCOUNT',
-  fromDate: dayjs().subtract(1, 'year').startOf('year').format('DD-MMM-YYYY'),
-  toDate: dayjs().subtract(1, 'year').endOf('year').format('DD-MMM-YYYY'),
+  fromDate: dayjs(workingBaseDate()).subtract(1, 'year').startOf('year').format('DD-MMM-YYYY'),
+  toDate: dayjs(workingBaseDate()).subtract(1, 'year').endOf('year').format('DD-MMM-YYYY'),
   rate: '',
   minInterestAmount: '',
   total: 0,
-  postDate: dayjs().format('DD-MMM-YYYY'),
+  postDate: dayjs(workingBaseDate()).format('DD-MMM-YYYY'),
   postAmount: 0
-};
+});
 
 // Map account type display name → backend inttype code
 const ACCOUNT_TYPE_MAP: Record<string, string> = {
@@ -148,9 +150,25 @@ export const useDropdownData = (): UseDropdownDataReturn => {
 export const useInterestCalculator = (initialData?: Partial<CalculationData>): UseInterestCalculatorReturn => {
   const { t } = useTranslation();
   const [formData, setFormData] = useState<CalculationData>({
-    ...initialFormData,
+    ...buildInitialFormData(),
     ...initialData
   });
+  // once the working date is known, replace the dates that are still the PC-clock defaults
+  useEffect(() => {
+    let alive = true;
+    const pc = buildInitialFormData();
+    fetchWorkingDay().then((d) => {
+      if (!alive || !d) return;
+      const wd = buildInitialFormData();
+      setFormData((prev) => ({
+        ...prev,
+        fromDate: prev.fromDate === pc.fromDate ? wd.fromDate : prev.fromDate,
+        toDate: prev.toDate === pc.toDate ? wd.toDate : prev.toDate,
+        postDate: prev.postDate === pc.postDate ? wd.postDate : prev.postDate,
+      }));
+    });
+    return () => { alive = false; };
+  }, []);
   const [isLoading, setIsLoading] = useState(false);
   
   const { errors, validateForm, clearFieldError } = useFormValidation();
@@ -185,7 +203,7 @@ export const useInterestCalculator = (initialData?: Partial<CalculationData>): U
   }, [clearFieldError]);
 
   const resetForm = useCallback(() => {
-    setFormData({ ...initialFormData, ...initialData });
+    setFormData({ ...buildInitialFormData(), ...initialData });
   }, [initialData]);
 
   const calculateInterest = useCallback(async (): Promise<CalculationResult> => {

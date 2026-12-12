@@ -3,13 +3,14 @@ import { TabSeg } from '../../../../components/calc/CalcKit';
 import FormCalc, { SectionDef } from '../components/FormCalc';
 import type { CalculatorRules } from '../lib/types';
 import { SB_FEATURE_ENABLED } from '../../../../config/menuActions';
+import { workingBaseDate } from '../../../../hooks/useWorkingDay';
 
 type TabProps = { rules: CalculatorRules | null };
 
 const LOAN_TYPES = [{ value: 'RLN', label: 'Regular' }, { value: 'ALN', label: 'Emergency' }, { value: 'ELN', label: 'Against RD' }];
 /** Today minus some months, as YYYY-MM-DD: a start date that makes the first answer a real one (a deposit needs a period). */
 const monthsAgo = (m: number): string => {
-  const d = new Date();
+  const d = workingBaseDate(); // ES-1007
   d.setMonth(d.getMonth() - m);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
@@ -67,7 +68,7 @@ const rdSections: SectionDef[] = [
   { title: 'Recurring deposit', fields: [
     { type: 'number', key: 'monthlyAmount', label: 'Monthly RD amount (₹)', def: '1000', required: true },
     { type: 'number', key: 'annualRate', label: 'Interest rate (% per year)', hint: 'Empty = Business Rules RD rate' },
-    { type: 'date', key: 'fyStartDate', label: 'Financial year start (1 April)', def: `${new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1}-04-01`, required: true },
+    { type: 'date', key: 'fyStartDate', label: 'Financial year start (1 April)', def: `${workingBaseDate().getMonth() >= 3 ? workingBaseDate().getFullYear() : workingBaseDate().getFullYear() - 1}-04-01`, required: true },
     { type: 'select', key: 'fullInterestEligible', label: 'Eligible for full interest', options: YES_NO, def: 'YES' },
   ] },
   { title: 'Installments (optional)', fields: [
@@ -159,7 +160,7 @@ const insSections: SectionDef[] = [
   { title: 'Group insurance', fields: [
     { type: 'number', key: 'lumpSum', label: 'Lump sum for the year (₹)', def: '120000', required: true },
     { type: 'int', key: 'activeMembers', label: 'Eligible active members', def: '500', required: true },
-    { type: 'date', key: 'fyStartDate', label: 'Financial year start (1 April)', def: `${new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1}-04-01`, required: true },
+    { type: 'date', key: 'fyStartDate', label: 'Financial year start (1 April)', def: `${workingBaseDate().getMonth() >= 3 ? workingBaseDate().getFullYear() : workingBaseDate().getFullYear() - 1}-04-01`, required: true },
     { type: 'date', key: 'joinDate', label: 'Member joining date (optional)', def: '', hint: 'Empty = full year' },
     { type: 'number', key: 'rdBalance', label: 'Member RD balance (₹)', hint: 'Optional: to see the RD after deduction' },
   ] },

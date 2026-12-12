@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Banknote, Calculator as CalcIcon, Gavel, Landmark, PiggyBank, RefreshCw, ShieldCheck, TrendingDown, Users } from 'lucide-react';
 import { apiService } from '../../../../services/api';
+import { fetchWorkingDay } from '../../../../hooks/useWorkingDay';
 import { EyeButton, Notice } from '../../../../components/calc/CalcKit';
 import LoanEmiTab from '../tabs/LoanEmiTab';
 import ClosureTab from '../tabs/ClosureTab';
@@ -49,6 +50,9 @@ export const rulesFacts = (rules: CalculatorRules, t: (s: string) => string): Ar
 const SocietyCalculator: React.FC = () => {
   const { t } = useTranslation();
   const [active, setActive] = useState(TABS[0]!.id);
+  // ES-1007: the calculators default their dates to the Day-End working date, so wait (one cached request) until it is known
+  const [dayReady, setDayReady] = useState(false);
+  useEffect(() => { let alive = true; fetchWorkingDay().finally(() => { if (alive) setDayReady(true); }); return () => { alive = false; }; }, []);
   const [rules, setRules] = useState<CalculatorRules | null>(null);
   const [rulesError, setRulesError] = useState<string | null>(null);
   const [loadingRules, setLoadingRules] = useState(false);
@@ -108,7 +112,7 @@ const SocietyCalculator: React.FC = () => {
             </React.Fragment>
           ))}
         </nav>
-        <Tab.Component key={Tab.id} rules={rules} />
+        {dayReady ? <Tab.Component key={Tab.id} rules={rules} /> : null}
       </div>
     </div>
   );

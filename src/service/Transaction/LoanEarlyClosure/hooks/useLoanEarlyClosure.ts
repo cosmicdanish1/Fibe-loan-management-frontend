@@ -196,6 +196,8 @@ export interface ClosureForm {
     mbno: string;
     memberName: string;
     selectedLoanCase: string;
+    /** ES-945: loan type of the selected row; a member can hold two loan types under one case number. */
+    selectedLoanType: string;
     /** yyyy-mm-dd, defaults to today. What the quote/execution is calculated as of. */
     closureDate: string;
     adjustment: number;
@@ -233,6 +235,7 @@ const makeDefaultForm = (): ClosureForm => ({
     mbno: '',
     memberName: '',
     selectedLoanCase: '',
+    selectedLoanType: '',
     closureDate: todayIso(),
     adjustment: 0,
     paymentMode: 'CASH',
@@ -257,6 +260,8 @@ export const useLoanEarlyClosure = () => {
     const quoteSeq = useRef(0);
     // ES-556: read by fetchQuote so every existing quote call site keeps its signature
     const nextMonthRef = useRef(false);
+    // ES-945: loan type of the selected row, read by fetchQuote like nextMonthRef
+    const loanTypeRef = useRef('');
     // The server's real reason when an option tick could not be applied; shown in a pop-up card, not the small red strip.
     const [quoteError, setQuoteError] = useState<{ title: string; text: string } | null>(null);
     const clearQuoteError = useCallback(() => setQuoteError(null), []);
@@ -346,7 +351,7 @@ export const useLoanEarlyClosure = () => {
                 // across members, so without this a case-number collision
                 // with an unrelated member's loan can silently quote the
                 // wrong one.
-                body: JSON.stringify({ adjustment, closureDate, applyRdShare, mbno, adjustPayrollLag, nextMonth: nextMonthRef.current }),
+                body: JSON.stringify({ adjustment, closureDate, applyRdShare, mbno, adjustPayrollLag, nextMonth: nextMonthRef.current, loantype: loanTypeRef.current || undefined }),
             });
             if (!res.ok) {
                 // keep the server's own explanation (it says WHY, e.g. the member has NR) instead of a generic line
@@ -377,16 +382,18 @@ export const useLoanEarlyClosure = () => {
         quoteSeq.current++;
         setQuoteLoading(false);
         nextMonthRef.current = false;
-        setForm(prev => ({ ...prev, mbno, memberName, selectedLoanCase: '', adjustment: 0, closureDate: todayIso(), applyRdShare: false, adjustPayrollLag: false, nextMonth: false }));
+        loanTypeRef.current = '';
+        setForm(prev => ({ ...prev, mbno, memberName, selectedLoanCase: '', selectedLoanType: '', adjustment: 0, closureDate: todayIso(), applyRdShare: false, adjustPayrollLag: false, nextMonth: false }));
         setQuote(null);
         setClosed(false);
         await fetchMemberLoans(mbno);
     }, [fetchMemberLoans]);
 
-    const handleLoanSelect = useCallback(async (loancaseno: string) => {
+    const handleLoanSelect = useCallback(async (loancaseno: string, loantype: string = '') => {
         // a newly picked loan always starts with every option unchecked
         nextMonthRef.current = false;
-        setForm(prev => ({ ...prev, selectedLoanCase: loancaseno, adjustment: 0, applyRdShare: false, adjustPayrollLag: false, nextMonth: false }));
+        loanTypeRef.current = loantype;
+        setForm(prev => ({ ...prev, selectedLoanCase: loancaseno, selectedLoanType: loantype, adjustment: 0, applyRdShare: false, adjustPayrollLag: false, nextMonth: false }));
         setClosed(false);
         await fetchQuote(loancaseno, 0, form.closureDate, false, form.mbno, false);
     }, [fetchQuote, form.closureDate, form.mbno]);
@@ -434,7 +441,7 @@ export const useLoanEarlyClosure = () => {
             const res = await fetch(`${base}/loans/early-closure/payroll-lag-refunds/${form.selectedLoanCase}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-                body: JSON.stringify({ mbno: form.mbno, principal, interest, voucherNo: voucherNo || undefined, refundedOn: form.closureDate }),
+                body: JSON.stringify({ mbno: form.mbno, loantype: form.selectedLoanType || undefined, principal, interest, voucherNo: voucherNo || undefined, refundedOn: form.closureDate }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'Failed to record the refund');
@@ -501,6 +508,7 @@ export const useLoanEarlyClosure = () => {
                     closureDate: form.closureDate,
                     applyRdShare: form.applyRdShare,
                     mbno: form.mbno,
+                    loantype: form.selectedLoanType || undefined, // ES-945
                     adjustPayrollLag: form.adjustPayrollLag,
                     nextMonth: form.nextMonth,
                 }),
