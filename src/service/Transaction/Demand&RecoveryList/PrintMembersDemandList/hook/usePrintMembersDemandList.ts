@@ -14,6 +14,69 @@ import { showDialog4 as showDialog } from '@/utils/dialog';
 // BUG FIX: removed 'message' from antd — silently fails in Electron renderer windows.
 // All notifications now use window.electronAPI?.showMessageBox (native OS dialog).
 
+// ES-972: the list is rendered in the legacy monospace print layout and honours the Print Balance / Emp No / Prev. Balance options.
+const money = (n: any) => (Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const buildDemandListText = (rows: any[], f: DemandPrintFormData): string => {
+    const cols: { head: string; width: number; right?: boolean; get: (r: any) => string }[] = [
+        { head: 'Mem.No', width: 10, get: r => String(r.memberNo ?? '') },
+        ...(f.printEmpNo ? [{ head: 'Emp.No', width: 10, get: (r: any) => String(r.empNo ?? '') }] : []),
+        { head: 'Name', width: 30, get: r => String(r.memberName ?? '') },
+        { head: 'Loan', width: 8, get: r => String(r.loanCaseNo ?? '') },
+        { head: 'Instalment', width: 13, right: true, get: r => money(r.rlnInstallmentAmount) },
+        { head: 'Interest', width: 12, right: true, get: r => money(r.rlnInterest) },
+        { head: 'Total Demand', width: 14, right: true, get: r => money(r.totalDemand) },
+        ...(f.printPrevBalance ? [{ head: 'Prev.Balance', width: 13, right: true, get: (r: any) => money(r.prevBalance) }] : []),
+        ...(f.printBalance ? [{ head: 'Balance', width: 13, right: true, get: (r: any) => money(r.balance) }] : []),
+    ];
+    const cell = (c: typeof cols[number], v: string) => {
+        const t = v.length > c.width ? v.slice(0, c.width) : v;
+        return c.right ? t.padStart(c.width) : t.padEnd(c.width);
+    };
+    const line = (fn: (c: typeof cols[number]) => string) => cols.map(fn).join(' ');
+    const sep = '-'.repeat(cols.reduce((n, c) => n + c.width, 0) + cols.length - 1);
+    const total = rows.reduce((n, r) => n + (Number(r.totalDemand) || 0), 0);
+    return [
+        'MEMBERS DEMAND LIST',
+        `Division: ${f.division}${f.branch ? '   Office: ' + f.branch : ''}   Month: ${f.month} ${f.year}   Sorted by: ${f.sortBy}`,
+        sep,
+        line(c => cell(c, c.head)),
+        sep,
+        ...rows.map(r => line(c => cell(c, c.get(r)))),
+        sep,
+        `Members/records: ${rows.length}     Total demand: ${money(total)}`,
+    ].join('\n');
+};
+
+const printText = (text: string) => {
+    const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const doc = `<html><head><title>Members Demand List</title><style>@page{size:landscape;margin:10mm}body{font-family:'Courier New',monospace;font-size:9pt;white-space:pre;background:white;color:#000}</style></head><body>${escaped}</body></html>`;
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    iframe.contentDocument!.open();
+    iframe.contentDocument!.write(doc);
+    iframe.contentDocument!.close();
+    setTimeout(() => iframe.contentWindow!.print(), 100);
+    setTimeout(() => document.body.removeChild(iframe), 60000);
+};
+
+const downloadCsv = (rows: any[], f: DemandPrintFormData) => {
+    const q = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const head = ['Member No', ...(f.printEmpNo ? ['Emp No'] : []), 'Name', 'Loan Case', 'Instalment', 'Interest', 'Total Demand',
+        ...(f.printPrevBalance ? ['Prev Balance'] : []), ...(f.printBalance ? ['Balance'] : []), 'Status'];
+    const body = rows.map(r => [r.memberNo, ...(f.printEmpNo ? [r.empNo] : []), r.memberName, r.loanCaseNo, r.rlnInstallmentAmount, r.rlnInterest, r.totalDemand,
+        ...(f.printPrevBalance ? [r.prevBalance] : []), ...(f.printBalance ? [r.balance] : []), r.status]);
+    const csv = [head, ...body].map(l => l.map(q).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `members-demand-list-${f.month}-${f.year}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
 export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn => {
   const { t } = useTranslation();
     const [formData, setFormData] = useState<DemandPrintFormData>({
@@ -82,17 +145,7 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
             const response = await apiService.getMembersDemandList(formData);
 
             if (response.success && response.data && response.data.length > 0) {
-                await showDialog(
-                    'info',
-                    'electron-react-ts',
-                    t('Demand List Ready'),
-                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-                    `DIVISION      : ${formData.division}\n` +
-                    `MONTH / YEAR  : ${formData.month} ${formData.year}\n` +
-                    `RECORDS       : ${response.data.length}\n` +
-                    `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n` +
-                    `✓ Sending to printer service...`
-                );
+                printText(buildDemandListText(response.data, formData));
             } else {
                 await showDialog('info', 'electron-react-ts', t('No Records Found'), t('No demand records found for {{1}} — {{2}} {{3}}.', { 1: formData.division, 2: formData.month, 3: formData.year }));
             }
@@ -109,12 +162,7 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
             const response = await apiService.getMembersDemandList(formData);
 
             if (response.success && response.data && response.data.length > 0) {
-                await showDialog(
-                    'info',
-                    'electron-react-ts',
-                    t('Export Ready'),
-                    t('{{1}} records processed for export. Division: {{2}} | {{3}} {{4}}', { 1: response.data.length, 2: formData.division, 3: formData.month, 4: formData.year })
-                );
+                downloadCsv(response.data, formData);
             } else {
                 await showDialog('info', 'electron-react-ts', t('No Data to Export'), t('No demand records found for {{1}} — {{2}} {{3}}.', { 1: formData.division, 2: formData.month, 3: formData.year }));
             }

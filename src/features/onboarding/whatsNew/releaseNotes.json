@@ -2,6 +2,25 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.33.0",
+      "date": "2026-12-16",
+      "title": "Voucher approval rule, retired-member loan override, printable Demand List, year-end fix",
+      "new": [
+        "Modify Business Rules window, new Voucher Approval section: choose Block or Allow for whether the person who entered a voucher may also pass or reverse it. Block is the default; rejecting your own pending voucher is always allowed (ES-823).",
+        "Loan Application window: when the borrower is a retired member, a \"Retired member\" box asks for a reason (at least 3 characters) and lets an authorised user give the loan on override (ES-800).",
+        "Print Members Demand List window: Print now opens the printer with the list in the classic monospace layout, and Export downloads a CSV file. Both follow the Print Balance, Emp No and Prev. Balance options (ES-972)."
+      ],
+      "improved": [
+        "Loan Application window: when an inactive borrower is given a loan, a notice tells you the member will be activated when the loan is paid out (ES-800).",
+        "Share Certificate Printing window: only the certificate preview prints now, without the header or the form panel (ES-964).",
+        "P&L Year End Process window: it now picks the oldest financial year that is still open, so year-end can be run after the year's last day has passed (ES-969)."
+      ],
+      "fixed": [
+        "Change Loan Surety window: member numbers with leading zeros (0900000003) are now treated as the same member as 900000003, so a borrower can no longer be entered as his own surety this way (ES-801).",
+        "Share Certificate Printing window: the old member name no longer stays on screen after you change the member number."
+      ]
+    },
+    {
       "version": "1.32.0",
       "date": "2026-12-13",
       "title": "Day End cash check, dates that follow the working date, loans picked by member and loan type",

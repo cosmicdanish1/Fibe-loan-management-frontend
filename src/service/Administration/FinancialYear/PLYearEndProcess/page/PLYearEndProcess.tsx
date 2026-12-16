@@ -77,8 +77,23 @@ const PLYearEndProcessContent: React.FC = () => {
   const fetchFy = useCallback(async () => {
     setLoadingFy(true);
     try {
-      const res = await apiService.getCurrentFinancialYear();
-      const data: any = res.data;
+      // ES-969: year-end runs from the year's last day, and once that day is behind us the year no longer contains today
+      // (the next year does not exist until year-end creates it). So the year to close is the oldest year that is still open;
+      // the year that contains today is only the fallback.
+      let data: any = null;
+      let res: any = { success: false };
+      try {
+        const list = await apiService.getFinancialYears();
+        const rows: any[] = Array.isArray(list.data) ? list.data : [];
+        const open = rows
+          .filter((r) => !(r.closedAt ?? r.closed_at))
+          .sort((x, y) => Number(x.yearCode ?? x.yearcode) - Number(y.yearCode ?? y.yearcode))[0];
+        if (list.success && open) { data = open; res = list; }
+      } catch { /* fall back to the current year below */ }
+      if (!data) {
+        res = await apiService.getCurrentFinancialYear();
+        data = res.data;
+      }
       if (res.success && data) {
         setFy({
           yearCode: data.yearCode ?? data.yearcode,

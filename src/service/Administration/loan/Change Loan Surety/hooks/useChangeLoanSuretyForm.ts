@@ -173,9 +173,11 @@ export const useChangeLoanSuretyForm = () => {
     if (!formData.loanCaseNo) newErrors.loanCaseNo = 'Loan case number is required';
     if (!formData.surety1) newErrors.surety1 = 'Surety 1 is required';
 
-    const s1 = String(formData.surety1 || '').trim();
-    const s2 = String(formData.surety2 || '').trim();
-    const borrower = String(formData.memberNumber || '').trim();
+    // ES-801: member numbers are numbers, so 0900000003 and 900000003 are the same member
+    const canon = (v: unknown) => { const t = String(v ?? '').trim(); return /^\d+$/.test(t) ? String(Number(t)) : t; };
+    const s1 = canon(formData.surety1);
+    const s2 = canon(formData.surety2);
+    const borrower = canon(formData.memberNumber);
     if (s1 && borrower && s1 === borrower) newErrors.surety1 = 'Surety 1 cannot be the borrower';
     if (s2 && borrower && s2 === borrower) newErrors.surety2 = 'Surety 2 cannot be the borrower';
     if (s1 && s2 && s1 === s2) newErrors.surety2 = 'Surety 1 and Surety 2 must be different members';

@@ -2,6 +2,7 @@
 // URL resolution is handled by serverConfig.ts (single source of truth)
 import { getApiBaseUrl } from './serverConfig';
 import { rendererLogger } from './logger';
+import backendRequirement from '../../backend-requirement.json';
 
 /** Correlation id for a single API call — sent as X-Request-Id so the backend
  *  honors it and every server log line for this request shares the same id. */
@@ -30,6 +31,8 @@ function getClientHeaders(): Promise<Record<string, string>> {
           'X-Client-Host': ascii(info.hostname),
           'X-Client-Mac': ascii(info.mac),
           'X-Client-Version': ascii(info.version),
+          // Oldest backend this app works with: lets the server alert when a PC is ahead of it.
+          'X-Client-Requires-Backend': ascii(backendRequirement.requiresBackend),
         };
       } catch {
         return {};

@@ -101,7 +101,7 @@ const ShareCertificatePrinting: React.FC = () => {
               <div className="aw-stack">
                 <div>
                   <Field label={t('Member Number')} icon={<User size={13} />} htmlFor="scp-member">
-                    <input id="scp-member" value={form.memberNo} onChange={e => set('memberNo', e.target.value)}
+                    <input id="scp-member" value={form.memberNo} onChange={e => { set('memberNo', e.target.value); setMemberName(''); }}
                       onBlur={fetchMemberData} placeholder="e.g. 1234" className="aw-input" />
                   </Field>
                   {fetching && (
@@ -153,7 +153,9 @@ const ShareCertificatePrinting: React.FC = () => {
           </div>
 
           {/* ── Certificate preview (the paper itself stays white and dark-inked in both themes) ── */}
-          <div className="aw-card aw-noprint" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', minWidth: 0 }}>
+          <div className="aw-card sc-print-sheet" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', minWidth: 0 }}>
+            {/* ES-964: the preview is the certificate paper, so it is the only block that prints (header and form panel stay aw-noprint) */}
+            <style>{`@media print { .app-window .sc-print-sheet { border: 0 !important; box-shadow: none !important; background: #fff !important; } .app-window .sc-print-sheet .aw-label { display: none !important; } }`}</style>
             <p className="aw-label">{t('Certificate Preview')}</p>
             <div style={{ width: '100%', maxWidth: 440, background: '#ffffff', color: '#0f172a', boxShadow: '0 12px 40px rgba(0,0,0,.18)', borderRadius: 2, padding: 36, border: '8px double #1e293b', position: 'relative' }}>
               <div style={{ position: 'absolute', inset: 8, border: '1px solid #e2e8f0', pointerEvents: 'none', opacity: .5 }} />

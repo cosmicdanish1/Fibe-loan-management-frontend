@@ -439,8 +439,11 @@ const LoanApplication: React.FC = () => {
 
   // State for loading
   const [isSaving, setIsSaving] = React.useState(false);
+  // ES-800: a retired member can only be given a loan on an override (administrator / Transaction Auth) with a reason
+  const [retirePrompt, setRetirePrompt] = React.useState<{ message: string; reason: string } | null>(null);
 
-  const handleSave = async () => {
+  const handleSave = async (overrideReasonArg?: unknown) => {
+    const overrideReason = typeof overrideReasonArg === 'string' ? overrideReasonArg.trim() : '';
     // Prevent duplicate submissions
     if (isSaving) {
       console.log('⚠️ Save already in progress, ignoring duplicate click');
@@ -581,6 +584,7 @@ const LoanApplication: React.FC = () => {
         formNumber: state.loanDetails.formNumber,
         surety1: state.loanDetails.surety1,
         surety2: state.loanDetails.surety2,
+        ...(overrideReason ? { retireOverrideReason: overrideReason } : {}),
         // Nominee details — saved to loan_nominee table
         nominees: state.nomineeDetails.filter(n => n.name && n.name.trim()),
         // No collateral rows are sent: a Loan Against RD is secured by the member's own RD,
@@ -620,6 +624,12 @@ const LoanApplication: React.FC = () => {
         try {
           const errorData = JSON.parse(errorText);
           const errorMsg = errorData.message || errorText;
+
+          // ES-800: retired borrower. Offer the override (the server decides who may use it).
+          if (errorData.code === 'MEMBER_RETIRED') {
+            setRetirePrompt({ message: String(errorMsg), reason: '' });
+            return;
+          }
 
           // Check for specific error types
           if (errorMsg.includes('exceeds maximum limit')) {
@@ -715,6 +725,11 @@ const LoanApplication: React.FC = () => {
           defaultId: 0,
         });
       }
+      // ES-800: an inactive borrower is activated when the loan is paid out; tell the user now
+      if (Array.isArray(result.notices) && result.notices.length > 0 && window.electronAPI?.showMessageBox) {
+        await window.electronAPI.showMessageBox({ type: 'info', title: t('Loan Application'), message: t('Please note'), detail: result.notices.join('\n\n'), buttons: ['OK'], defaultId: 0 });
+      }
+      setRetirePrompt(null);
       // Reset form for a fresh application
       resetAll();
     } catch (error: any) {
@@ -827,6 +842,23 @@ const LoanApplication: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {retirePrompt && (
+        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div className="aw-card" style={{ maxWidth: 480, width: '92%', padding: 20 }}>
+            <h2 className="aw-title" style={{ fontSize: 16 }}>{t('Retired member')}</h2>
+            <p className="aw-desc" style={{ margin: '8px 0 12px' }}>{retirePrompt.message}</p>
+            <label className="aw-label">{t('Reason for giving the loan')}</label>
+            <textarea className="aw-input" rows={3} maxLength={200} value={retirePrompt.reason}
+              onChange={(e) => setRetirePrompt({ ...retirePrompt, reason: e.target.value })} />
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
+              <button type="button" className="aw-btn aw-btn-secondary" onClick={() => setRetirePrompt(null)}>{t('Cancel')}</button>
+              <button type="button" className="aw-btn aw-btn-primary" disabled={retirePrompt.reason.trim().length < 3 || isSaving}
+                onClick={() => handleSave(retirePrompt.reason)}>{t('Give loan on override')}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <TabNavigation activeTab={state.activeTab} onTabChange={setActiveTab} />
 

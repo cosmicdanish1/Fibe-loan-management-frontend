@@ -85,6 +85,15 @@ describe('loading the server answer into the cards (legacy row 4032)', () => {
     const { result } = await mount();
     expect(result.current.businessRules.generalSettings.demandImportStrictness).toBe('STRICT');
   });
+
+  it('ES-823: self-approval shows ALLOW only when the server says ALLOW, anything else shows BLOCK', async () => {
+    api.getBusinessRules.mockResolvedValue({ success: true, data: { ...SERVER, RULE_PASS_SELF_APPROVAL: 'allow' } });
+    expect((await mount()).result.current.businessRules.generalSettings.passSelfApproval).toBe('ALLOW');
+    api.getBusinessRules.mockResolvedValue({ success: true, data: { ...SERVER, RULE_PASS_SELF_APPROVAL: 'whatever' } });
+    expect((await mount()).result.current.businessRules.generalSettings.passSelfApproval).toBe('BLOCK');
+    api.getBusinessRules.mockResolvedValue({ success: true, data: { ...SERVER } });
+    expect((await mount()).result.current.businessRules.generalSettings.passSelfApproval).toBe('BLOCK');
+  });
 });
 
 describe('a failed load (ES-83)', () => {
@@ -132,6 +141,7 @@ describe('saving the cards back', () => {
       RULE_LOAN_EMG_MAX_AMT: 1000000, RULE_LOAN_EMG_RATE: 7, RULE_LOAN_EMG_INSTALLMENTS: 120,
       RULE_LOAN_MT_MAX_AMT: 25000, RULE_LOAN_DEP_FD_PCT: 90, RULE_LOAN_DEP_OVERALL_LIMIT: 500000, RULE_MEMBER_MIN_TENURE_MONTHS: 25,
       RULE_DEMAND_IMPORT_STRICTNESS: 'STANDARD',
+      RULE_PASS_SELF_APPROVAL: 'BLOCK', // ES-823: not in the server data, so the safe default is sent back
     });
   });
 

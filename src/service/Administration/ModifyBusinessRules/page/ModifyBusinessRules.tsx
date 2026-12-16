@@ -103,6 +103,7 @@ const TAB_SECTIONS: Record<Exclude<TabKey, 'unused'>, Array<{ key: string; label
   ops: [
     { key: 'ops/dayend', label: 'Day-End', blurb: 'Nightly close of the day book.' },
     { key: 'ops/import', label: 'Demand Import', blurb: 'How strictly the Import Demand List treats a file with problems.' },
+    { key: 'ops/approval', label: 'Voucher Approval', blurb: 'Whether the person who entered a voucher may also pass or reverse it.' },
     { key: 'ops/members', label: 'Members', blurb: 'Minimum age at joining and the deposit ranges checked when a member is saved. 0 means no limit.' },
     { key: 'ops/heads', label: 'Ledger Heads', blurb: 'System ledger heads used for posting.' },
   ],
@@ -140,6 +141,7 @@ const sectionOf = (path: string): string => {
       if (field === 'tieredLoanPenaltiesEnabled') return 'loans/penalties';
       if (field === 'autoDayEndCloseEnabled') return 'ops/dayend';
       if (field === 'demandImportStrictness') return 'ops/import';
+      if (field === 'passSelfApproval') return 'ops/approval';
       if (field === 'profitHead') return 'ops/heads';
       return 'unused/all';
     default: return 'unused/all';
@@ -165,7 +167,7 @@ const SEARCH_INDEX: Array<[string, string, string]> = [
   ['Annual Fund Interest Rate (%)', 'fund/fund', 'opening balance'], ['Dividend Payout (%)', 'fund/fund', 'share capital'], ['Group Insurance Deduction', 'fund/fund', 'yearly'],
   ['Fixed dividend rate', 'fund/dividend', 'dividend'], ['Minimum dividend rate', 'fund/dividend', 'dividend'], ['Maximum dividend rate', 'fund/dividend', 'dividend'],
   ['Monthly Contribution Interest Chart', 'fund/chart', 'slab'],
-  ['Auto Day-End (nightly close, 11:30 PM)', 'ops/dayend', 'day end'], ['Import strictness', 'ops/import', 'demand import strict standard'], ['Profit Head', 'ops/heads', 'ledger'],
+  ['Auto Day-End (nightly close, 11:30 PM)', 'ops/dayend', 'day end'], ['Import strictness', 'ops/import', 'demand import strict standard'], ['Pass / reverse own voucher', 'ops/approval', 'maker checker self approval pass reverse'], ['Profit Head', 'ops/heads', 'ledger'],
   ['Minimum age at joining', 'ops/members', 'member age 18'], ['Compulsory Deposit range', 'ops/members', 'min max cd member deposit'], ['Monthly Contribution range', 'ops/members', 'md min max member contribution'],
   ['Grain Loan', 'unused/all', ''], ['Loan On Deposit', 'unused/all', ''], ['Min. Membership / Share amounts / Security Dep', 'unused/all', 'others'], ['Min. Balance For Saving A/c', 'unused/all', 'sb'], ['Working charges', 'unused/all', ''],
 ];
@@ -897,6 +899,25 @@ const ModifyBusinessRules: React.FC = () => {
     </Card>
   );
 
+  // ES-823: maker-checker. The server enforces it on Pass and Reverse; rejecting your own pending voucher is always allowed.
+  const renderApproval = () => (
+    <Card icon={<ShieldCheck size={14} />} title={t('Voucher Approval')}>
+      <Row label={t('Pass or reverse own voucher')} help={t('Applies at once, no restart needed.')} path="generalSettings.passSelfApproval">
+        <Select className={`aw-select${changed.has('generalSettings.passSelfApproval') ? ' is-chg' : ''}`} popupClassName="aw-select-popup" value={gs.passSelfApproval}
+          onChange={(v) => updateGeneralSetting('passSelfApproval', v)}
+          options={[
+            { value: 'BLOCK', label: t('Block - another user must pass or reverse it') },
+            { value: 'ALLOW', label: t('Allow - the same user may pass or reverse it') },
+          ]} />
+      </Row>
+      <div className="br-row">
+        <p className="aw-meta" style={{ lineHeight: 1.5 }}>
+          {t('Block (recommended): the user who entered a voucher cannot pass or reverse it; a second authorised user must do it. A user can still reject their own pending voucher. Allow is for a society with a single operator: the same user can pass or reverse their own voucher, and every such case is written to the audit log.')}
+        </p>
+      </div>
+    </Card>
+  );
+
   // Member Master rules: the server checks them when a member is saved (age only when the birth or membership date is entered or changed)
   const setMember = (field: keyof BusinessRulesData['memberRules'], v: number) =>
     setBusinessRules(prev => ({ ...prev, memberRules: { ...prev.memberRules, [field]: Math.max(0, v) } }));
@@ -1021,6 +1042,7 @@ const ModifyBusinessRules: React.FC = () => {
       case 'fund/chart': return renderInterestChart();
       case 'ops/dayend': return renderDayEnd();
       case 'ops/import': return renderImport();
+      case 'ops/approval': return renderApproval();
       case 'ops/members': return renderMembers();
       case 'ops/heads': return renderHeads();
       default: return renderUnused();

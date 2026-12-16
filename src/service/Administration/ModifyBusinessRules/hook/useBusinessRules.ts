@@ -44,6 +44,8 @@ export interface GeneralSettings {
   tieredLoanPenaltiesEnabled: boolean;
   /** ES-591: Import Demand List. STRICT = any problem in the file and nothing is saved; STANDARD = bad rows are skipped. */
   demandImportStrictness: 'STRICT' | 'STANDARD';
+  /** ES-823: BLOCK = the user who created a voucher cannot pass or reverse it; ALLOW = they can (each case is audit-logged). */
+  passSelfApproval: 'BLOCK' | 'ALLOW';
 }
 
 /**
@@ -317,6 +319,8 @@ export const initialData: BusinessRulesData = {
     tieredLoanPenaltiesEnabled: false,
     // when the rule is missing the backend also uses STRICT: when in doubt nothing is saved
     demandImportStrictness: 'STRICT',
+    // when the rule is missing the backend also BLOCKS self-approval
+    passSelfApproval: 'BLOCK',
   },
   fundManagement: {
     fundInterestRate: 0,
@@ -515,6 +519,7 @@ export const useBusinessRules = () => {
             autoDayEndCloseEnabled: bool(d.SYS_DAYEND_AUTO_CLOSE, def.generalSettings.autoDayEndCloseEnabled),
             tieredLoanPenaltiesEnabled: bool(d.RULE_TIERED_LOAN_PENALTY_ENABLED, def.generalSettings.tieredLoanPenaltiesEnabled),
             demandImportStrictness: String(d.RULE_DEMAND_IMPORT_STRICTNESS ?? '').trim().toUpperCase() === 'STANDARD' ? 'STANDARD' : 'STRICT',
+            passSelfApproval: String(d.RULE_PASS_SELF_APPROVAL ?? '').trim().toUpperCase() === 'ALLOW' ? 'ALLOW' : 'BLOCK',
           },
           fundManagement: {
             fundInterestRate: num(d.RULE_FUND_INT_RATE, def.fundManagement.fundInterestRate),
@@ -684,6 +689,7 @@ export const useBusinessRules = () => {
         SYS_DAYEND_AUTO_CLOSE: currentData.generalSettings.autoDayEndCloseEnabled,
         RULE_TIERED_LOAN_PENALTY_ENABLED: currentData.generalSettings.tieredLoanPenaltiesEnabled,
         RULE_DEMAND_IMPORT_STRICTNESS: currentData.generalSettings.demandImportStrictness,
+        RULE_PASS_SELF_APPROVAL: currentData.generalSettings.passSelfApproval,
         // Reducing balance is the single supported loan-interest method.
         RULE_LOAN_INTEREST_METHOD: 'REDUCING_BALANCE',
 
