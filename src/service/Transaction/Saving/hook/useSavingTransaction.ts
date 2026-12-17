@@ -48,7 +48,7 @@ export const useSavingTransaction = (): SavingTransactionHookReturn => {
 
     // Real bank current accounts (from /reports/banks) for the bank cash leg
     useEffect(() => {
-        apiService.getBankList()
+        apiService.getBankList(true)
             .then((response: any) => {
                 const banks = Array.isArray(response.data) ? response.data : (response.data?.data || []);
                 const mapped = (Array.isArray(banks) ? banks : []).map((b: any) => ({ code: b.code, name: b.name || b.head_name || b.code }));

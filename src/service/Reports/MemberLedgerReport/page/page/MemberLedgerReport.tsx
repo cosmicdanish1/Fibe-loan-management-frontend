@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useQuickOpen } from '../../../../../utils/quickOpen';
 import {
   Search, Printer, FileDown, User, RotateCcw, BookOpen,
   Calendar, List, 
@@ -251,6 +252,11 @@ const MemberLedgerReport: React.FC = () => {
     if (member.memberName || member.name) setMemberName(member.memberName || member.name || '');
     loadMemberContext(member.memberNo);
   };
+
+  // Opened from Quick Search with a member picked: load that member straight away.
+  useQuickOpen('/reports/member-ledger', (p) => {
+    if (p.memberNo) handleMemberSelect({ memberNo: p.memberNo, memberName: p.memberName || '' });
+  });
 
   const generateReport = async () => {
     if (!headCode || !memberNumber.trim() || !fromDate || !toDate) return;

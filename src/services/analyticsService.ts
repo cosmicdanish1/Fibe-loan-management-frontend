@@ -390,7 +390,7 @@ class AnalyticsService {
           durationSeconds: duration,
         });
 
-        navigator.sendBeacon('/api/v1/analytics/page/end', data);
+        navigator.sendBeacon('/api/v1/analytics/page/end', new Blob([data], { type: 'application/json' })); // ES-878: a plain string is sent as text/plain and the server cannot read it
       }
 
       // End session
@@ -400,7 +400,7 @@ class AnalyticsService {
           logoutTime: new Date().toISOString(),
         });
 
-        navigator.sendBeacon('/api/v1/analytics/session/end', sessionData);
+        navigator.sendBeacon('/api/v1/analytics/session/end', new Blob([sessionData], { type: 'application/json' })); // ES-878
       }
     };
 

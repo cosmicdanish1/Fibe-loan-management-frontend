@@ -85,7 +85,7 @@ export const useDesignationMaster = (): DesignationHookReturn => {
     try {
       const level = formData.level.trim() ? parseInt(formData.level, 10) : undefined;
       const response = exists
-        ? await apiService.updateDesignation(code, { code, name, level })
+        ? await apiService.updateDesignation(code, { name, level })
         : await apiService.createDesignation({ code, name, level });
       if (response.success) {
         setNotice({ type: 'success', text: exists ? t('Designation {{1}} updated', { 1: code }) : t('Designation {{1}} saved', { 1: code }) });

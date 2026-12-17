@@ -155,7 +155,7 @@ export const useLoanPayment = (): LoanPaymentHookReturn => {
 
     const fetchBankList = async () => {
         try {
-            const endpoint = API_ROUTES.reports.banks();
+            const endpoint = `${API_ROUTES.reports.banks()}?for=payment`; // ES-814: only heads a payment may post to
             const token = localStorage.getItem('accessToken');
             const response = await fetch(`${await getApiBaseUrl()}${endpoint}`, {
                 headers: token ? { Authorization: `Bearer ${token}` } : {}

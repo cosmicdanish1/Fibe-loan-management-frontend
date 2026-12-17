@@ -2,6 +2,26 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.34.0",
+      "date": "2026-12-16",
+      "title": "Quick Search opens members straight into windows, bank lists for payments, closure message fix",
+      "new": [
+        "Quick Search window: pick a member or account and use the Left/Right arrows (or click the action chip) to choose a window, then press Enter to open it. Member Ledger, Member Master, Detail Ledger and NR Repayment open with that member already loaded. Only windows you have the right for are offered; Copy number is always offered.",
+        "Quick Search window: Favourites (Ctrl+D pins a member), Recent members, matching text shown in bold, and Tab fills in the rest of the title."
+      ],
+      "improved": [
+        "Quick Search window: matching windows can no longer push members out of the list, and the highlighted row stays put while results arrive.",
+        "Loan Payment, Loan Early Closure, Receipt, Voucher Payment, Dividend Payment and Saving Transaction windows: the bank list now offers only the heads a payment may post to (ES-814).",
+        "Member Master, Member Ledger Report, Member Detail Ledger and NR Repayment windows: when opened from Quick Search they load the chosen member straight away."
+      ],
+      "fixed": [
+        "Loan Early Closure window: the success message and voucher number now show correctly after the early-closure voucher is raised (ES-815).",
+        "Designation Master window: saving an edited designation no longer sends the code in the body, so the server accepts the change.",
+        "Analytics: page and session end reports are sent in a form the server can read (ES-878).",
+        "Server, Cash Book and Day Book: the old one-sided cash book entry and interest payment routes were removed; the app never used them (ES-947). Direct loan repayment now goes only through vouchers passed at Pass Transactions (ES-828)."
+      ]
+    },
+    {
       "version": "1.33.0",
       "date": "2026-12-16",
       "title": "Voucher approval rule, retired-member loan override, printable Demand List, year-end fix",

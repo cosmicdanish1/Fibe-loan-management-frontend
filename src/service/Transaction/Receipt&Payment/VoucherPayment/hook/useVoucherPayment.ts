@@ -80,7 +80,7 @@ export const useVoucherPayment = (): VoucherPaymentHookReturn => {
 
   // our bank accounts, for "pay from" in bank mode
   useEffect(() => {
-    apiService.getBankList()
+    apiService.getBankList(true)
       .then(response => {
         const banks = Array.isArray(response.data) ? response.data : (response.data?.data || []);
         setBankAccounts((Array.isArray(banks) ? banks : []).map((b: any) => ({ code: b.code, name: b.name || b.head_name || b.code })));

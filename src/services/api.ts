@@ -2143,8 +2143,9 @@ class ApiService {
     return this.post('/reports/ledger/detail', { head_code: headCode, from_date: fromDate, to_date: toDate });
   }
 
-  async getBankList(): Promise<ApiResponse> {
-    return this.request('/reports/banks');
+  /** forPayment: only the heads a payment may post to (ES-814); the reports keep the wider list. */
+  async getBankList(forPayment = false): Promise<ApiResponse> {
+    return this.request(forPayment ? '/reports/banks?for=payment' : '/reports/banks');
   }
 
   async getHeadBalance(code: string): Promise<ApiResponse> {

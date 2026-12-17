@@ -472,7 +472,7 @@ export const useLoanEarlyClosure = () => {
         (async () => {
             try {
                 const token = localStorage.getItem('accessToken');
-                const res = await fetch(`${await getApiBaseUrl()}/reports/banks`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+                const res = await fetch(`${await getApiBaseUrl()}/reports/banks?for=payment`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
                 if (!res.ok) return;
                 const body = await res.json();
                 const list = Array.isArray(body) ? body : (body.data || []);
@@ -521,8 +521,10 @@ export const useLoanEarlyClosure = () => {
             );
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || 'Failed to close loan');
-            setMessage({ type: 'success', text: data.message });
-            setHoldInfo({ voucherNo: data.voucherNo, nextMonth: Boolean(data.nextMonth), expectedMonth: data.expectedMonth ?? null });
+            // ES-815: the server wraps the answer as { success, data: { voucherNo, nextMonth, ... } }; read the inside
+            const p = (data && typeof data.data === 'object' && data.data !== null ? data.data : data) as any;
+            setMessage({ type: 'success', text: p.message ?? data.message ?? 'Early closure voucher raised.' });
+            setHoldInfo({ voucherNo: p.voucherNo ?? data.voucherNo, nextMonth: Boolean(p.nextMonth ?? data.nextMonth), expectedMonth: p.expectedMonth ?? data.expectedMonth ?? null });
             setClosed(true);
             await fetchMemberLoans(form.mbno);
         } catch (err: any) {

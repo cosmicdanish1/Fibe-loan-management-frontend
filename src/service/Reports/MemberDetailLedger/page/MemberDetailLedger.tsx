@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useRef } from 'react';
+import { useQuickOpen } from '../../../../utils/quickOpen';
 import { FileText, Search, Printer, User, RotateCcw } from 'lucide-react';
 import { message } from 'antd';
 import { apiService } from '../../../../services/api';
@@ -197,6 +198,11 @@ const MemberDetailLedger: React.FC = () => {
     setMemberNo(member.memberNo || member.mbno || '');
     setMemberName(member.memberName || member.name || '');
   }, []);
+
+  // Opened from Quick Search with a member picked.
+  useQuickOpen('/reports/member-detail-ledger', (p) => {
+    if (p.memberNo) handleMemberSelect({ memberNo: p.memberNo, memberName: p.memberName });
+  });
 
   const handleReset = useCallback(() => {
     setMemberNo('');

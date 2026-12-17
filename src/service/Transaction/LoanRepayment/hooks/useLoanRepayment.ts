@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { getApiBaseUrl } from '../../../../services/serverConfig';
+import { useQuickOpen } from '../../../../utils/quickOpen';
 
 export interface ActiveLoan {
     loancaseno: string;
@@ -240,6 +241,11 @@ export const useLoanRepayment = () => {
         await fetchRepaymentHistory(mbno);
         setFlagNotice(null);
     }, [fetchMemberLoans, fetchRepaymentHistory]);
+
+    // Opened from Quick Search with a member (or one of their loan cases) picked: load that member's loans.
+    useQuickOpen('/transaction/loan-repayment', (p) => {
+        if (p.memberNo) void handleMemberLookup(p.memberNo, p.memberName || '');
+    });
 
     const handleLoanSelect = useCallback(async (loancaseno: string) => {
         setForm(prev => ({ ...prev, selectedLoanCase: loancaseno, paymentAmount: 0 }));

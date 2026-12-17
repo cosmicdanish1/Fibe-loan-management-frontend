@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import MemberSavedDialog from '../components/MemberSavedDialog';
+import { useQuickOpen } from '../../../../utils/quickOpen';
 import { buildSavedSummary, type SavedSummary } from '../utils/savedSummary';
 import { Search, Calendar, RotateCcw, Save, Phone, Briefcase, Wallet, MapPin, Users, FileText, Check, PenTool, Upload as UploadIcon, X as XIcon, CheckCircle2, User, Camera, RefreshCw } from 'lucide-react';
 import { useSelector } from 'react-redux';
@@ -679,6 +680,9 @@ const MemberMaster: React.FC = () => {
   const handleReset = () => {
     resetForm();
   };
+
+  // Opened from Quick Search with a member picked: load that member straight away.
+  useQuickOpen('/masters/member', (p) => { if (p.memberNo) void handleMemberSelect(p.memberNo); });
 
   const handleMemberSelect = async (memberNo: string) => {
     setShowLookupModal(false);
