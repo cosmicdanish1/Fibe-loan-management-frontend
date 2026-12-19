@@ -179,6 +179,7 @@ const NotificationCentre = lazy(() => import('../service/Utility/NotificationCen
 // Lazy load Utility components
 const PrematureInformationSB = lazy(() => import('../service/Utility/PrematureInformation/SB/page/PrematureInformationSB'));
 const Calculator = lazy(() => import('../service/Utility/Calculator/page/Calculator'));
+const KovaAI = lazy(() => import('../service/Utility/KovaAI/page/KovaAI'));
 const SocietyCalculator = lazy(() => import('../service/Utility/SocietyCalculator/page/SocietyCalculator'));
 const Find = lazy(() => import('../service/Utility/Find/page/Find'));
 const MemberBalance = lazy(() => import('../service/Utility/MemberBalance/page/MemberBalance'));
@@ -440,6 +441,7 @@ const App: React.FC = () => {
                   <Route path="/utility/premature-information/sb" element={<PrematureInformationSB />} />
                   <Route path="/utility/calculator" element={<Calculator />} />
                   <Route path="/utility/society-calculator" element={<SocietyCalculator />} />
+                  <Route path="/utility/kova-ai" element={<KovaAI />} />
                   <Route path="/utility/find" element={<Find />} />
                   <Route path="/utility/member-balance" element={<MemberBalance />} />
                   <Route path="/utility/member-complete-detail" element={<MemberCompleteDetail />} />

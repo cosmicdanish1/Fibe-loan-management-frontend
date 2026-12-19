@@ -19,7 +19,7 @@ describe('Ask assistant on an error message (ES-441)', () => {
     expect(q.length).toBeLessThan(BACKEND_PREFIX.length + 500);
   });
 
-  it('raises one window event with the question text, which the floating assistant listens for', () => {
+  it('raises one window event with the question text, and hands it to the Kova AI window', () => {
     const seen: string[] = [];
     const on = (e: Event) => seen.push((e as CustomEvent<{ text: string }>).detail.text);
     window.addEventListener(ASK_ASSISTANT_EVENT, on);
@@ -27,6 +27,7 @@ describe('Ask assistant on an error message (ES-441)', () => {
     window.removeEventListener(ASK_ASSISTANT_EVENT, on);
     expect(seen).toHaveLength(1);
     expect(seen[0]).toContain('Could not save');
+    expect(JSON.parse(localStorage.getItem('kova-pending-question') || '{}').q).toContain('Could not save');
   });
 
   it('does nothing and does not throw when nobody is listening', () => {

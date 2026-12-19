@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
+const KovaBubble = lazy(() => import('../../service/Utility/KovaAI/components/KovaBubble'));
 import { useSelector } from 'react-redux';
 import type { RootState } from '../../store';
 
-const FloatingChatBot = lazy(() => import('../../components/chat/FloatingChatBot'));
 import {
   Users, BookOpen, PiggyBank, ArrowDownLeft, Printer, Database,
   FileDown, Zap, Calendar, Plus, Command, LayoutGrid,
@@ -437,7 +437,7 @@ const Dashboard: React.FC = () => {
 
         </div>
       </div>
-      <Suspense fallback={null}><FloatingChatBot /></Suspense>
+      <Suspense fallback={null}><KovaBubble /></Suspense>
     </div>
   );
 };

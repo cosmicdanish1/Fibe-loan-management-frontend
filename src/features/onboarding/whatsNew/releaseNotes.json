@@ -2,6 +2,26 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.35.0",
+      "date": "2026-12-20",
+      "title": "Kova AI assistant for everyone, modern calculators with sliders, Log Policy in Settings",
+      "new": [
+        "Kova AI window (Utility menu): a new assistant that answers questions about your data within your own rights, shows results as tables and lets you download them as CSV, Excel or PDF. It is open to every user.",
+        "Kova AI bubble on the Dashboard: a small bubble opens Kova AI from the home screen. It replaces the old floating chat bubble, which has been removed.",
+        "Quick Search window: type /kova and your question to ask Kova AI directly; a search that finds nothing now offers to ask Kova AI. A short answer shows under the list with a link to open the full answer in the Kova AI window.",
+        "Member Ledger Report window: an Ask Kova AI button asks about the member and screen you have open.",
+        "Settings window, Kova AI panel: every user can set how Kova AI behaves for them; administrators see extra options.",
+        "Settings window, Log Policy section (administrators): choose how long each log is kept and how much disk it may use."
+      ],
+      "improved": [
+        "Loan Calculator window: new modern layout with sliders for amount and months, loan type chips, a ring showing interest against total, and a Check a member section for salary and eligible loan.",
+        "Society Calculator and Member Balance windows: restyled with the same modern calculator look.",
+        "Error messages, Ask assistant button: now opens the Kova AI window and asks about that error together with the screen you had open.",
+        "Settings window: AI Assistant now has its own section."
+      ],
+      "fixed": []
+    },
+    {
       "version": "1.34.0",
       "date": "2026-12-16",
       "title": "Quick Search opens members straight into windows, bank lists for payments, closure message fix",

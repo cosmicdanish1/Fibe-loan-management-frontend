@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 import { useQuickOpen } from '../../../../../utils/quickOpen';
 import {
   Search, Printer, FileDown, User, RotateCcw, BookOpen,
@@ -379,6 +380,7 @@ const MemberLedgerReport: React.FC = () => {
       switcher={<ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />}
       actions={
         <>
+          <KovaAsk windowKey="MEMBER_LEDGER_REPORT" />
           <button type="button" className="aw-btn aw-btn-ghost" onClick={handleReset}><RotateCcw size={14} /> Reset</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handleExportCSV} disabled={!data}><FileDown size={14} /> CSV</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!data}><Printer size={14} /> Print</button>

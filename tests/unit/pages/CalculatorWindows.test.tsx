@@ -64,6 +64,9 @@ beforeEach(() => {
   api.societyCalculate.mockImplementation(async (kind: string) => (kind === 'loan-emi' ? { success: true, data: EMI } : { success: false, error: 'not wired in this test' }));
 });
 
+// The Calculator now also has range sliders with the same aria-labels; the typed number box is the non-range one.
+const numberBox = (name: string) => screen.getAllByLabelText(name).find((el) => (el as HTMLInputElement).type !== 'range') as HTMLInputElement;
+
 describe('Calculator window', () => {
   it('shows one large figure for the EMI and the totals under it, with the long detail closed', async () => {
     render(<Calculator />);
@@ -78,19 +81,19 @@ describe('Calculator window', () => {
 
   it('recalculates as the amount, rate and months are typed, and only keeps digits', async () => {
     render(<Calculator />);
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '1,00,000abc' } });
-    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('100000');
-    fireEvent.change(screen.getByLabelText('Months'), { target: { value: '12' } });
+    fireEvent.change(numberBox('Amount'), { target: { value: '1,00,000abc' } });
+    expect((numberBox('Amount') as HTMLInputElement).value).toBe('100000');
+    fireEvent.change(numberBox('Months'), { target: { value: '12' } });
     expect(screen.getByText('12 months at 12%')).toBeInTheDocument();
     expect(screen.getByText('₹8,884.88')).toBeInTheDocument();
   });
 
   it('asks for the figures instead of showing a wrong answer when they are empty, and refuses more than 600 months in words', () => {
     render(<Calculator />);
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '' } });
+    fireEvent.change(numberBox('Amount'), { target: { value: '' } });
     expect(screen.getByText('Enter the amount, rate and months to see the EMI.')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100000' } });
-    fireEvent.change(screen.getByLabelText('Months'), { target: { value: '601' } });
+    fireEvent.change(numberBox('Amount'), { target: { value: '100000' } });
+    fireEvent.change(numberBox('Months'), { target: { value: '601' } });
     expect(screen.getByRole('alert')).toHaveTextContent('Enter up to 600 months.');
     expect(screen.queryByText(/months at/)).toBeNull();
   });
@@ -102,8 +105,8 @@ describe('Calculator window', () => {
     fireEvent.click(emergency);
     expect((screen.getByLabelText('Rate per year') as HTMLInputElement).value).toBe('10');
     expect((screen.getByLabelText('Rate per year') as HTMLInputElement)).toBeDisabled(); // the rate belongs to the type
-    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('100000'); // held to the limit
-    expect((screen.getByLabelText('Months') as HTMLInputElement).value).toBe('24');
+    expect((numberBox('Amount') as HTMLInputElement).value).toBe('100000'); // held to the limit
+    expect((numberBox('Months') as HTMLInputElement).value).toBe('24');
     fireEvent.click(screen.getByRole('radio', { name: 'Custom' }));
     expect((screen.getByLabelText('Rate per year') as HTMLInputElement)).not.toBeDisabled();
   });
@@ -137,9 +140,9 @@ describe('Calculator window', () => {
 
   it('reset puts the starting figures back', () => {
     render(<Calculator />);
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '999' } });
+    fireEvent.change(numberBox('Amount'), { target: { value: '999' } });
     fireEvent.click(screen.getByRole('button', { name: /Reset/ }));
-    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('100000');
+    expect((numberBox('Amount') as HTMLInputElement).value).toBe('100000');
   });
 });
 
@@ -150,7 +153,7 @@ describe('Society Calculator window', () => {
     for (const g of ['Loans', 'Deposits', 'Members', 'Tools']) expect(within(rail).getByText(g)).toBeInTheDocument();
     expect(within(rail).getAllByRole('tab')).toHaveLength(TABS.length);
     expect(within(rail).getByRole('tab', { name: 'Loan EMI' })).toHaveAttribute('aria-selected', 'true');
-    expect(await screen.findByText('₹9,113.00')).toBeInTheDocument();
+    expect(await screen.findByText('₹9,113.00', {}, { timeout: 5000 })).toBeInTheDocument(); // first render of the file is the slow one
   });
 
   it('keeps the live rules behind an eye, with the date, and shows them when asked', async () => {

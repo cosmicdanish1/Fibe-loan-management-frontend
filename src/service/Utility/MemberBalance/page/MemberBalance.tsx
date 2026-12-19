@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import { fetchWorkingDay, workingDaySync } from '../../../../hooks/useWorkingDay';
+import '../../../../components/calc/calcModern.css';
 import { DataTable, Facts, Field, Group, Hero, Notice, Status, Waiting } from '../../../../components/calc/CalcKit';
 
 export interface BalanceItem {
@@ -123,7 +124,7 @@ const MemberBalance: React.FC = () => {
   const liabilities = useMemo(() => Math.abs(balances.filter((i) => i.type === 'liability').reduce((s, i) => s + i.balance, 0)), [balances]);
 
   return (
-    <div className="app-window aw-calm calc-win">
+    <div className="app-window aw-calm calc-win sc-win">
       <div className="aw-header aw-ambient aw-noprint">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Member Balance')}</h1>

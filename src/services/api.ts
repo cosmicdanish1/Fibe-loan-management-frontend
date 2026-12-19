@@ -631,6 +631,16 @@ class ApiService {
     return response;
   }
 
+  /** Downloads a Kova AI answer (csv, xlsx or pdf) held by the server for the person who asked (ES-1182). Returns null when it has expired. */
+  async downloadKovaExport(id: string, format: 'csv' | 'xlsx' | 'pdf'): Promise<{ blob: Blob; filename: string } | null> {
+    const baseURL = await this.getBaseURL();
+    const res = await this.authedFetch(`${baseURL}/ai-chat/kova/export/${encodeURIComponent(id)}?format=${format}`, { method: 'GET' }, 120000);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const m = /filename="?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') || '');
+    return { blob: await res.blob(), filename: m?.[1] || `kova.${format}` };
+  }
+
   /**
    * AI assistant, streamed (ES-439): calls POST /ai-chat/stream and hands every piece of the answer to
    * `onDelta` as it arrives. Resolves with the final result (reply, provider, status, logId, sources).

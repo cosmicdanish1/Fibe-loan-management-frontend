@@ -9,6 +9,7 @@ import {
 import { FONT_OPTIONS } from '../../config/fontOptions';
 import { TopBarLookSettings } from './TopBarLookSettings';
 import { QuickSearchSettings } from './QuickSearchSettings';
+import { KovaSettings } from './KovaSettings';
 import { onboardingApi, type OnboardingMode, type OnboardingReport, type OnboardingStatus } from '../../features/onboarding/onboardingApi';
 import { getCalmPreference, setCalmPreference } from '../../features/onboarding/calm';
 import { MOTION_STYLES, saveMotion, detectPc, useMotion } from '../../config/motion';
@@ -54,6 +55,7 @@ import {
   CheckSquare, Receipt, ReceiptText, DollarSign, Landmark,
   PenLine, Moon, Sun, Calculator, TrendingUp, Star, Settings2, ListOrdered,
   Hash, Banknote, MessageSquare, Award, Medal, Send, MessageCircle, Mail, Smartphone, type LucideIcon,
+  Sparkles,
 } from 'lucide-react';
 import {
   ALL_QUICK_ACTION_DEFS, DEFAULT_ENABLED_QA_IDS,
@@ -64,6 +66,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import { setTheme } from '../../store/slices/themeSlice';
 import { apiService } from '../../services/api';
+import LogPolicySection from './LogPolicySection';
 import { useAuth } from '../../auth/context/AuthContext';
 import { useLicense } from '../license/LicenseContext';
 import { DEFAULT_WIDGET_CONFIG, CARD_LABELS, clearLayout, type WidgetConfig } from '../../pages/dashboard/dashboardLayout';
@@ -488,13 +491,12 @@ const AiAssistantSettingsSection: React.FC<{ accent: string; isAdmin: boolean }>
   }, [filter]);
   useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
 
-  if (!isAdmin) {
-    return (
-      <Panel icon={<MessageSquare size={16} />} tint="#6366f1" title={t('AI Assistant')} subtitle="Administrators only">
-        <p className="fz-body" style={{ color: C.dim }}>{t('Only an administrator can see how the AI assistant is doing and what staff asked it.')}</p>
-      </Panel>
-    );
-  }
+  const kovaPanel = (
+    <Panel icon={<Sparkles size={16} />} tint="#6366f1" title={t('Kova AI')} subtitle={t('Local assistant that reads your data within your own rights')}>
+      <KovaSettings accent={accent} isAdmin={isAdmin} />
+    </Panel>
+  );
+  if (!isAdmin) return kovaPanel;
 
   const p = health?.providers;
   const configured = !!p && (p.gemini > 0 || p.groq || p.together);
@@ -514,6 +516,7 @@ const AiAssistantSettingsSection: React.FC<{ accent: string; isAdmin: boolean }>
 
   return (
     <div className="flex flex-col gap-4">
+      {kovaPanel}
       <Panel icon={<Activity size={16} />} tint="#6366f1" title={t('Assistant health')} subtitle="Providers and the last 24 hours"
         right={<Counter color={!configured ? C.red : failRate >= 30 ? C.red : C.green}>{!configured ? t('Not set up') : failRate >= 30 ? t('Failing') : t('Healthy')}</Counter>}>
         <div className="flex flex-col gap-3">
@@ -2280,7 +2283,7 @@ const SettingsPage: React.FC = () => {
     { key: 'quicksearch', label: t('Quick Search'),   Icon: Command,   gradient: 'linear-gradient(135deg,#8b5cf6,#c084fc)' },
     { key: 'alerts',     label: t('Notifications'),   Icon: Bell,     gradient: 'linear-gradient(135deg,#229ed9,#4fc3f7)', adminOnly: true },
     { key: 'approvers',  label: t('Approvers'),       Icon: ShieldCheck, gradient: 'linear-gradient(135deg,#8b5cf6,#a78bfa)', adminOnly: true },
-    { key: 'assistant',  label: t('AI Assistant'),    Icon: MessageSquare, gradient: 'linear-gradient(135deg,#6366f1,#8b5cf6)', adminOnly: true },
+    { key: 'assistant',  label: t('AI Assistant'),    Icon: MessageSquare, gradient: 'linear-gradient(135deg,#6366f1,#8b5cf6)' },
     { key: 'forgot',     label: t('Forgot Password'), Icon: KeyRound,   gradient: 'linear-gradient(135deg,#f59e0b,#fbbf24)', adminOnly: true },
     { key: 'developer',  label: t('Developer'),      Icon: Code,      gradient: 'linear-gradient(135deg,#3f3f46,#71717a)', devOnly: true, adminOnly: true },
     { key: 'onboarding', label: t('Welcome Tour'),    Icon: Compass,   gradient: 'linear-gradient(135deg,#f97316,#fb923c)' },
@@ -3331,6 +3334,10 @@ const SettingsPage: React.FC = () => {
             </button>
           ))}
         </div>
+      </Panel>
+
+      <Panel icon={<Terminal size={16} />} tint="#34d399" title={t('Log Policy')} subtitle={t('How long each log is kept and how much disk it may use')}>
+        <div style={{ padding: 16 }}><LogPolicySection /></div>
       </Panel>
     </div>
   );

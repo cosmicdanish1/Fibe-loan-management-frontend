@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Calculator as CalcIcon, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import './loanCalc.css';
 import { apiService } from '../../../../services/api';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import { showDialog3 as showDialog } from '@/utils/dialog';
-import { DataTable, Facts, Field, Group, Hero, More, Notice, NumberBox, Reveal, Seg, SplitBar, TabSeg, Waiting } from '../../../../components/calc/CalcKit';
+import { DataTable, Field, More, Notice, NumberBox, Reveal, TabSeg, Waiting } from '../../../../components/calc/CalcKit';
 import {
   MAX_TENURE_MONTHS, calculateLoan, compareLoanTypes, rupees2, type LoanTypeRow,
 } from '../lib/emiMath';
@@ -119,12 +120,18 @@ const Calculator: React.FC = () => {
     ? t('Up to {{1}} and {{2}} months.', { 1: rupees2(selectedType.maxAmount), 2: selectedType.maxTenure })
     : undefined;
 
+  const amountMax = Math.max(1500000, Number.isFinite(p) ? Math.ceil(p / 100000) * 100000 : 0);
+  const sliderMonths = Math.min(Math.max(Number.isFinite(months) ? months : 1, 1), 120);
+  const interestPct = calculation && calculation.totalAmount > 0 ? Math.round((calculation.totalInterest / calculation.totalAmount) * 100) : 0;
+  const RING = 2 * Math.PI * 68;
+  const ringLen = calculation && calculation.totalAmount > 0 ? RING * (calculation.totalInterest / calculation.totalAmount) : 0;
+
   return (
-    <div className="app-window aw-calm calc-win">
+    <div className="app-window aw-calm calc-win lc-win">
       <div className="aw-header aw-ambient">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Loan Calculator')}</h1>
-          <p className="aw-desc">{t('A quick EMI for any amount, rate and period.')}</p>
+          <p className="aw-desc">{t('Slide the amount and months, see the EMI instantly.')}</p>
         </div>
         <div className="aw-actions">
           <button type="button" onClick={resetForm} className="aw-btn aw-btn-secondary aw-btn-sm">
@@ -133,88 +140,118 @@ const Calculator: React.FC = () => {
         </div>
       </div>
 
-      <div className="cx-body">
-        <section className="cx-panel" aria-label={t('Loan details')}>
-          <Group>
-            <Seg<string>
-              label={t('Loan type')} value={selectedLoanType} onChange={handleLoanTypeChange}
-              explain={selectedType?.description || undefined}
-              options={[{ value: 'custom', label: t('Custom') }, ...loanTypes.map((lt) => ({ value: lt.code, label: shortLoanName(lt.name), tip: `${lt.name}, ${lt.rate} %` }))]}
-            />
-            {ratesNotice ? <Notice>{ratesNotice}</Notice> : null}
-            <NumberBox id="calc-principal" label={t('Amount')} value={principal} onChange={setPrincipal} prefix="₹" explain={limitNote} clean={cleanNumber} />
-            <NumberBox id="calc-rate" label={t('Rate per year')} value={annualRate} onChange={setAnnualRate} suffix="%" disabled={selectedLoanType !== 'custom'}
-              explain={selectedLoanType !== 'custom' ? t('The rate comes from the loan type. Choose Custom to type another rate.') : undefined} clean={cleanNumber} />
-            <NumberBox id="calc-months" label={t('Months')} value={tenure} onChange={setTenure} kind="int" clean={cleanNumber} />
-            {tooLong ? <Notice tone="error">{t('Enter up to {{1}} months.', { 1: MAX_TENURE_MONTHS })}</Notice> : null}
-          </Group>
-
-          <More title={t('Check a member')}>
-            <Field label={t('Member')} explain={t('Shows the member\'s salary and the loan he is still eligible for.')}>
-              <MemberField id="calc-member" value={memberNo} onChange={setMemberNo} onSelect={handleMemberSelect} digitsOnly ariaLabel={t('Member number')} />
-            </Field>
-            {selectedMember ? (
-              <div className="cx-member">
-                <strong>{selectedMember.name}</strong>
-                <span>{t('Salary')} {rupees2(selectedMember.basicPay)}</span>
-                <span>{t('Eligible')} {eligibilityUnavailable ? t('Unavailable') : rupees2(selectedMember.eligibleAmount)}</span>
+      <div className="lc-body">
+        <div className="lc-top">
+          <section className="lc-inputs" aria-label={t('Loan details')}>
+            <div className="lc-block">
+              <div className="lc-label">{t('Loan type')}</div>
+              <div className="lc-chips" role="radiogroup" aria-label={t('Loan type')}>
+                {[{ value: 'custom', label: t('Custom'), tip: '' }, ...loanTypes.map((lt) => ({ value: lt.code, label: shortLoanName(lt.name), tip: `${lt.name}, ${lt.rate} %` }))].map((o) => (
+                  <button key={o.value} type="button" role="radio" aria-checked={selectedLoanType === o.value} title={o.tip || undefined}
+                    className={`lc-chip ${selectedLoanType === o.value ? 'is-on' : ''}`} onClick={() => handleLoanTypeChange(o.value)}>{o.label}</button>
+                ))}
               </div>
-            ) : null}
-          </More>
-        </section>
+              {selectedType?.description ? <p className="lc-hint">{selectedType.description}</p> : null}
+              {ratesNotice ? <Notice>{ratesNotice}</Notice> : null}
+            </div>
 
-        <div className="cx-result">
-          {!calculation ? (
-            <Waiting icon={<CalcIcon size={24} strokeWidth={1.5} />} text={t('Enter the amount, rate and months to see the EMI.')} />
-          ) : (
-            <>
-              <Hero label={t('Monthly EMI')} value={rupees2(calculation.emi)} sub={`${months} ${t('months at')} ${annualRate}%`} />
+            <div className="lc-block">
+              <NumberBox id="calc-principal" label={t('Amount')} value={principal} onChange={setPrincipal} prefix="₹" explain={limitNote} clean={cleanNumber} />
+              <input type="range" className="lc-range" aria-label={t('Amount')} min={10000} max={amountMax} step={5000}
+                value={Number.isFinite(p) ? Math.min(Math.max(p, 10000), amountMax) : 10000} onChange={(e) => setPrincipal(e.target.value)} />
+              <div className="lc-range-ends"><span>₹10,000</span><span>{rupees2(amountMax).replace(/\.00$/, '')}</span></div>
+            </div>
 
-              <Facts items={[
-                { label: t('Total payable'), value: rupees2(calculation.totalAmount) },
-                { label: t('Total interest'), value: rupees2(calculation.totalInterest) },
-              ]} />
+            <div className="lc-block">
+              <NumberBox id="calc-months" label={t('Months')} value={tenure} onChange={setTenure} kind="int" clean={cleanNumber} />
+              <input type="range" className="lc-range" aria-label={t('Months')} min={1} max={120} step={1} value={sliderMonths} onChange={(e) => setTenure(e.target.value)} />
+              <div className="lc-range-ends"><span>1</span><span>120</span></div>
+              {tooLong ? <Notice tone="error">{t('Enter up to {{1}} months.', { 1: MAX_TENURE_MONTHS })}</Notice> : null}
+            </div>
 
-              <SplitBar ariaLabel={t('Principal versus interest')}
-                a={{ label: t('Principal'), value: p, text: rupees2(p) }}
-                b={{ label: t('Interest'), value: calculation.totalInterest, text: rupees2(calculation.totalInterest) }} />
+            <div className="lc-block">
+              <NumberBox id="calc-rate" label={t('Rate per year')} value={annualRate} onChange={setAnnualRate} suffix="%" disabled={selectedLoanType !== 'custom'}
+                explain={selectedLoanType !== 'custom' ? t('The rate comes from the loan type. Choose Custom to type another rate.') : undefined} clean={cleanNumber} />
+            </div>
 
-              <Reveal title={t('Detail')} meta={`${months} ${t('installments')}`}>
-                <div className="cx-group">
-                  <TabSeg<View> label={t('Detail view')} value={view} onChange={setView}
-                    options={[{ value: 'schedule', label: t('Schedule') }, { value: 'compare', label: t('Compare loan types') }]} />
-
-                  {view === 'schedule' && (
-                    <DataTable label={t('Repayment schedule')} rows={calculation.monthlyBreakdown} cols={[
-                      { key: 'month', label: '#', strong: true },
-                      { key: 'emi', label: t('Installment'), num: true, render: (x) => rupees2(x.emi) },
-                      { key: 'principal', label: t('Principal'), num: true, muted: true, render: (x) => rupees2(x.principal) },
-                      { key: 'interest', label: t('Interest'), num: true, render: (x) => rupees2(x.interest) },
-                      { key: 'balance', label: t('Balance'), num: true, muted: true, render: (x) => rupees2(x.balance) },
-                    ]} />
-                  )}
-
-                  {view === 'compare' && (
-                    comparison.length > 0 ? (
-                      <div className="cx-cards">
-                        {comparison.map((c) => (
-                          <div key={c.loanType} className="cx-card">
-                            <div className="cx-card-head"><strong>{c.loanType}</strong><span>{c.rate}%</span></div>
-                            <div className="cx-card-figure">{rupees2(c.emi)}</div>
-                            <div className="cx-card-line"><span>{t('Amount')}</span><b>{rupees2(c.adjustedAmount)}</b></div>
-                            <div className="cx-card-line"><span>{t('Months')}</span><b>{c.adjustedTenure}</b></div>
-                            <div className="cx-card-line"><span>{t('Interest')}</span><b>{rupees2(c.totalInterest)}</b></div>
-                            <div className="cx-card-line"><span>{t('Total')}</span><b>{rupees2(c.totalAmount)}</b></div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : <Waiting icon={<CalcIcon size={24} strokeWidth={1.5} />} text={t('No loan types to compare.')} />
-                  )}
+            <More title={t('Check a member')}>
+              <Field label={t('Member')} explain={t('Shows the member\'s salary and the loan he is still eligible for.')}>
+                <MemberField id="calc-member" value={memberNo} onChange={setMemberNo} onSelect={handleMemberSelect} digitsOnly ariaLabel={t('Member number')} />
+              </Field>
+              {selectedMember ? (
+                <div className="cx-member">
+                  <strong>{selectedMember.name}</strong>
+                  <span>{t('Salary')} {rupees2(selectedMember.basicPay)}</span>
+                  <span>{t('Eligible')} {eligibilityUnavailable ? t('Unavailable') : rupees2(selectedMember.eligibleAmount)}</span>
                 </div>
-              </Reveal>
-            </>
-          )}
+              ) : null}
+            </More>
+          </section>
+
+          <section className="lc-result" aria-live="polite">
+            {!calculation ? (
+              <Waiting icon={<CalcIcon size={24} strokeWidth={1.5} />} text={t('Enter the amount, rate and months to see the EMI.')} />
+            ) : (
+              <>
+                <div className="lc-hero">
+                  <div className="lc-ring">
+                    <svg width="170" height="170" viewBox="0 0 170 170" role="img" aria-label={t('Principal versus interest')}>
+                      <circle cx="85" cy="85" r="68" className="lc-ring-bg" />
+                      <circle cx="85" cy="85" r="68" className="lc-ring-fg" strokeDasharray={`${ringLen} ${RING - ringLen}`} transform="rotate(-90 85 85)" />
+                    </svg>
+                    <div className="lc-ring-mid"><span>{t('Interest')}</span><b>{interestPct}%</b></div>
+                  </div>
+                  <div className="lc-emi">
+                    <span className="lc-emi-label">{t('Monthly EMI')}</span>
+                    <span className="lc-emi-value">{rupees2(calculation.emi)}</span>
+                    <span className="lc-emi-sub">{`${months} ${t('months at')} ${annualRate}%`}</span>
+                  </div>
+                </div>
+                <div className="lc-tiles">
+                  <div><span>{t('Principal')}</span><b>{rupees2(p)}</b></div>
+                  <div><span>{t('Total interest')}</span><b className="is-accent">{rupees2(calculation.totalInterest)}</b></div>
+                  <div><span>{t('Total payable')}</span><b>{rupees2(calculation.totalAmount)}</b></div>
+                </div>
+              </>
+            )}
+          </section>
         </div>
+
+        {calculation ? (
+          <Reveal title={t('Detail')} meta={`${months} ${t('installments')}`}>
+            <div className="cx-group">
+              <TabSeg<View> label={t('Detail view')} value={view} onChange={setView}
+                options={[{ value: 'schedule', label: t('Schedule') }, { value: 'compare', label: t('Compare loan types') }]} />
+
+              {view === 'schedule' && (
+                <DataTable label={t('Repayment schedule')} rows={calculation.monthlyBreakdown} cols={[
+                  { key: 'month', label: '#', strong: true },
+                  { key: 'emi', label: t('Installment'), num: true, render: (x) => rupees2(x.emi) },
+                  { key: 'principal', label: t('Principal'), num: true, muted: true, render: (x) => rupees2(x.principal) },
+                  { key: 'interest', label: t('Interest'), num: true, render: (x) => rupees2(x.interest) },
+                  { key: 'balance', label: t('Balance'), num: true, muted: true, render: (x) => rupees2(x.balance) },
+                ]} />
+              )}
+
+              {view === 'compare' && (
+                comparison.length > 0 ? (
+                  <div className="cx-cards">
+                    {comparison.map((c) => (
+                      <div key={c.loanType} className="cx-card">
+                        <div className="cx-card-head"><strong>{c.loanType}</strong><span>{c.rate}%</span></div>
+                        <div className="cx-card-figure">{rupees2(c.emi)}</div>
+                        <div className="cx-card-line"><span>{t('Amount')}</span><b>{rupees2(c.adjustedAmount)}</b></div>
+                        <div className="cx-card-line"><span>{t('Months')}</span><b>{c.adjustedTenure}</b></div>
+                        <div className="cx-card-line"><span>{t('Interest')}</span><b>{rupees2(c.totalInterest)}</b></div>
+                        <div className="cx-card-line"><span>{t('Total')}</span><b>{rupees2(c.totalAmount)}</b></div>
+                      </div>
+                    ))}
+                  </div>
+                ) : <Waiting icon={<CalcIcon size={24} strokeWidth={1.5} />} text={t('No loan types to compare.')} />
+              )}
+            </div>
+          </Reveal>
+        ) : null}
       </div>
     </div>
   );

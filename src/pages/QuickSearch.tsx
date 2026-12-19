@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, CornerDownLeft, User as UserIcon, LogOut, AppWindow, Star, Moon, Sun, RefreshCw, Maximize2, Calculator, Wallet } from 'lucide-react';
+import { Search, CornerDownLeft, User as UserIcon, LogOut, AppWindow, Star, Moon, Sun, RefreshCw, Maximize2, Calculator, Wallet, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useAuth } from '../auth/context/AuthContext';
@@ -10,6 +10,7 @@ import { ACTION_ROUTE_MAP, isActionAllowed } from '../config/menuActions';
 import { readSearchUsage, recordSearchPick, usageBoost, type UsageMap } from '../services/uiPrefs';
 import { apiService } from '../services/api';
 import { sendQuickOpen } from '../utils/quickOpen';
+import { askKova, type KovaAnswer } from '../service/Utility/KovaAI/lib/kovaApi';
 import { setTheme } from '../store/slices/themeSlice';
 import type { RootState } from '../store';
 import { tLabel } from '../i18n';
@@ -283,6 +284,17 @@ const QuickSearch: React.FC = () => {
   const term = prefix ? prefix[2]!.trim() : raw;
   const q = term.toLowerCase();
   const calcResult = mode === 'all' ? calculate(raw) : null;
+  // Kova AI (ES-1184): "/kova question" asks it directly; a search that finds nothing offers to ask it. Slower than search, so never the default.
+  const kovaMatch = /^\/kova(?:\s+(.*))?$/i.exec(raw);
+  const kovaQuestion = kovaMatch ? (kovaMatch[1] ?? '').trim() : '';
+  const [kova, setKova] = useState<{ question: string; answer: KovaAnswer | null } | null>(null);
+  useEffect(() => { setKova(null); }, [raw]);
+  const askKovaNow = useCallback(async (question: string) => {
+    if (!question) return;
+    setKova({ question, answer: null });
+    const answer = await askKova(question);
+    setKova((cur) => (cur && cur.question === question ? { question, answer } : cur));
+  }, []);
 
   // Members: only from 2 characters, debounced, and the newest answer wins.
   useEffect(() => {
@@ -403,6 +415,13 @@ const QuickSearch: React.FC = () => {
       return out;
     }
 
+    const kovaRow = (question: string): Row => ({
+      kind: 'calc', id: 'KOVA', title: question ? `${t('Ask Kova AI')}: ${question}` : t('Ask Kova AI'),
+      hint: question ? t('Enter asks Kova AI. It can take a few seconds.') : t('Type your question after /kova'), icon: <Sparkles size={15} />,
+      run: () => { void askKovaNow(question); },
+    });
+    if (kovaMatch) return [{ label: 'Kova AI', list: [kovaRow(kovaQuestion)] }];
+
     const hits = scored(allItems, 6);
     // Every kind keeps its share, so many matching windows can never push the members out of the list.
     const nMembers = Math.min(members.length, 4);
@@ -419,9 +438,10 @@ const QuickSearch: React.FC = () => {
       };
       return [{ label: t('Calculator'), list: [calcRow] }, ...(list.length ? [{ label: t('Best matches'), list }] : [])];
     }
+    if (!list.length && raw.length >= 3 && !membersLoading && !accountsLoading) return [{ label: t('Nothing matched'), list: [kovaRow(raw)] }];
     return [{ label: t('Best matches'), list }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, mode, calcResult, raw, allItems, windowItems, commandItems, usage, members, accounts, favs, recentMembers, pinnedPeople, look.showFrequent, look.showMembers, interfaceMode, t]);
+  }, [q, mode, calcResult, raw, allItems, windowItems, commandItems, usage, members, accounts, favs, recentMembers, pinnedPeople, look.showFrequent, look.showMembers, interfaceMode, t, kovaMatch?.[0], kovaQuestion, membersLoading, accountsLoading, askKovaNow]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.list), [groups]);
   const activeIdx = activeId ? Math.max(0, flat.findIndex((r) => r.id === activeId)) : 0;
@@ -581,7 +601,7 @@ const QuickSearch: React.FC = () => {
       const main = acts[actIdx] ?? acts[0];
       return `${main ? `Enter: ${main.label}` : ''}${acts.length > 1 ? ' · ←/→ other actions · Ctrl+Enter: ' + acts[1]!.label : ''} · Ctrl+D pins`;
     }
-    if (row.kind === 'calc') return t('Enter copies the result');
+    if (row.kind === 'calc') return row.id === 'KOVA' ? t('Enter asks Kova AI') : t('Enter copies the result');
     return t('Enter opens · Ctrl+D pins');
   };
 
@@ -757,6 +777,22 @@ const QuickSearch: React.FC = () => {
             </div>
           ))}
         </div>
+
+        {kova ? (
+          <div className="px-4 py-3 border-t border-slate-100 text-sm text-slate-700 dark:border-zinc-700 dark:text-zinc-200" style={{ maxHeight: 220, overflowY: 'auto' }}>
+            {!kova.answer ? <span className="text-slate-400">{t('Kova AI is thinking…')}</span>
+              : kova.answer.kind === 'message' ? kova.answer.text
+              : kova.answer.result.status === 'ok' ? (
+                <div>
+                  <div className="font-medium">{kova.answer.result.title} · {kova.answer.result.totalRows} {t('row(s)')}</div>
+                  {kova.answer.result.rows.slice(0, 5).map((r, i) => <div key={i} className="truncate text-xs text-slate-500">{kova.answer && kova.answer.kind === 'result' && kova.answer.result.status === 'ok' ? kova.answer.result.columns.slice(0, 4).map((c) => String(r[c.key] ?? '')).join(' · ') : ''}</div>)}
+                  <button type="button" className="mt-1 text-xs text-emerald-600 cursor-pointer border-0 bg-transparent p-0" onClick={() => { try { localStorage.setItem('kova-pending-question', JSON.stringify({ q: kova.question, ts: Date.now() })); } catch { /* storage unavailable */ } openRoute('KOVA_AI'); }}>{t('Open the full result in Kova AI')}</button>
+                </div>
+              )
+              : kova.answer.result.status === 'needs_input' ? kova.answer.result.missing.map((m) => <div key={m.param}>{m.question}</div>)
+              : kova.answer.result.message}
+          </div>
+        ) : null}
 
         <div className="px-4 py-2 border-t border-slate-100 text-[11px] leading-snug text-slate-400 dark:border-zinc-700">
           {note ? <div className="text-emerald-600 dark:text-emerald-400">{note}</div> : null}

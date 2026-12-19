@@ -1,0 +1,41 @@
+/* Loan Calculator layout: inputs card + dark result panel. Scoped to .lc-win so shared calc kit is untouched. */
+.lc-win .lc-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 24px 24px; overflow: auto; }
+.lc-win .lc-top { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: stretch; }
+
+.lc-win .lc-inputs { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding: 24px; background: var(--aw-surface); border: 1px solid var(--aw-border); border-radius: 20px; box-shadow: var(--aw-shadow); }
+.lc-win .lc-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lc-win .lc-label { color: var(--aw-muted); font-size: calc(var(--type-label-size) + 1px); font-weight: 500; }
+.lc-win .lc-hint { margin: 0; color: var(--aw-muted); font-size: var(--type-supporting-size); line-height: 1.4; }
+
+.lc-win .lc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lc-win .lc-chip { min-height: 36px; padding: 0 16px; color: var(--aw-text); font-size: var(--type-field-size); font-weight: 600; background: var(--aw-surface); border: 1.5px solid var(--aw-border-strong); border-radius: 999px; cursor: pointer; transition: border-color .16s cubic-bezier(.32, .72, 0, 1), background-color .16s cubic-bezier(.32, .72, 0, 1), color .16s; }
+.lc-win .lc-chip:hover { border-color: var(--aw-accent); }
+.lc-win .lc-chip.is-on { color: #fff; background: var(--aw-accent); border-color: var(--aw-accent); }
+.lc-win .lc-chip:focus-visible { outline: 3px solid var(--aw-focus); outline-offset: 2px; }
+
+.lc-win .lc-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 8px 0 2px; border-radius: 3px; background: var(--aw-border-strong); outline: none; }
+.lc-win .lc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--aw-accent); border: 3px solid var(--aw-surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); cursor: pointer; }
+.lc-win .lc-range:focus-visible { outline: 3px solid var(--aw-focus); outline-offset: 4px; }
+.lc-win .lc-range-ends { display: flex; justify-content: space-between; color: var(--aw-muted); font-size: var(--type-supporting-size); font-variant-numeric: tabular-nums; }
+
+/* Result panel stays dark in both themes. */
+.lc-win .lc-result { display: flex; flex-direction: column; justify-content: center; gap: 24px; min-width: 0; padding: 28px; color: #fff; background: #0f2a33; border-radius: 20px; box-shadow: var(--aw-shadow); }
+.lc-win .lc-hero { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.lc-win .lc-ring { position: relative; width: 170px; height: 170px; flex: none; }
+.lc-win .lc-ring-bg, .lc-win .lc-ring-fg { fill: none; stroke-width: 18; }
+.lc-win .lc-ring-bg { stroke: #2a4a55; }
+.lc-win .lc-ring-fg { stroke: #5eead4; transition: stroke-dasharray .3s cubic-bezier(.32, .72, 0, 1); }
+.lc-win .lc-ring-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.lc-win .lc-ring-mid span { color: #b6cdd4; font-size: 12px; }
+.lc-win .lc-ring-mid b { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lc-win .lc-emi { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lc-win .lc-emi-label { color: #b6cdd4; font-size: var(--type-field-size); font-weight: 500; }
+.lc-win .lc-emi-value { font-size: clamp(30px, 3.4vw, 46px); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.lc-win .lc-emi-sub { color: #b6cdd4; font-size: var(--type-field-size); font-variant-numeric: tabular-nums; }
+.lc-win .lc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.lc-win .lc-tiles > div { display: flex; flex-direction: column; gap: 4px; padding: 14px; background: #173b46; border-radius: 12px; }
+.lc-win .lc-tiles span { color: #b6cdd4; font-size: var(--type-supporting-size); }
+.lc-win .lc-tiles b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lc-win .lc-tiles b.is-accent { color: #5eead4; }
+
+@media (max-width: 860px) { .lc-win .lc-top { grid-template-columns: minmax(0, 1fr); } }

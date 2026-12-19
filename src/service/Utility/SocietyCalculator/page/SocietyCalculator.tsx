@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Banknote, Calculator as CalcIcon, Gavel, Landmark, PiggyBank, RefreshCw, ShieldCheck, TrendingDown, Users } from 'lucide-react';
+import '../../../../components/calc/calcModern.css';
 import { apiService } from '../../../../services/api';
 import { fetchWorkingDay } from '../../../../hooks/useWorkingDay';
 import { EyeButton, Notice } from '../../../../components/calc/CalcKit';
@@ -72,7 +73,7 @@ const SocietyCalculator: React.FC = () => {
   const groups = Array.from(new Set(TABS.map((x) => x.group)));
 
   return (
-    <div className="app-window aw-calm calc-win cx-with-rail">
+    <div className="app-window aw-calm calc-win cx-with-rail sc-win">
       <div className="aw-header aw-ambient">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Society Calculator')}</h1>

@@ -158,6 +158,7 @@ export const ACTION_ROUTE_MAP: Record<string, { route: string; electronMethod: s
   'SUPPORT_DESK': { route: '/utility/support-desk', electronMethod: 'openNewWindow' },
   'SYSTEM_UPDATE': { route: '/utility/system-update', electronMethod: 'openNewWindow' },
   'SOCIETY_CALENDAR': { route: '/utility/society-calendar', electronMethod: 'openNewWindow' },
+  'KOVA_AI': { route: '/utility/kova-ai', electronMethod: 'openNewWindow' },
   // Help Routes
   'ABOUT': { route: '/help/about', electronMethod: 'openNewWindow' },
   'CONTENTS': { route: '/help/contents', electronMethod: 'openNewWindow' },
@@ -177,7 +178,7 @@ export const ACTION_ROUTE_MAP: Record<string, { route: string; electronMethod: s
 // with no menu concept (File menu), and app-chrome every user must always
 // reach. Kept out of ACTION_ROUTE_MAP filtering below via this exclusion set
 // rather than by omission, so it's explicit and easy to audit.
-const NEVER_GATED = new Set(['SETTINGS', 'MY_PROFILE', 'TWOFA_SETTINGS', 'SAVE', 'CANCEL', 'DELETE', 'REFRESH', 'PRINT', 'EXIT', 'REPLAY_TOUR', 'HOW_IT_WORKS', 'GETTING_STARTED', 'WHATS_NEW']);
+const NEVER_GATED = new Set(['KOVA_AI', 'SETTINGS', 'MY_PROFILE', 'TWOFA_SETTINGS', 'SAVE', 'CANCEL', 'DELETE', 'REFRESH', 'PRINT', 'EXIT', 'REPLAY_TOUR', 'HOW_IT_WORKS', 'GETTING_STARTED', 'WHATS_NEW']);
 
 /** route path -> action code, for enforcing access when a window is opened
  * directly (e.g. via IPC deep link) rather than clicked from the Navbar. */

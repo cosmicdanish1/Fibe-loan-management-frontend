@@ -57,7 +57,8 @@ describe('Settings window', () => {
     renderPage();
     await waitFor(() => expect(api.getUserPreferences).toHaveBeenCalled());
     const text = document.body.textContent || '';
-    for (const tab of ['Notifications', 'Approvers', 'AI Assistant', 'Forgot Password']) expect(text).not.toContain(tab);
+    for (const tab of ['Notifications', 'Approvers', 'Forgot Password']) expect(text).not.toContain(tab);
+    // The AI Assistant section is open to every user now (each within their own rights); its admin-only parts are guarded inside it.
   });
 
   it('a failed preferences load does not break the window', async () => {

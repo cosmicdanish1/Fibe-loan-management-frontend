@@ -264,6 +264,7 @@ export const navConfig: NavItem[] = [
       { title: tLabel('Notification Centre'), action: 'NOTIFICATION_CENTRE' },
       { title: tLabel('Support Desk'), action: 'SUPPORT_DESK' },
       { title: tLabel('Society Calendar'), action: 'SOCIETY_CALENDAR' },
+      { title: tLabel('Kova AI'), action: 'KOVA_AI' },
       { title: tLabel('System Update'), action: 'SYSTEM_UPDATE' },
     ]
   },
