@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resultToCsv, groupChats, rowsToTurns, type KovaResult } from '../../../src/service/Utility/KovaAI/lib/kovaApi';
+import { resultToCsv, groupChats, rowsToTurns, refusalText, type KovaResult } from '../../../src/service/Utility/KovaAI/lib/kovaApi';
 
 const ok = (rows: Array<Record<string, unknown>>): Extract<KovaResult, { status: 'ok' }> => ({
   status: 'ok', tool: 'member_search', title: 'Members', totalRows: rows.length, truncated: false, args: {},
@@ -54,5 +54,17 @@ describe('Kova AI Ask-button preferences', () => {
     expect(kovaAskHiddenForMe('MEMBER_LEDGER_REPORT')).toBe(true);
     setKovaAskHidden('MEMBER_LEDGER_REPORT', false);
     expect(kovaAskHiddenForMe('MEMBER_LEDGER_REPORT')).toBe(false);
+  });
+});
+
+describe('server refusals reach the person (ES-1209)', () => {
+  it('429 and 503 with a plain sentence are shown, anything else is not', () => {
+    const msg = 'The AI model needs about 3.1 GB of memory, more than the 2 GB allowed in the AI settings. Ask your administrator.';
+    expect(refusalText({ status: 503, message: msg })).toBe(msg);
+    expect(refusalText({ response: { status: 429, data: { message: 'You reached the limit of 30 AI questions per hour. Try again later.' } } })).toMatch(/limit of 30/);
+    expect(refusalText({ status: 500, message: 'boom' })).toBeNull();
+    expect(refusalText({ status: 503 })).toBeNull();
+    expect(refusalText({ status: 503, message: 'x'.repeat(500) })).toBeNull();
+    expect(refusalText(undefined)).toBeNull();
   });
 });

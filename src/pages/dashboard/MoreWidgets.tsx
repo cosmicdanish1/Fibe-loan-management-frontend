@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useDashLoad } from '../../services/dashCache';
 import { ArrowUp, ArrowDown } from 'lucide-react';
 import dayjs from 'dayjs';
 import apiService from './dashApi';
@@ -29,15 +30,17 @@ export const TopDefaultersWidget: React.FC<{ onOpen: Open }> = ({ onOpen }) => {
   const { t } = useTranslation();
   const [data, setData] = useState<{ rows: any[]; total: number } | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getDefaulterList(0, 5, 0).then(res => {
-      if (cancelled) return;
+  useDashLoad(
+    'defaultersTop5',
+    () => apiService.getDefaulterList(0, 5, 0),
+    res => {
       if (!res.success) { setError(true); return; }
+      setError(false);
       setData(unwrap(res.data));
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 10 * 60_000, tags: ['loans', 'demand'] },
+  );
 
   const worst = data?.rows[0];
   return (
@@ -49,7 +52,7 @@ export const TopDefaultersWidget: React.FC<{ onOpen: Open }> = ({ onOpen }) => {
           <Headline
             value={<><CountUp value={Number(worst.monthsOverdue) || 0} /><small>{t('months')}</small></>}
             caption={t('Longest overdue')}
-            pill={<span className="aw-pill tone-danger">{t('Top {{1}}', { 1: data.rows.length })}</span>} />
+            pill={<span className="aw-pill tone-muted">{t('Top {{1}}', { 1: data.rows.length })}</span>} />
           <div className="aw-rows">
             {data.rows.map((d, i) => (
               <div key={d.loanCaseNo ?? i} className="aw-row" style={{ alignItems: 'center', gap: 10 }}>
@@ -78,17 +81,20 @@ export const TodayCashFlowWidget: React.FC<{ onOpen: Open }> = ({ onOpen }) => {
   const { t } = useTranslation();
   const [day, setDay] = useState<{ receipts: number; payments: number; opening: number } | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getCashBookReport(dayjs().format('YYYY-MM-DD')).then(res => {
-      if (cancelled) return;
+  const today = dayjs().format('YYYY-MM-DD');
+  useDashLoad(
+    `cashBook:${today}`,
+    () => apiService.getCashBookReport(today),
+    res => {
       const d: any = res && res.success ? ((res.data as any)?.data ?? res.data) : null;
       if (d && typeof d === 'object' && 'closingBalance' in d) {
+        setError(false);
         setDay({ receipts: Number(d.totalReceipts) || 0, payments: Number(d.totalPayments) || 0, opening: Number(d.openingBalance) || 0 });
       } else setError(true);
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 2 * 60_000, tags: ['cash', 'vouchers', 'dayend'] },
+  );
 
   const net = day ? day.receipts - day.payments : 0;
   const max = day ? Math.max(day.receipts, day.payments, 1) : 1;
@@ -137,15 +143,19 @@ export const DisbursedThisMonthWidget: React.FC<{ onOpen: Open }> = ({ onOpen })
   const { t } = useTranslation();
   const [data, setData] = useState<{ rows: any[]; total: number } | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getNewLoanDisbursed(dayjs().startOf('month').format('YYYY-MM-DD'), dayjs().format('YYYY-MM-DD')).then(res => {
-      if (cancelled) return;
+  const from = dayjs().startOf('month').format('YYYY-MM-DD');
+  const to = dayjs().format('YYYY-MM-DD');
+  useDashLoad(
+    `disbursed:${from}:${to}`,
+    () => apiService.getNewLoanDisbursed(from, to),
+    res => {
       if (!res.success) { setError(true); return; }
+      setError(false);
       setData(unwrap(res.data));
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 10 * 60_000, tags: ['loans'] },
+  );
 
   const amount = (data?.rows ?? []).reduce((s, l) => s + (Number(l.loanAmount) || 0), 0);
   const latest = (data?.rows ?? []).slice(0, 4);
@@ -157,7 +167,7 @@ export const DisbursedThisMonthWidget: React.FC<{ onOpen: Open }> = ({ onOpen })
         <>
           <Headline value={<CountUp value={amount} format={short} />}
             caption={<>{data.rows.length} {data.rows.length === 1 ? t('loan in') : t('loans in')} {dayjs().format('MMMM')}</>}
-            pill={<span className="aw-pill tone-success">{t('Paid out')}</span>} />
+            pill={<span className="aw-pill tone-muted">{t('Paid out')}</span>} />
           <div className="aw-rows">
             {latest.map((l, i) => (
               <div key={l.loanCaseNo ?? i} className="aw-row" style={{ alignItems: 'center', gap: 10 }}>
@@ -196,7 +206,7 @@ export const RdDuesWidget: React.FC<{ state: SummaryState; onOpen: Open }> = ({ 
               <div className="dash-viz">
                 <HalfGauge width={124} percent={pct} color={pct >= 90 ? 'var(--aw-success)' : pct >= 60 ? 'var(--aw-warning)' : 'var(--aw-danger)'} ariaLabel={`${pct.toFixed(0)} percent of this month's RD instalments collected`} />
                 <div className="aw-rows">
-                  <LegendRow color="var(--aw-info, var(--aw-accent))" label={t('Expected')} value={money(d.expected)} />
+                  <LegendRow color="var(--aw-border-strong)" label={t('Expected')} value={money(d.expected)} />
                   <LegendRow color="var(--aw-success)" label={t('Collected')} value={money(d.paid)} />
                   <LegendRow color="var(--aw-danger)" label={t('Pending')} value={money(pending)} />
                 </div>
@@ -221,16 +231,18 @@ export const WaitingApprovalWidget: React.FC<{ state: SummaryState; onOpen: Open
   const { t } = useTranslation();
   const [vouchers, setVouchers] = useState<{ count: number; amount: number } | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getPendingVouchers().then(res => {
-      if (cancelled) return;
+  useDashLoad(
+    'pendingVouchers',
+    () => apiService.getPendingVouchers(),
+    res => {
       if (res.success && Array.isArray(res.data)) {
+        setError(false);
         setVouchers({ count: res.data.length, amount: res.data.reduce((s: number, v: any) => s + (Number(v.amount) || 0), 0) });
       } else setError(true);
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 90_000, tags: ['vouchers'] },
+  );
 
   const apps = state.summary?.applications ?? null;
   const loading = vouchers === null || state.loading;
@@ -247,7 +259,7 @@ export const WaitingApprovalWidget: React.FC<{ state: SummaryState; onOpen: Open
       ) : (
         <>
           <Headline value={<CountUp value={total} />} caption={t('Items waiting')}
-            pill={<span className="aw-pill tone-info">{t('Needs action')}</span>} />
+            pill={<span className="aw-pill tone-muted">{t('Needs action')}</span>} />
           <div className="aw-rows">
             {items.map(x => <LegendRow key={x.label} color={x.color} label={x.label} sub={short(x.amount)} value={x.count.toLocaleString('en-IN')} />)}
           </div>
@@ -270,16 +282,18 @@ export const LastBackupWidget: React.FC<{ onOpen: Open }> = ({ onOpen }) => {
   const { t } = useTranslation();
   const [list, setList] = useState<any[] | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getBackupList().then(res => {
-      if (cancelled) return;
+  useDashLoad(
+    'backupList',
+    () => apiService.getBackupList(),
+    res => {
       const rows: any[] | null = Array.isArray(res.data) ? res.data : Array.isArray((res.data as any)?.data) ? (res.data as any).data : null;
       if (!res.success || rows === null) { setError(true); return; }
+      setError(false);
       setList([...rows].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 15 * 60_000, tags: ['backup'] },
+  );
 
   const last = list?.[0];
   const age = last ? dayjs().startOf('day').diff(dayjs(last.createdAt).startOf('day'), 'day') : null;

@@ -2164,6 +2164,10 @@ ipcMain.on('renderer-logs', (_event, entries) => {
     .replace(/(["']?\b(?:[\w-]*(?:password|passwd|token|secret)|otp|pin|mpin|auth[-_ ]?code|x-auth-code)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;}"']+)/gi, '$1"[REDACTED]"')
     .replace(/("?aadhaar"?\s*[:=]\s*)"?\d{4}\s?\d{4}\s?\d{4}"?/gi, '$1"[REDACTED]"')
     .replace(/("?pan"?\s*[:=]\s*)"?[A-Z]{5}\d{4}[A-Z]"?/gi, '$1"[REDACTED]"')
+    // ES-1155: same extra patterns as the backend list (src/common/logging/redact.ts): bank account / card, phone, Authorization
+    .replace(/(["']?\b(?:[\w-]*(?:bank[-_ ]?acc\w*|card[-_ ]?(?:no|number)))["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;}"']+)/gi, '$1"[REDACTED]"')
+    .replace(/(["']?\b(?:[\w-]*(?:mobile|phone|mob[-_ ]?no|contact[-_ ]?no|whatsapp))["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;}"']+)/gi, '$1"[REDACTED]"')
+    .replace(/(["']?authorization["']?\s*[:=]\s*)(?!"?Bearer\s)(?:Basic\s+[^\s&,;}"']+|"[^"]*"|'[^']*'|[^\s&,;}"']+)/gi, '$1"[REDACTED]"')
     .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/g, 'Bearer [REDACTED]');
   const lines = redact(entries
     .map((e: any) => `[${e.timestamp}] [${e.level}] [${e.route}] ${e.message}${e.data ? ' ' + JSON.stringify(e.data) : ''}`)

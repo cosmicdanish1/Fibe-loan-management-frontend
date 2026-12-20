@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { CheckCircle2, ArrowUp, ArrowDown } from 'lucide-react';
 import dayjs from 'dayjs';
 import apiService from './dashApi';
 import { WidgetCard, Headline, CardFoot, ErrorNote, Loading, money, TONE_ACCENT, TONE_INFO, TONE_WARNING, TONE_SUCCESS } from './AnalyticsWidgets';
-import { Donut, HalfGauge, Sparkline, LegendRow, CountUp, type Slice } from './DashCharts';
+import { Donut, HalfGauge, TrendChart, LegendRow, CountUp, dangerTone, rankColors, type Slice } from './DashCharts';
 import { useTranslation } from 'react-i18next';
+import { useDashLoad } from '../../services/dashCache';
 import { tLabel } from '../../i18n';
 
 // ─── Shared data ─────────────────────────────────────────────────────────────
@@ -34,17 +35,18 @@ export const loadWithRetry = async <T,>(run: () => Promise<T>, ok: (r: T) => boo
 export interface SummaryState { summary: DashboardSummary | null; loading: boolean; failed: boolean }
 
 /** Loads the one summary call that feeds most of the new widgets. */
-export const useDashboardSummary = (reloadKey = 0): SummaryState => {
+export const useDashboardSummary = (): SummaryState => {
   const [state, setState] = useState<SummaryState>({ summary: null, loading: true, failed: false });
-  useEffect(() => {
-    let cancelled = false;
-    loadWithRetry(() => apiService.getDashboardSummary(), r => !!(r.success && r.data)).then(res => {
-      if (cancelled) return;
+  useDashLoad(
+    'summary',
+    () => loadWithRetry(() => apiService.getDashboardSummary(), r => !!(r.success && r.data)),
+    res => {
       if (res.success && res.data) setState({ summary: res.data as DashboardSummary, loading: false, failed: false });
       else setState({ summary: null, loading: false, failed: true });
-    }).catch(() => { if (!cancelled) setState({ summary: null, loading: false, failed: true }); });
-    return () => { cancelled = true; };
-  }, [reloadKey]);
+    },
+    () => setState({ summary: null, loading: false, failed: true }),
+    { maxAge: 3 * 60_000, tags: ['members', 'loans', 'deposits', 'demand'] },
+  );
   return state;
 };
 
@@ -71,14 +73,13 @@ export const PendingVouchersWidget: React.FC<{ onOpen: (route: string) => void }
   const { t } = useTranslation();
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getPendingVouchers().then(res => {
-      if (cancelled) return;
-      if (res.success && Array.isArray(res.data)) setRows(res.data); else setError(true);
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+  useDashLoad(
+    'pendingVouchers',
+    () => apiService.getPendingVouchers(),
+    res => { if (res.success && Array.isArray(res.data)) { setError(false); setRows(res.data); } else setError(true); },
+    () => setError(true),
+    { maxAge: 90_000, tags: ['vouchers'] },
+  );
 
   const total = (rows ?? []).reduce((s, v) => s + (Number(v.amount) || 0), 0);
   return (
@@ -119,19 +120,20 @@ export const CashPositionWidget: React.FC = () => {
   const { t } = useTranslation();
   const [days, setDays] = useState<{ date: string; opening: number; closing: number; receipts: number; payments: number }[] | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    loadWithRetry(() => apiService.getDashboardCashTrend(7), r => !!(r.success && Array.isArray((r.data as any)?.data ?? r.data))).then(res => {
-      if (cancelled) return;
+  useDashLoad(
+    'cashTrend7',
+    () => loadWithRetry(() => apiService.getDashboardCashTrend(7), r => !!(r.success && Array.isArray((r.data as any)?.data ?? r.data))),
+    res => {
       const rows: any[] = res && res.success ? ((res.data as any)?.data ?? res.data) : [];
       const list = (Array.isArray(rows) ? rows : []).map(r => ({
         date: String(r.date), opening: Number(r.opening) || 0, closing: Number(r.closing) || 0,
         receipts: Number(r.receipts) || 0, payments: Number(r.payments) || 0,
       }));
-      if (list.length === 0) setError(true); else setDays(list);
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+      if (list.length === 0) setError(true); else { setError(false); setDays(list); }
+    },
+    () => setError(true),
+    { maxAge: 90_000, tags: ['cash', 'vouchers', 'dayend'] },
+  );
 
   const today = days?.[days.length - 1];
   const first = days?.[0];
@@ -150,7 +152,9 @@ export const CashPositionWidget: React.FC = () => {
                 {change >= 0 ? <ArrowUp size={10} /> : <ArrowDown size={10} />} {short(Math.abs(change))} in {days.length} days
               </span>
             )} />
-          <Sparkline values={days.map(d => d.closing)} ariaLabel="Closing cash balance, last 7 days" />
+          <TrendChart
+            points={days.map(d => ({ value: d.closing, label: d.date === dayjs().format('YYYY-MM-DD') ? t('Today') : dayjs(d.date).format('ddd'), title: dayjs(d.date).format('ddd, D MMM') }))}
+            format={money} ariaLabel="Closing cash balance, last 7 days" />
           <CardFoot>
             <span>{t('Receipts')} {dayLabel} <strong style={{ color: 'var(--aw-success)' }}>{money(today.receipts)}</strong></span>
             <span>{t('Payments')} {dayLabel} <strong style={{ color: 'var(--aw-danger)' }}>{money(today.payments)}</strong></span>
@@ -167,16 +171,17 @@ export const DayEndStatusWidget: React.FC<{ onOpen: (route: string) => void }> =
   const { t } = useTranslation();
   const [info, setInfo] = useState<{ date: string; flag: string; opening: number; closing: number } | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    apiService.request<any>('/admin/day-end/summary', { method: 'GET' }).then(res => {
-      if (cancelled) return;
+  useDashLoad(
+    'dayEndSummary',
+    () => apiService.request<any>('/admin/day-end/summary', { method: 'GET' }),
+    res => {
       const d: any = (res.data as any)?.data ?? res.data;
-      if (res.success && d && d.date) setInfo({ date: d.date, flag: String(d.dayendFlag ?? ''), opening: Number(d.openingBalance) || 0, closing: Number(d.closingBalance) || 0 });
+      if (res.success && d && d.date) { setError(false); setInfo({ date: d.date, flag: String(d.dayendFlag ?? ''), opening: Number(d.openingBalance) || 0, closing: Number(d.closingBalance) || 0 }); }
       else setError(true);
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 2 * 60_000, tags: ['dayend', 'cash'] },
+  );
 
   const behind = info ? -daysFromToday(info.date) : 0;
   const closed = info?.flag === 'Y';
@@ -218,8 +223,8 @@ export const DemandRecoveryWidget: React.FC<{ state: SummaryState }> = ({ state 
             <div className="dash-viz">
               <HalfGauge width={124} percent={pct} color={pct >= 90 ? 'var(--aw-success)' : pct >= 60 ? 'var(--aw-warning)' : 'var(--aw-danger)'} ariaLabel={`${pct.toFixed(0)} percent of this month's demand posted`} />
               <div className="aw-rows">
-                <LegendRow color="var(--aw-info, var(--aw-accent))" label={t('Demand')} value={short(d.demand)} />
-                <LegendRow color="var(--aw-success)" label={t('Posted')} value={short(d.recovered)} />
+                <LegendRow color="var(--aw-border-strong)" label={t('Demand')} value={short(d.demand)} />
+                <LegendRow color={pct >= 90 ? 'var(--aw-success)' : pct >= 60 ? 'var(--aw-warning)' : 'var(--aw-danger)'} label={t('Posted')} value={short(d.recovered)} />
                 <LegendRow color="var(--aw-danger)" label={t('Shortfall')} value={short(short_)} />
               </div>
             </div>
@@ -244,16 +249,19 @@ export const DepositsSummaryWidget: React.FC<{ state: SummaryState }> = ({ state
     <Section state={state} name="deposits" error="Could not load deposit totals">
       {d => {
         // Saving Bank is switched off by default (d.savings is null), so it is left out of the chart
-        const slices: Slice[] = [
-          { label: t('Fixed & recurring'), value: d.fixedRecurring.amount, color: 'var(--aw-accent)' },
-          ...(d.savings ? [{ label: t('Savings'), value: d.savings.amount, color: 'var(--aw-success)' }] : []),
-          { label: t('Compulsory deposit'), value: d.compulsory, color: 'var(--aw-warning)' },
+        const parts = [
+          { label: t('Fixed & recurring'), value: d.fixedRecurring.amount },
+          ...(d.savings ? [{ label: t('Savings'), value: d.savings.amount }] : []),
+          { label: t('Compulsory deposit'), value: d.compulsory },
         ];
+        // One accent in steps: the biggest share is the strongest, so the ring reads as one family.
+        const ranked = rankColors(parts.map(p => p.value));
+        const slices: Slice[] = parts.map((p, i) => ({ ...p, color: ranked[i]! }));
         const total = slices.reduce((s, x) => s + x.value, 0);
         return (
           <>
             <Headline value={short(total)} caption={t('total deposits')}
-              pill={<span className="aw-pill tone-success">{t('By type')}</span>} />
+              pill={<span className="aw-pill tone-muted">{t('By type')}</span>} />
             <div className="dash-viz">
               <Donut slices={slices} ariaLabel="Deposits by type" />
               <div className="aw-rows">
@@ -293,7 +301,7 @@ export const UpcomingMaturitiesWidget: React.FC<{ state: SummaryState }> = ({ st
         return (
           <>
             <Headline value={<CountUp value={list.length} />} caption={t('{{1}} maturing', { 1: short(total) })}
-              pill={<span className="aw-pill tone-warning">{dayjs().format('MMMM')}</span>} />
+              pill={<span className="aw-pill tone-muted">{dayjs().format('MMMM')}</span>} />
             <div style={{ display: 'flex', gap: 2 }} role="img" aria-label={t('Maturities by day of the month')}>
               {counts.map((c, i) => (
                 <span key={i} title={`${i + 1} ${dayjs().format('MMM')}: ${c}`}
@@ -347,7 +355,7 @@ export const LoanApplicationsWidget: React.FC<{ state: SummaryState; onOpen: (ro
         return (
           <>
             <Headline value={<CountUp value={a.pending.count + a.sanctioned.count} />} caption={t('Open applications')}
-              pill={<span className="aw-pill tone-info">{short(a.pending.amount + a.sanctioned.amount)}</span>} />
+              pill={<span className="aw-pill tone-muted">{short(a.pending.amount + a.sanctioned.amount)}</span>} />
             {/* Same body as the other cards: one bar split by stage, then a legend row per stage. */}
             <div>
               <div className="aw-bar" role="img" aria-label={t('Loan applications by stage')} style={{ gap: 2, background: 'transparent' }}>
@@ -378,20 +386,20 @@ export const LoanApplicationsWidget: React.FC<{ state: SummaryState; onOpen: (ro
 // ─── Overdue loans (ring chart) ──────────────────────────────────────────────
 
 const OVERDUE_BUCKETS = [
-  { label: tLabel('Under 6 months'), max: 6, color: 'var(--aw-success)' },
-  { label: tLabel('6 – 12 months'), max: 12, color: 'var(--aw-warning)' },
-  { label: tLabel('1 – 3 years'), max: 36, color: 'var(--aw-danger)' },
-  { label: tLabel('Over 3 years'), max: Infinity, color: 'var(--aw-muted)' },
+  { label: tLabel('Under 6 months'), max: 6, color: dangerTone(30) },
+  { label: tLabel('6 – 12 months'), max: 12, color: dangerTone(52) },
+  { label: tLabel('1 – 3 years'), max: 36, color: dangerTone(76) },
+  { label: tLabel('Over 3 years'), max: Infinity, color: dangerTone(100) },
 ];
 
 export const OverdueLoansWidget: React.FC = () => {
   const { t } = useTranslation();
   const [data, setData] = useState<{ counts: number[]; balance: number; total: number } | null>(null);
   const [error, setError] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getDefaulterList(0, 20000, 0).then(res => {
-      if (cancelled) return;
+  useDashLoad(
+    'defaultersAll',
+    () => apiService.getDefaulterList(0, 20000, 0),
+    res => {
       const list: any[] = Array.isArray(res.data) ? res.data : Array.isArray((res.data as any)?.data) ? (res.data as any).data : [];
       if (!res.success) { setError(true); return; }
       const counts = OVERDUE_BUCKETS.map(() => 0);
@@ -403,10 +411,12 @@ export const OverdueLoansWidget: React.FC = () => {
         counts[idx >= 0 ? idx : OVERDUE_BUCKETS.length - 1]! += 1;
       }
       const totalCount = Number((res.data as any)?.metadata?.totalCount);
+      setError(false);
       setData({ counts, balance, total: Number.isFinite(totalCount) && totalCount > 0 ? totalCount : list.length });
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 10 * 60_000, tags: ['loans', 'demand'] },
+  );
 
   return (
     <WidgetCard title={t('Overdue Loans')} tone={'var(--aw-danger)'}>
@@ -415,7 +425,7 @@ export const OverdueLoansWidget: React.FC = () => {
       ) : (
         <>
           <Headline value={<CountUp value={data.total} />} caption={t('Overdue loans')}
-            pill={<span className="aw-pill tone-danger">{t('Since last payment')}</span>} />
+            pill={<span className="aw-pill tone-muted">{t('Since last payment')}</span>} />
           <div className="dash-viz">
             <Donut ariaLabel="Overdue loans by time since last payment"
               slices={OVERDUE_BUCKETS.map((b, i): Slice => ({ label: b.label, value: data.counts[i] ?? 0, color: b.color }))} />
@@ -443,7 +453,7 @@ export const RetiringMembersWidget: React.FC<{ state: SummaryState }> = ({ state
       {r => r.count === 0 ? <ErrorNote message={t('No members retiring in the next 6 months')} /> : (
         <>
           <Headline value={<CountUp value={r.count} />} caption={t('members, soonest first')}
-            pill={<span className="aw-pill tone-danger">{t('Next 6 months')}</span>} />
+            pill={<span className="aw-pill tone-muted">{t('Next 6 months')}</span>} />
           <div className="aw-rows">
             {r.upcoming.slice(0, 5).map(m => {
               const n = daysFromToday(m.date);

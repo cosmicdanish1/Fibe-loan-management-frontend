@@ -54,7 +54,7 @@ const LicenseExpired: React.FC = () => {
         </div>
 
         <p className="text-slate-600 text-xs mt-8">
-          {t('Paper White Technology - LMS')}
+          {t('The Kova Studio - LMS')}
         </p>
       </div>
     </div>

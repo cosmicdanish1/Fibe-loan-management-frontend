@@ -136,11 +136,11 @@ const CommunicationCenter: React.FC = () => {
           type: 'info',
           title: t('{{1}} Service', { 1: selectedChannel }),
           message: `${selectedChannel} service requires activation`,
-          detail: `${selectedChannel} notifications are a paid service.\n\nTo activate, contact:\n\nPaper White Technology\nEmail: thekovain@gmail.com\nPhone: +91 7692829866\n\nOnce activated, ${selectedChannel} messages will be sent automatically.`,
+          detail: `${selectedChannel} notifications are a paid service.\n\nTo activate, contact:\n\nThe Kova Studio\nEmail: thekovain@gmail.com\nPhone: +91 7692829866\n\nOnce activated, ${selectedChannel} messages will be sent automatically.`,
           buttons: ['OK'],
         });
       } else {
-        alert(t('{{1}} service requires activation. Contact Paper White Technology.', { 1: selectedChannel }));
+        alert(t('{{1}} service requires activation. Contact The Kova Studio.', { 1: selectedChannel }));
       }
       setShowChannelPicker(false);
       setPendingSendAction(null);

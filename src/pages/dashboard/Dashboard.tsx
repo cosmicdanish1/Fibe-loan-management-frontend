@@ -5,7 +5,7 @@ import type { RootState } from '../../store';
 
 import {
   Users, BookOpen, PiggyBank, ArrowDownLeft, Printer, Database,
-  FileDown, Zap, Calendar, Plus, Command, LayoutGrid,
+  FileDown, Zap, Calendar, Plus, LayoutGrid,
   EyeOff,
   BookMarked, Building2, FilePen, Scale, Tag, Briefcase,
   FileText, ArrowLeftRight, Wallet, ArrowRightLeft, CreditCard, RotateCcw,
@@ -30,6 +30,7 @@ import { QuickLookWidget, QuickSizeWidget, QuickBehaviourWidget } from './QuickS
 import BentoGrid from './BentoGrid';
 import { loadArtConfig, saveArtConfig, resolveArt, resolveCardPicture, loadCustomArt, type ArtConfig } from './dashboardArt';
 import { useArtParallax } from './useArtParallax';
+import { wakeDashboard } from '../../services/dashCache';
 import type { CardArtChoice } from './CardArtPicker';
 import { loadLayout, saveLayout, clearLayout, DEFAULT_ROWS, DEFAULT_WIDGET_CONFIG, CARD_IDS, CARD_LABELS, type RowLayout, type WidgetConfig, type WidgetKey } from './dashboardLayout';
 import {
@@ -122,7 +123,7 @@ const SHORTCUTS = [
 
 const kbdStyle: React.CSSProperties = {
   border: '1px solid var(--aw-border-strong)', background: 'var(--aw-surface-muted)', borderRadius: 5,
-  padding: '2px 7px', fontSize: 'calc(var(--type-body-size) - 2px)', fontWeight: 700, lineHeight: 1.2, color: 'var(--aw-text)',
+  padding: '2px 7px', fontSize: 'calc(var(--type-body-size) - 2px)', fontWeight: 600, lineHeight: 1.2, color: 'var(--aw-text)',
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -250,20 +251,17 @@ const Dashboard: React.FC = () => {
   }, []);
   const hiddenIds = CARD_IDS.filter(id => !widgets[id]);
 
-  // ES-616: the cards load once when the dashboard opens, so one that failed (busy server) stayed failed for as long as
-  // the window stayed open. Bumping `reloadKey` makes every card load again: when the window comes back to the front
-  // after 5+ minutes, and every 10 minutes while it is in view.
-  const [reloadKey, setReloadKey] = useState(0);
+  // Cards keep their last answer (see services/dashCache.ts) and refresh themselves quietly, each on its own schedule:
+  // when the window comes back to the front, and once a minute while it is in view, every card checks whether its own
+  // data is older than its limit. Cards that failed earlier are tried again at the same moments.
   useEffect(() => {
-    let lastLoad = Date.now();
-    const reload = () => { lastLoad = Date.now(); setReloadKey(k => k + 1); };
-    const onVisible = () => { if (document.visibilityState === 'visible' && Date.now() - lastLoad > 5 * 60_000) reload(); };
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') reload(); }, 10 * 60_000);
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', onVisible);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', onVisible); };
+    const wake = () => wakeDashboard();
+    const timer = window.setInterval(wake, 60_000);
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', wake); window.removeEventListener('focus', wake); };
   }, []);
-  const summaryState = useDashboardSummary(reloadKey);
+  const summaryState = useDashboardSummary();
 
   const userName = useMemo(() => getCurrentUserName(), []);
   const hour = new Date().getHours();
@@ -272,7 +270,7 @@ const Dashboard: React.FC = () => {
   const cards: Record<string, React.ReactNode> = {
     fyBanner: (
             <section className="aw-card dash-fy" style={{
-              background: `radial-gradient(90% 140% at 100% 0%, color-mix(in srgb, var(--aw-accent) ${Math.round(bannerTint * 0.9)}%, transparent), transparent 62%), color-mix(in srgb, var(--aw-accent) ${bannerTint}%, var(--aw-surface))`,
+              background: `color-mix(in srgb, var(--aw-accent) ${bannerTint}%, var(--aw-surface))`,
             }}>
               <div className="dash-fy-head">
                 <div className="aw-inline" style={{ alignItems: 'center', gap: 12 }}>
@@ -305,7 +303,7 @@ const Dashboard: React.FC = () => {
     quickActions: (
             <section className="aw-card">
               <div className="aw-card-head">
-                <span className="aw-card-icon"><LayoutGrid size={14} /></span>
+                <span className="dash-tone-dot" />
                 <h2 className="aw-card-title">{t('Quick Actions')}</h2>
                 <span className="aw-meta">— one click to open</span>
                 {visibleActions.length > 0 && <span className="aw-meta" style={{ marginLeft: 'auto' }}>{t('{{1}} configured', { 1: visibleActions.length })}</span>}
@@ -336,7 +334,7 @@ const Dashboard: React.FC = () => {
     shortcuts: (
                 <section className="aw-card">
                   <div className="aw-card-head">
-                    <span className="aw-card-icon"><Command size={14} /></span>
+                    <span className="dash-tone-dot" />
                     <h2 className="aw-card-title">{t('Keyboard Shortcuts')}</h2>
                   </div>
                   <div className="aw-rows">
@@ -354,7 +352,7 @@ const Dashboard: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  <p className="aw-meta" style={{ textTransform: 'uppercase' }}>{t('Ctrl+N is wired · other shortcuts active in open forms')}</p>
+                  <p className="aw-meta" >{t('Ctrl+N is wired · other shortcuts active in open forms')}</p>
                 </section>
     ),
     activeMembers: <ActiveMembersWidget />,
@@ -423,7 +421,7 @@ const Dashboard: React.FC = () => {
 
           {anyVisible && (
             <BentoGrid rows={rows} hidden={hidden} editing={editing} art={cardArtApi}
-              onHide={id => setWidgetOn(id as WidgetKey, false)} onChange={handleLayout} renderCard={id => <React.Fragment key={reloadKey}>{cards[id] ?? null}</React.Fragment>} />
+              onHide={id => setWidgetOn(id as WidgetKey, false)} onChange={handleLayout} renderCard={id => <React.Fragment>{cards[id] ?? null}</React.Fragment>} />
           )}
 
           {/* All widgets hidden */}

@@ -71,9 +71,9 @@ const MainLayout: React.FC = () => {
             {showNavbar && <EggHuntHost />}
 
             {/* Watermark */}
-            <div className="absolute bottom-4 right-4 text-sm font-medium pointer-events-none"
-                style={{ color: textColor, opacity: 0.7 }}>
-                {t('Paper White Technology')}
+            <div className="absolute bottom-4 right-6 text-sm font-semibold whitespace-nowrap pointer-events-none select-none"
+                style={{ color: textColor, opacity: 0.85, lineHeight: 1.3, paddingBottom: 2 }}>
+                {t('The Kova Studio')}
             </div>
         </div>
     )

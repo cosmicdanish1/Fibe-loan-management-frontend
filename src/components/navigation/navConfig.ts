@@ -73,13 +73,13 @@ export const navConfig: NavItem[] = [
       { title: tLabel('RD/CD Interest (one member)'), action: 'RD_INTEREST' },
       { title: tLabel('Dividend Calculation'), action: 'DIVIDEND_CALCULATION' },
       { title: tLabel('Dividend Credit'), action: 'DIVIDEND_CREDIT' },
-      { title: tLabel('Demand Print Order'), action: 'DEMAND_PRINT_ORDER' },
+      // ES-967: Demand Print Order, Certificate Parameter Setting and Passbook Parameter Setting
+      // are hidden from the menu until the demand print, Share Certificate Printing and
+      // Passbook Printing actually read the saved layouts. Routes and code are kept.
       {
         title: tLabel('Certificate Setting and Printing'),
         submenu: [
-          { title: tLabel('Certificate Parameter Setting'), action: 'CERT_PARAM_SETTING' },
           { title: tLabel('Share Certificate Printing'), action: 'SHARE_CERT_PRINT' },
-          { title: tLabel('Passbook parameter setting'), action: 'PASSBOOK_PARAM_SETTING' },
         ]
       },
     ]

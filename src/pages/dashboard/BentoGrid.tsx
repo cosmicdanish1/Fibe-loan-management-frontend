@@ -4,7 +4,6 @@ import CardArtPicker, { type CardArtChoice } from './CardArtPicker';
 import type { RowLayout, CardLayout } from './dashboardLayout';
 import { useTranslation } from 'react-i18next';
 
-const MIN_WEIGHT = 0.35;
 /** A card is never resized narrower than this, so its content always fits. */
 const MIN_CARD_PX = 220;
 /** More than this many cards side by side would be too cramped to read. */
@@ -37,7 +36,48 @@ interface BentoGridProps {
   renderCard: (id: string) => React.ReactNode;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+// Which edge of a card is being dragged: the gap before card k, or the outer edge of the first / last card.
+type Handle = { kind: 'gap'; k: number } | { kind: 'first' } | { kind: 'last' };
+
+// Pure: give card `idx` up to `amount` px, taken from the donor cards in the order listed (nearest first).
+// A donor never goes below `min`; if the donors cannot give enough, the card simply grows less.
+const growCard = (p: number[], idx: number, amount: number, donors: number[], min: number) => {
+  let avail = 0;
+  for (const j of donors) avail += Math.max(0, (p[j] ?? 0) - min);
+  let take = Math.min(amount, avail);
+  p[idx] = (p[idx] ?? 0) + take;
+  for (const j of donors) {
+    if (take <= 0) break;
+    const s = Math.min(take, Math.max(0, (p[j] ?? 0) - min));
+    p[j] = (p[j] ?? 0) - s;
+    take -= s;
+  }
+};
+
+const range = (from: number, to: number) => {
+  const out: number[] = [];
+  if (from <= to) for (let i = from; i <= to; i++) out.push(i);
+  else for (let i = from; i >= to; i--) out.push(i);
+  return out;
+};
+
+// Pure: card widths in px after dragging `handle` by `dx` px. Space is taken from the neighbours one after
+// another, so a card can be made very large (or very small) without being blocked by its first neighbour.
+const resizeWidths = (base: number[], handle: Handle, dx: number, min: number): number[] => {
+  const p = base.slice();
+  const n = p.length;
+  if (n < 2) return p;
+  if (handle.kind === 'gap') {
+    const k = handle.k;
+    if (dx >= 0) growCard(p, k - 1, dx, range(k, n - 1), min);
+    else growCard(p, k, -dx, range(k - 1, 0), min);
+  } else if (handle.kind === 'first') {
+    if (dx <= 0) growCard(p, 0, -dx, range(1, n - 1), min);
+    else growCard(p, 1, dx, [0], min);
+  } else if (dx >= 0) growCard(p, n - 1, dx, range(n - 2, 0), min);
+  else growCard(p, n - 2, -dx, [n - 1], min);
+  return p;
+};
 
 // Pure: the layout after moving card `id` to `dest`.
 const applyMove = (rows: RowLayout[], id: string, dest: Dest): RowLayout[] => {
@@ -126,43 +166,58 @@ const BentoGrid: React.FC<BentoGridProps> = ({ rows, hidden, editing, onHide, ar
     });
     prevRects.current = next;
     animateNext.current = false;
-  });
+  }, [shown, hidden, editing]);
 
-  // ── Resize: the edge between two neighbouring cards ───────────────────────
-  const startSplit = (e: React.PointerEvent, rowId: string, aId: string, bId: string) => {
+  // ── Resize: drag the line between two cards, or the outer edge of the first / last card ──
+  // Widths are measured in real pixels at the start, so the edge follows the pointer exactly. While the
+  // pointer moves only the row's column template is touched (once per frame, no React re-render); the
+  // layout is saved when the pointer is released.
+  const startSplit = (e: React.PointerEvent, rowId: string, handle: Handle) => {
+    if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation(); // the card underneath must not start a move
     const rowEl = rowEls.current[rowId];
-    const snapshot = rows;
-    const row = snapshot.find(r => r.id === rowId);
+    const row = rows.find(r => r.id === rowId);
     if (!rowEl || !row) return;
     const visible = row.cards.filter(c => !hidden.has(c.id));
-    const total = visible.reduce((s, c) => s + c.w, 0);
-    const a = row.cards.find(c => c.id === aId);
-    const b = row.cards.find(c => c.id === bId);
-    if (!a || !b) return;
+    const cells = Array.from(rowEl.querySelectorAll<HTMLElement>(':scope > [data-bento-cell]'));
+    if (cells.length !== visible.length || cells.length < 2) return;
+    const base = cells.map(c => c.getBoundingClientRect().width || 1);
+    const pxTotal = base.reduce((sum, v) => sum + v, 0);
+    const totalW = visible.reduce((sum, c) => sum + c.w, 0);
+    // Readable minimum, but never so large that the cards could not all fit.
+    const min = Math.min(MIN_CARD_PX, pxTotal / base.length);
     const x0 = e.clientX;
-    const width = rowEl.getBoundingClientRect().width || 1;
-    const pair = a.w + b.w;
-    // Smallest weight either card may take: the readable minimum width, but never more than half the pair.
-    const lo = Math.min(Math.max(MIN_WEIGHT, (MIN_CARD_PX / width) * total), pair / 2);
-    let latest = snapshot;
+    const el = e.currentTarget as HTMLElement;
+    el.classList.add('is-active');
+    let latest = base;
+    let dxNow = 0;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      latest = resizeWidths(base, handle, dxNow, min);
+      rowEl.style.setProperty('--cols', latest.map(v => `minmax(0, ${v}fr)`).join(' '));
+    };
     const move = (ev: PointerEvent) => {
-      const na = clamp(a.w + ((ev.clientX - x0) / width) * total, lo, pair - lo);
-      const nb = pair - na;
-      latest = snapshot.map(r => r.id !== rowId ? r : {
-        ...r, cards: r.cards.map(c => c.id === aId ? { ...c, w: na } : c.id === bId ? { ...c, w: nb } : c),
-      });
-      onChange(latest, false);
+      dxNow = ev.clientX - x0;
+      if (!frame) frame = requestAnimationFrame(paint);
     };
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      if (frame) { cancelAnimationFrame(frame); paint(); }
+      el.classList.remove('is-active');
       document.body.style.cursor = '';
-      onChange(latest, true);
+      document.body.style.userSelect = '';
+      if (latest === base) return;
+      const wById = new Map(visible.map((c, i) => [c.id, (latest[i]! / pxTotal) * totalW]));
+      onChange(rows.map(r => r.id !== rowId ? r : {
+        ...r, cards: r.cards.map(c => wById.has(c.id) ? { ...c, w: wById.get(c.id)! } : c),
+      }), true);
     };
     document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
@@ -222,6 +277,10 @@ const BentoGrid: React.FC<BentoGridProps> = ({ rows, hidden, editing, onHide, ar
       if (dest && !sameDest(dest, state.dest)) {
         state.dest = dest;
         animateNext.current = true;
+        // Where the cards are right now (the window may have scrolled or resized since the last render).
+        const now = new Map<string, DOMRect>();
+        gridEl.current?.querySelectorAll<HTMLElement>('[data-bento-cell]').forEach(c => now.set(c.dataset.bentoCell!, c.getBoundingClientRect()));
+        prevRects.current = now;
         setPreview(applyMove(rows, cardId, dest));
       }
     };
@@ -315,11 +374,27 @@ const BentoGrid: React.FC<BentoGridProps> = ({ rows, hidden, editing, onHide, ar
                   </button>
                 )}
 
+                {editing && !dragId && cards.length > 1 && ci === 0 && (
+                  <div
+                    className="bento-split bento-split-edge is-first"
+                    role="separator" aria-orientation="vertical" aria-label={t('Drag to resize')}
+                    onPointerDown={e => startSplit(e, row.id, { kind: 'first' })}
+                    onDoubleClick={() => equalise(row.id)}
+                  />
+                )}
                 {editing && next && !dragId && (
                   <div
                     className="bento-split"
                     role="separator" aria-orientation="vertical" aria-label={t('Drag to resize')}
-                    onPointerDown={e => startSplit(e, row.id, card.id, next.id)}
+                    onPointerDown={e => startSplit(e, row.id, { kind: 'gap', k: ci + 1 })}
+                    onDoubleClick={() => equalise(row.id)}
+                  />
+                )}
+                {editing && !dragId && cards.length > 1 && !next && (
+                  <div
+                    className="bento-split bento-split-edge is-last"
+                    role="separator" aria-orientation="vertical" aria-label={t('Drag to resize')}
+                    onPointerDown={e => startSplit(e, row.id, { kind: 'last' })}
                     onDoubleClick={() => equalise(row.id)}
                   />
                 )}

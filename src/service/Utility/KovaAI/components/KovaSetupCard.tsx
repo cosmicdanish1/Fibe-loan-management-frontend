@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, Download, ExternalLink, RefreshCw, Server, X } from 'lucide-react';
 import { formatBytes, type KovaSetup } from '../lib/kovaApi';
+import { KovaImportBlock } from './KovaImportBlock';
+import { KovaEngineFolderBlock } from './KovaEngineFolderBlock';
 import '../page/kova.css';
 
 const openExternal = (url: string) => {
@@ -50,7 +52,7 @@ const JobBlock: React.FC<{
  */
 export const KovaSetupCard: React.FC<{
   setup: KovaSetup; checking: boolean; onCheck: () => void; isAdmin: boolean;
-  onStart?: () => void; onCancel?: () => void; onInstall?: () => void; onCancelInstall?: () => void; actionError?: string | null;
+  onStart?: () => void; onCancel?: () => void; onInstall?: (folder?: string) => void; onCancelInstall?: () => void; actionError?: string | null;
 }> = ({ setup, checking, onCheck, isAdmin, onStart, onCancel, onInstall, onCancelInstall, actionError }) => {
   const { t } = useTranslation();
   const [copied, setCopied] = useState<string | null>(null);
@@ -88,7 +90,8 @@ export const KovaSetupCard: React.FC<{
                 <>
                   <JobBlock job={installJob} label={t('Installing the AI engine')} isAdmin={isAdmin} canStart={canInstall && !installing} startText={t('Install now')}
                     note={t('About 1.8 GB from github.com/ollama/ollama. It is checked before it is used and runs only on the server.')}
-                    onStart={onInstall} onCancel={onCancelInstall} actionError={engineMissing && !modelActive ? actionError : null} />
+                    onStart={() => onInstall?.()} onCancel={onCancelInstall} actionError={engineMissing && !modelActive ? actionError : null} />
+                  {canInstall && !installing && onInstall ? <KovaEngineFolderBlock onInstall={(f) => onInstall(f)} /> : null}
                   <button type="button" className="kv-btn" onClick={() => openExternal(s.url!)}><ExternalLink size={14} strokeWidth={1.7} /> {t('Or open the download page')}</button>
                 </>
               ) : null}
@@ -101,6 +104,7 @@ export const KovaSetupCard: React.FC<{
                   <JobBlock job={setup.pull} label={t('Downloading the AI model')} isAdmin={isAdmin} canStart={canDownload && !modelActive} startText={t('Download now')}
                     blockedNote={isAdmin && engineMissing ? t('Install the AI engine first (step 1); then this button appears.') : undefined}
                     onStart={onStart} onCancel={onCancel} actionError={!engineMissing ? actionError : null} />
+                  {isAdmin && !engineMissing && !modelActive ? <KovaImportBlock onDone={onCheck} /> : null}
                 </>
               ) : null}
             </div>

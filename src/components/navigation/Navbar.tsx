@@ -51,7 +51,7 @@ const ExitConfirmationModal: React.FC<ExitConfirmationModalProps> = ({ isOpen, o
 
           <h3 className="text-xl font-bold text-gray-800 mb-2">{t('Exit Application')}</h3>
           <p className="text-gray-600 text-sm mb-8 max-w-[80%] leading-relaxed">
-            {t('Are you sure you want to exit Paper White Technology - LMS?')}
+            {t('Are you sure you want to exit The Kova Studio - LMS?')}
           </p>
 
           <div className="flex gap-4 w-full justify-center">
@@ -368,13 +368,13 @@ const Navbar: React.FC = () => {
     <div className="fixed bottom-3 left-3 z-40 pointer-events-none select-none">
       <p
         className="fz-caption font-black tracking-tight leading-none"
-        style={{ color: 'rgba(15,23,42,0.18)' }}
+        style={{ color: 'rgba(15,23,42,0.55)' }}
       >
         {t('Fibe')}
       </p>
       <p
         className="fz-micro font-bold uppercase tracking-widest leading-none mt-0.5"
-        style={{ color: 'rgba(15,23,42,0.12)' }}
+        style={{ color: 'rgba(15,23,42,0.45)' }}
       >
         {t('Loan Management')}
       </p>

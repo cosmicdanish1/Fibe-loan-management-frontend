@@ -5,7 +5,7 @@ import { downloadKovaFile, openAppWindow, type ExportFormat, type KovaResult, ty
 import { useAuth } from '../../../../auth/context/AuthContext';
 import { KovaSetupCard } from './KovaSetupCard';
 import { useKovaSetup } from '../lib/useKovaSetup';
-import { needsSetup } from '../lib/kovaApi';
+import { needsSetup, fetchLoadMine } from '../lib/kovaApi';
 import { pickSuggestions, readRecent, recordQuestion } from '../lib/kovaSuggestions';
 import '../page/kova.css';
 
@@ -72,10 +72,19 @@ const Thinking: React.FC = () => {
   // a server without a graphics card needs a minute or two for the very first answer: say so instead of looking stuck
   const [slow, setSlow] = useState(false);
   useEffect(() => { const id = window.setTimeout(() => setSlow(true), 10000); return () => window.clearTimeout(id); }, []);
+  // the AI answers in one fair line: say the place in line, or that the server is busy (ES-1209)
+  const [line, setLine] = useState<{ state: string; position: number | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const go = async () => { const r = await fetchLoadMine(); if (alive && r) setLine({ state: r.state, position: r.position }); };
+    const first = window.setTimeout(go, 2500); const id = window.setInterval(go, 3000);
+    return () => { alive = false; window.clearTimeout(first); window.clearInterval(id); };
+  }, []);
   return (
     <div className="kv-think" role="status" aria-live="polite">
       <div className="kv-think-line"><span className="kv-dot" /><span className="kv-dot" /><span className="kv-dot" /><b>{t('Working on it…')}</b></div>
       <div className="kv-shim" style={{ width: '100%' }} /><div className="kv-shim" style={{ width: '78%' }} /><div className="kv-shim" style={{ width: '56%' }} />
+      {line && (line.position || line.state === 'busy') ? <small role="status">{line.position ? t('You are number {{n}} in line.', { n: line.position }) : ''} {line.state === 'busy' ? t('The server is busy, so the AI waits for other work first.') : ''}</small> : null}
       <small>{slow ? t('Still working. The first answer after the server starts can take a minute or two on a computer without a graphics card; the next ones are much faster.') : t('The first answer after a pause can take a few seconds while the model wakes up.')}</small>
     </div>
   );

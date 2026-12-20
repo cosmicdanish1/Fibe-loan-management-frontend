@@ -1,6 +1,6 @@
 {
   "name": "electron-react-ts",
-  "version": "1.35.0",
+  "version": "1.36.0",
   "main": "dist/main/main.js",
   "scripts": {
     "predev": "node scripts/ensure-dist.js",
@@ -39,13 +39,13 @@
     "typescript",
     "vite"
   ],
-  "author": "Paper White Technology",
+  "author": "The Kova Studio",
   "license": "ISC",
   "description": "Fibe Loan Management",
   "build": {
     "appId": "com.paperwhite.fibeloan",
     "productName": "Fibe Loan Management",
-    "copyright": "Copyright © 2026 Paper White Technology",
+    "copyright": "Copyright © 2026 The Kova Studio",
     "directories": {
       "output": "release",
       "buildResources": "buildResources"

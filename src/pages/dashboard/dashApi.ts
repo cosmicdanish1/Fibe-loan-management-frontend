@@ -13,7 +13,8 @@ import apiService from '../../services/api';
  */
 const MAX_ACTIVE = 4;
 const MAX_HEAVY = 1;
-const SHARE_MS = 30_000;
+// Only long enough for two cards asking at the same moment: dashCache.ts now keeps answers, and a longer share would hand back stale data after a save.
+const SHARE_MS = 3_000;
 const RETRY_PAUSES_MS = [2000, 5000];
 
 /** Reports that scan a lot of data: they wait behind the quick calls. */

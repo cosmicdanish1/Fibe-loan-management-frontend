@@ -98,7 +98,7 @@ const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight">{t('Activate Software')}</h1>
           <p className="text-slate-400 mt-2 text-sm">
-          {t('Enter your license key to activate Fibe Loan Management by Paper White Technology')}
+          {t('Enter your license key to activate Fibe Loan Management by The Kova Studio')}
           </p>
         </div>
 

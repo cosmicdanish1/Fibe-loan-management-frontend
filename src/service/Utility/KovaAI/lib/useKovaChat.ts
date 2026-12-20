@@ -58,6 +58,9 @@ export function useKovaChat(opts: { handlePending?: boolean } = {}) {
     if (ans.kind === 'result') {
       patch(kid, { pending: false, result: ans.result });
       if (ans.chatId) setActive(ans.chatId);
+    } else if (ans.refused) {
+      // the server refused on purpose (switched off, paused, busy, a limit, too big for the memory limit): show its sentence, do not ask the help chat
+      patch(kid, { pending: false, streaming: false, message: ans.text });
     } else {
       // no tool fits: answer from the guides, streamed
       patch(kid, { pending: false, streaming: true, message: '' });

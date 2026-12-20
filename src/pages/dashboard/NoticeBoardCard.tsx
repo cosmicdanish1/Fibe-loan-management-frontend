@@ -3,6 +3,7 @@ import { message } from 'antd';
 import { Bell, Plus, X, GripVertical, AlertTriangle, Info, CheckCircle, Pin, StickyNote, Send, Lock, Megaphone } from 'lucide-react';
 import dayjs from 'dayjs';
 import apiService from '../../services/api';
+import { useDashLoad } from '../../services/dashCache';
 import { useTranslation } from 'react-i18next';
 
 // The dashboard's notice card. Two views in one card:
@@ -59,8 +60,7 @@ const NoticeBoardCard: React.FC = () => {
   // Dragged notice id, tracked outside state so drag-over doesn't re-render.
   const dragIdRef = useRef<number | null>(null);
 
-  const refreshNotices = useCallback(async () => {
-    const res = await apiService.getDashboardNotices();
+  const applyNotices = useCallback((res: any) => {
     if (res.success && Array.isArray(res.data)) {
       setNotices(res.data.map((n: any): Notice => ({
         id: n.id, title: n.title, message: n.message, type: n.type,
@@ -72,13 +72,20 @@ const NoticeBoardCard: React.FC = () => {
       })));
     }
   }, []);
+  // Notices can be posted by other people too, so this card checks again every couple of minutes; adding / deleting here refreshes it at once.
+  const refreshNotices = useDashLoad(
+    'dashboardNotices',
+    () => apiService.getDashboardNotices(),
+    applyNotices,
+    () => { /* keep what is shown */ },
+    { maxAge: 2 * 60_000, tags: ['notices'] },
+  );
 
   useEffect(() => {
-    refreshNotices();
     apiService.getDashboardNoticeAccess().then(res => {
       if (res.success && res.data) setIsAdmin(!!(res.data as any).isAdmin);
     }).catch(() => { /* not an administrator as far as this card knows */ });
-  }, [refreshNotices]);
+  }, []);
 
   const board = notices.filter(n => !n.isPrivate);
   const mine = notices.filter(n => n.isPrivate);
@@ -192,7 +199,7 @@ const NoticeBoardCard: React.FC = () => {
   return (
     <section className="aw-card dash-notice">
       <div className="aw-card-head">
-        <span className="aw-card-icon"><Bell size={14} /></span>
+        <span className="dash-tone-dot" />
         <h2 className="aw-card-title">{t('Notice Board')}</h2>
         <div className="aw-chips dash-notice-tabs" role="radiogroup" aria-label={t('Notice Board')}>
           <button type="button" role="radio" aria-checked={tab === 'board'} className="aw-chip" onClick={() => switchTab('board')}>
@@ -294,7 +301,7 @@ const NoticeBoardCard: React.FC = () => {
                   <strong>{n.title}</strong>
                   {n.isImportant && <span className="aw-pill tone-danger dash-notice-flag">{t('Important')}</span>}
                   <p>{n.message}</p>
-                  <p className="aw-meta" style={{ textTransform: 'uppercase', marginTop: 4 }}>
+                  <p className="aw-meta" style={{ marginTop: 4 }}>
                     {stamp(n)}{n.showOnMobile ? ` · ${t('Shown in mobile app')}${n.audienceWing ? ` (${t('Wing')} ${n.audienceWing}${n.audienceOffice != null ? `, ${t('Office')} ${n.audienceOffice}` : ''})` : ''}` : ''}
                   </p>
                 </div>

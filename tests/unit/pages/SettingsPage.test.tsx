@@ -49,7 +49,8 @@ describe('Settings window', () => {
     renderPage();
     await waitFor(() => expect(api.getUserPreferences).toHaveBeenCalled());
     const text = document.body.textContent || '';
-    for (const tab of ['Notifications', 'Approvers', 'AI Assistant', 'Forgot Password']) expect(text).toContain(tab);
+    for (const tab of ['Approvers', 'AI Assistant', 'Forgot Password']) expect(text).toContain(tab);
+    expect(text).not.toContain('Alert Channels'); // the alerts tab is for the developer only now (Developer mode)
   });
 
   it('a normal user does not see the admin-only sections', async () => {

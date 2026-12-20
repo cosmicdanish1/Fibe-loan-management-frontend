@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, ChevronRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import apiService from '../../services/api';
+import { useDashLoad } from '../../services/dashCache';
 import { countdown, dayNum, fmtRange, monthShort, typeColor, typeLabel, type CalendarEvent } from '../../service/Utility/SocietyCalendar/calendarShared';
 import '../../service/Utility/SocietyCalendar/calendar.css';
 
@@ -14,17 +15,18 @@ const SocietyCalendarCard: React.FC<{ onOpen?: (() => void) | undefined }> = ({ 
   const [days, setDays] = useState<number>(15);
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await apiService.getSocietyCalendarUpcoming(days);
-    setEvents(res.success && Array.isArray(res.data) ? (res.data as CalendarEvent[]) : []);
-  }, [days]);
-
-  useEffect(() => { void load(); }, [load]);
+  useDashLoad(
+    `societyCalendar:${days}`,
+    () => apiService.getSocietyCalendarUpcoming(days),
+    res => setEvents(res.success && Array.isArray(res.data) ? (res.data as CalendarEvent[]) : []),
+    () => setEvents([]),
+    { maxAge: 10 * 60_000, tags: ['calendar'] },
+  );
 
   return (
     <section className="aw-card">
       <div className="aw-card-head">
-        <span className="aw-card-icon"><CalendarDays size={14} /></span>
+        <span className="dash-tone-dot" />
         <h2 className="aw-card-title">{t('Society Calendar')}</h2>
         <div className="sc-seg is-small" role="group" aria-label={t('Look ahead')} style={{ marginLeft: 'auto' }}>
           {RANGES.map((r) => (

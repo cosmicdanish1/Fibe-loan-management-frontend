@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiService } from '../../services/api';
-import { deleteKovaHistory } from '../../service/Utility/KovaAI/lib/kovaApi';
+import { KovaLoadPanel, KovaStatusLine } from './KovaLoadPanel';
+import { deleteKovaHistory, fetchSetup, startEngineInstall, type KovaSetup } from '../../service/Utility/KovaAI/lib/kovaApi';
+import { KovaImportBlock } from '../../service/Utility/KovaAI/components/KovaImportBlock';
+import { KovaEngineFolderBlock } from '../../service/Utility/KovaAI/components/KovaEngineFolderBlock';
 import {
   KOVA_ASK_CAPABLE, kovaAskHiddenForMe, loadAskWindows, onAskPrefsChanged, saveAskWindows, setKovaAskHidden,
 } from '../../service/Utility/KovaAI/lib/kovaPrefs';
@@ -30,7 +33,7 @@ const Switch: React.FC<{ on: boolean; onChange: (v: boolean) => void; accent: st
   </button>
 );
 
-export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean }> = ({ accent, isAdmin }) => {
+export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButton?: boolean; onShowButton?: (on: boolean) => void }> = ({ accent, isAdmin, showButton, onShowButton }) => {
   const { t } = useTranslation();
   const [health, setHealth] = useState<Health | null>(null);
   const [healthErr, setHealthErr] = useState<string | null>(null);
@@ -41,6 +44,8 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean }> = ({ a
   const [audit, setAudit] = useState<AuditRow[] | null>(null);
   const [showAudit, setShowAudit] = useState(false);
   const [dataNote, setDataNote] = useState<string | null>(null);
+  const [setup, setSetup] = useState<KovaSetup | null | undefined>(undefined);
+  const loadSetup = useCallback(async () => { setSetup(await fetchSetup()); }, []);
 
   const readMine = useCallback(() => setHiddenForMe(KOVA_ASK_CAPABLE.filter((w) => kovaAskHiddenForMe(w.key)).map((w) => w.key)), []);
   const loadHealth = useCallback(async () => {
@@ -51,11 +56,12 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean }> = ({ a
 
   useEffect(() => {
     void loadHealth();
+    if (isAdmin) void loadSetup();
     if (isAdmin) apiService.get('/ai-chat/kova/data').then((r: any) => setInfo((r?.data ?? r) as DataInfo)).catch(() => setInfo(null));
     void loadAskWindows(true).then(setAllowed);
     readMine();
     return onAskPrefsChanged(readMine);
-  }, [loadHealth, readMine, isAdmin]);
+  }, [loadHealth, loadSetup, readMine, isAdmin]);
 
   const switchBackup = async (on: boolean) => {
     try {
@@ -80,8 +86,10 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean }> = ({ a
   };
 
   const local = health?.providers?.local;
+  const card = 'rounded-2xl p-5 flex flex-col gap-3';
+  const inner = 'var(--settings-bg, #fff)';
   const row = (label: string, desc: string, control: React.ReactNode) => (
-    <div key={label} className="flex items-center justify-between gap-4 px-3.5 py-3 rounded-xl" style={{ background: S.fill }}>
+    <div key={label} className="flex items-center justify-between gap-4 px-3.5 py-3 rounded-xl" style={{ background: inner }}>
       <div className="min-w-0">
         <div className="fz-body font-semibold" style={{ color: S.strong }}>{label}</div>
         <div className="fz-small" style={{ color: S.dim }}>{desc}</div>
@@ -89,55 +97,77 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean }> = ({ a
       {control}
     </div>
   );
+  const head2 = (title: string, desc?: string) => (
+    <div><h4 className="fz-body font-semibold" style={{ color: S.strong }}>{title}</h4>{desc ? <p className="fz-small" style={{ color: S.dim }}>{desc}</p> : null}</div>
+  );
+  const btn = 'px-3 py-1.5 rounded-lg fz-small font-semibold';
+  const btnStyle = { background: S.fill, color: S.text, border: `1px solid ${S.border}` };
+  const status = (ok: boolean | undefined, yes: string, no: string) => <span className="fz-small font-semibold" style={{ color: ok === undefined ? S.dim : ok ? S.green : S.red }}>{ok === undefined ? '' : ok ? yes : no}</span>;
 
   return (
-    <div className="flex flex-col gap-5 p-4">
-      <section className="flex flex-col gap-2">
-        <h4 className="fz-body font-semibold" style={{ color: S.strong }}>{t('Model')}</h4>
-        {healthErr ? <div className="px-3.5 py-2.5 rounded-xl fz-body" style={{ background: S.fill, color: S.red }}>{healthErr}</div> : null}
-        {row(
-          t('Local model'),
-          local === undefined ? t('Checking…')
-            : local ? `${health?.providers?.localModel ?? ''} · ${health?.providers?.localOnly ? t('runs only on this society\'s server') : t('cloud fallback is allowed')}`
-            : t('Not switched on. Set LOCAL_AI_ENABLED=true in the backend .env and restart the backend.'),
-          <span className="fz-small font-semibold" style={{ color: local ? S.green : S.red }}>{local === undefined ? '' : local ? t('On') : t('Off')}</span>,
-        )}
-        <div><button type="button" onClick={() => void loadHealth()} className="px-3 py-1.5 rounded-lg fz-small font-semibold" style={{ background: S.fill, color: S.text, border: `1px solid ${S.border}` }}>{t('Check again')}</button></div>
+    <div className="flex flex-col gap-4 p-4">
+      {isAdmin ? <KovaLoadPanel accent={accent} /> : <KovaStatusLine />}
+
+      {isAdmin ? (
+        <section className={card} style={{ background: S.fill }}>
+          <div className="flex items-start justify-between gap-3">
+            {head2(t('Engine and model'), t('Installed on this server only. Nothing is installed on staff PCs.'))}
+            <button type="button" onClick={() => { void loadHealth(); void loadSetup(); }} className={btn} style={btnStyle}>{t('Check again')}</button>
+          </div>
+          {healthErr ? <div className="px-3.5 py-2.5 rounded-xl fz-body" style={{ background: inner, color: S.red }}>{healthErr}</div> : null}
+          {row(t('AI engine'),
+            setup === undefined ? t('Checking…') : setup?.engine.reachable ? `Ollama ${setup.engine.version ?? ''} · ${t('model kept in memory so answers start fast')}` : t('Not running on this server. Use the steps in the chat window, or the install button below.'),
+            status(setup === undefined ? undefined : !!setup?.engine.reachable, t('Running'), t('Not running')))}
+          {row(t('Model'),
+            local === undefined ? t('Checking…') : `${health?.providers?.localModel ?? setup?.model.wanted ?? ''} · ${health?.providers?.localOnly ? t('runs only on this society\'s server') : t('cloud fallback is allowed')}`,
+            status(setup === undefined ? undefined : !!setup?.model.installed, t('Ready'), t('Not downloaded')))}
+          {setup && setup.state !== 'ready' && setup.state !== 'disabled' ? (
+            <div className="flex flex-col gap-2">
+              {!setup.engine.reachable ? <KovaEngineFolderBlock onInstall={(folder) => { void startEngineInstall(folder).then(() => void loadSetup()); }} /> : null}
+              {setup.engine.reachable && !setup.model.installed ? <KovaImportBlock onDone={() => void loadSetup()} /> : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <section className={card} style={{ background: S.fill }}>
+        {head2(t('Where the Ask button appears'), isAdmin ? t('Choose the windows that show an Ask button. Each person can still hide it for themselves.') : t('Only an administrator chooses which windows can show the Ask button.'))}
+        {note ? <div className="px-3.5 py-2.5 rounded-xl fz-body" style={{ background: inner, color: S.red }}>{note}</div> : null}
+        <div className="flex flex-wrap gap-2.5">
+          {KOVA_ASK_CAPABLE.map((w) => {
+            const on = allowed.includes(w.key);
+            return (
+              <button key={w.key} type="button" aria-pressed={on} disabled={!isAdmin} onClick={() => void toggleWindow(w.key, !on)}
+                className="px-3.5 py-2 rounded-full fz-small font-semibold" style={{ background: on ? `${accent}22` : inner, color: on ? S.green : S.text, border: `1px solid ${on ? accent : S.border}`, opacity: isAdmin ? 1 : 0.75, cursor: isAdmin ? 'pointer' : 'default' }}>
+                {on ? '✓ ' : ''}{w.label}
+              </button>
+            );
+          })}
+        </div>
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h4 className="fz-body font-semibold" style={{ color: S.strong }}>{t('Ask button')}</h4>
-        <p className="fz-small" style={{ color: S.dim }}>
-          {isAdmin ? t('Choose the windows that show an Ask button. Each person can still hide it for themselves below.') : t('Only an administrator chooses which windows can show the Ask button.')}
-        </p>
-        {note ? <div className="px-3.5 py-2.5 rounded-xl fz-body" style={{ background: S.fill, color: S.red }}>{note}</div> : null}
+      <section className={card} style={{ background: S.fill }}>
+        {head2(t('For me'))}
+        {onShowButton ? row(t('AI Assistant button'), t('Show the assistant button in the corner of the screen.'), <Switch on={!!showButton} onChange={onShowButton} accent={accent} label={t('AI Assistant button')} />) : null}
         {KOVA_ASK_CAPABLE.map((w) => row(
-          w.label, t('Shows an Ask button in the window header'),
-          <Switch on={allowed.includes(w.key)} onChange={(v) => void toggleWindow(w.key, v)} accent={accent} label={`${w.label} ${t('Ask button')}`} disabled={!isAdmin} />,
-        ))}
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h4 className="fz-body font-semibold" style={{ color: S.strong }}>{t('For me')}</h4>
-        {KOVA_ASK_CAPABLE.map((w) => row(
-          w.label, allowed.includes(w.key) ? t('Show the Ask button in this window for me') : t('The administrator has not switched this window on'),
+          `${w.label} ${t('Ask button')}`, allowed.includes(w.key) ? t('Show the Ask button in this window for me') : t('The administrator has not switched this window on'),
           <Switch on={!hiddenForMe.includes(w.key)} onChange={(v) => { setKovaAskHidden(w.key, !v); readMine(); }} accent={accent} label={`${w.label} ${t('for me')}`} disabled={!allowed.includes(w.key)} />,
         ))}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h4 className="fz-body font-semibold" style={{ color: S.strong }}>{t('Data')}</h4>
-        {dataNote ? <div className="px-3.5 py-2.5 rounded-xl fz-body" style={{ background: S.fill, color: S.text }}>{dataNote}</div> : null}
+      <section className={card} style={{ background: S.fill }}>
+        {head2(t('Data and history'))}
+        {dataNote ? <div className="px-3.5 py-2.5 rounded-xl fz-body" style={{ background: inner, color: S.text }}>{dataNote}</div> : null}
         {row(t('My history'), t('Your questions are kept for 90 days. Only you can see them. Answers are not stored, only a one-line note.'),
-          <button type="button" onClick={() => void deleteMine()} className="px-3 py-1.5 rounded-lg fz-small font-semibold" style={{ background: S.fill, color: S.red, border: `1px solid ${S.border}` }}>{t('Delete my history')}</button>)}
+          <button type="button" onClick={() => void deleteMine()} className={btn} style={{ ...btnStyle, color: S.red }}>{t('Delete my history')}</button>)}
         {isAdmin ? (
           <>
             {row(t('Include conversations in backups'), t('Off by default. The audit log is always backed up. Conversations are personal and not needed to restore the books.'),
               <Switch on={!!info?.backupConversations} onChange={(v) => void switchBackup(v)} accent={accent} label={t('Include conversations in backups')} disabled={!info} />)}
             {row(t('Audit log'), info ? `${info.audit} ${t('entries')} · ${t('kept 2 years')} · ${t('shows who used which tool, never the question or the data')}` : t('Loading…'),
-              <button type="button" onClick={() => void toggleAudit()} className="px-3 py-1.5 rounded-lg fz-small font-semibold" style={{ background: S.fill, color: S.text, border: `1px solid ${S.border}` }}>{showAudit ? t('Hide') : t('View')}</button>)}
+              <button type="button" onClick={() => void toggleAudit()} className={btn} style={btnStyle}>{showAudit ? t('Hide') : t('Show')}</button>)}
             {showAudit ? (
-              <div className="rounded-xl overflow-auto" style={{ background: S.fill, maxHeight: 280 }}>
+              <div className="rounded-xl overflow-auto" style={{ background: inner, maxHeight: 280 }}>
                 <table className="w-full fz-small" style={{ color: S.text }}>
                   <thead><tr style={{ color: S.dim, textAlign: 'left' }}><th className="px-3 py-2">{t('When')}</th><th>{t('User')}</th><th>{t('Tool')}</th><th>{t('Values')}</th><th>{t('Result')}</th></tr></thead>
                   <tbody>{(audit ?? []).map((a) => (

@@ -73,9 +73,9 @@ export function useKovaSetup() {
     if (r.job) setSetup((s) => (s ? { ...s, pull: r.job! } : s));
   }, []);
 
-  const install = useCallback(async () => {
+  const install = useCallback(async (folder?: string) => {
     setActionError(null);
-    const r = await startEngineInstall();
+    const r = await startEngineInstall(folder);
     if (!alive.current) return;
     if (r.error) setActionError(r.error);
     if (r.job) setSetup((s) => (s ? { ...s, install: { ...s.install, job: r.job! } } : s));

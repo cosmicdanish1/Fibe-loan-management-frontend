@@ -10,7 +10,7 @@ export type KovaResult =
   | { status: 'denied'; tool: string; message: string }
   | { status: 'error'; tool: string; message: string };
 
-export type KovaAnswer = ({ kind: 'result'; result: KovaResult } | { kind: 'message'; text: string }) & { chatId?: string | null };
+export type KovaAnswer = ({ kind: 'result'; result: KovaResult } | { kind: 'message'; text: string; refused?: boolean }) & { chatId?: string | null };
 
 export type KovaTurn =
   | { id: string; role: 'user'; text: string; ts: number }
@@ -31,16 +31,30 @@ export interface KovaStoredRow { id: string; question: string; replyKind: string
 const unwrap = (res: any): any => (res && typeof res === 'object' && 'data' in res && res.success !== undefined ? res.data : res);
 
 /** Asks Kova AI for a tool answer. Never throws: a dead connection or an expired session comes back as a plain message. */
+/**
+ * The server refuses a question on purpose when the AI is switched off, paused, busy, over a limit or too big for the memory limit
+ * (HTTP 429 / 503 with a plain sentence). Show that sentence; every other failure is the generic "could not be reached".
+ */
+export function refusalText(err: any): string | null {
+  const status = err?.response?.status ?? err?.status;
+  if (status !== 429 && status !== 503) return null;
+  const m = err?.response?.data?.message ?? err?.data?.message ?? err?.message;
+  return typeof m === 'string' && m.trim() && m.length <= 400 ? m.trim() : null;
+}
+
 export async function askKova(question: string, chatId?: string | null): Promise<KovaAnswer> {
   try {
     const res: any = await apiService.post('/ai-chat/tools/ask', { question, chatId: chatId || undefined });
     const body: any = unwrap(res);
     if (body?.kind === 'result' && body.result) return body as KovaAnswer;
     if (body?.kind === 'message' && typeof body.text === 'string') return body as KovaAnswer;
+    const refused = refusalText(res);
+    if (refused) return { kind: 'message', text: refused, refused: true };
     if (res?.status === 401) return { kind: 'message', text: 'Your session has expired. Please sign in again.' };
     return { kind: 'message', text: res?.message || res?.error || 'Kova AI could not answer that. Please try again.' };
-  } catch {
-    return { kind: 'message', text: 'Kova AI could not be reached. Check that the server and the local model are running.' };
+  } catch (err: any) {
+    const refused = refusalText(err);
+    return { kind: 'message', text: refused ?? 'Kova AI could not be reached. Check that the server and the local model are running.', ...(refused ? { refused: true } : {}) };
   }
 }
 
@@ -53,9 +67,9 @@ export async function streamHelp(history: Array<{ role: 'user' | 'assistant'; co
     return { text: text || 'Sorry, I could not answer that. Please try again.', failed: !text };
   } catch (err: any) {
     const status = err?.response?.status ?? err?.status;
-    const msg = status === 429 && typeof err?.response?.data?.message === 'string' ? err.response.data.message
+    const msg = refusalText(err) ?? (status === 429 && typeof err?.response?.data?.message === 'string' ? err.response.data.message
       : status === 401 ? 'Your session has expired. Please sign in again.'
-      : 'Kova AI could not be reached. Check that the server and the local model are running.';
+      : 'Kova AI could not be reached. Check that the server and the local model are running.');
     return { text: acc ? `${acc}\n\n${msg}` : msg, failed: true };
   }
 }
@@ -248,9 +262,15 @@ export const formatBytes = (n: number): string => (n >= 1024 ** 3 ? `${(n / 1024
 export async function fetchEngineProgress(): Promise<KovaEngineJob | null> {
   try { const j = unwrap(await apiService.get('/ai-chat/kova/setup/engine')); return isJob(j) ? (j as unknown as KovaEngineJob) : null; } catch { return null; }
 }
-export async function startEngineInstall(): Promise<{ job: KovaEngineJob | null; error: string | null }> {
+export async function checkEngineFolder(folder: string): Promise<{ ok: boolean; size: number; problem: string | null; error: string | null }> {
   try {
-    const res: any = await apiService.post('/ai-chat/kova/setup/engine', {});
+    const r: any = unwrap(await apiService.post('/ai-chat/kova/setup/engine/check', { folder }));
+    return r && typeof r.ok === 'boolean' ? { ok: r.ok, size: Number(r.size) || 0, problem: r.problem ?? null, error: null } : { ok: false, size: 0, problem: null, error: 'The folder could not be checked.' };
+  } catch (e) { return { ok: false, size: 0, problem: null, error: errorText(e) }; }
+}
+export async function startEngineInstall(folder?: string): Promise<{ job: KovaEngineJob | null; error: string | null }> {
+  try {
+    const res: any = await apiService.post('/ai-chat/kova/setup/engine', folder ? { folder } : {});
     const j = unwrap(res);
     if (isJob(j)) return { job: j as unknown as KovaEngineJob, error: null };
     return { job: null, error: String(res?.message || res?.error || 'The install could not be started.') };
@@ -262,4 +282,39 @@ export async function cancelEngineInstall(): Promise<{ job: KovaEngineJob | null
     const j = unwrap(res);
     return isJob(j) ? { job: j as unknown as KovaEngineJob, error: null } : { job: null, error: String(res?.message || 'Nothing to cancel.') };
   } catch (e) { return { job: null, error: errorText(e) }; }
+}
+
+/** Offline import of the model from a folder or USB stick on the server (phase 4). */
+export interface KovaImportScan { ok: boolean; folder: string | null; model: string; files: number; totalBytes: number; problems: string[] }
+export interface KovaImportJob {
+  state: 'idle' | 'running' | 'done' | 'failed' | 'cancelled';
+  percent: number | null; completedBytes: number; totalBytes: number;
+  message: string; error: string | null; startedBy: string | null; startedAt: string | null; finishedAt: string | null;
+}
+export async function checkImportFolder(folder: string): Promise<{ scan: KovaImportScan | null; error: string | null }> {
+  try {
+    const s: any = unwrap(await apiService.post('/ai-chat/kova/setup/import/check', { folder }));
+    return s && Array.isArray(s.problems) ? { scan: s as KovaImportScan, error: null } : { scan: null, error: 'The folder could not be checked.' };
+  } catch (e) { return { scan: null, error: errorText(e) }; }
+}
+export async function startModelImport(folder: string): Promise<{ job: KovaImportJob | null; error: string | null }> {
+  try {
+    const res: any = await apiService.post('/ai-chat/kova/setup/import', { folder });
+    const j: any = unwrap(res);
+    return j && typeof j.state === 'string' ? { job: j as KovaImportJob, error: null } : { job: null, error: String(res?.message || 'The import could not be started.') };
+  } catch (e) { return { job: null, error: errorText(e) }; }
+}
+export async function cancelModelImport(): Promise<{ job: KovaImportJob | null; error: string | null }> {
+  try {
+    const j: any = unwrap(await apiService.post('/ai-chat/kova/setup/import/cancel', {}));
+    return j && typeof j.state === 'string' ? { job: j as KovaImportJob, error: null } : { job: null, error: 'Nothing to cancel.' };
+  } catch (e) { return { job: null, error: errorText(e) }; }
+}
+export async function fetchImportProgress(): Promise<KovaImportJob | null> {
+  try { const j: any = unwrap(await apiService.get('/ai-chat/kova/setup/import')); return j && typeof j.state === 'string' ? (j as KovaImportJob) : null; } catch { return null; }
+}
+
+/** My place in the AI line and whether the AI is slowed down or paused (ES-1209). Never throws. */
+export async function fetchLoadMine(): Promise<{ state: string; waiting: number; position: number | null } | null> {
+  try { const r: any = unwrap(await apiService.get('/ai-chat/kova/load/me')); return r && typeof r.state === 'string' ? { state: r.state, waiting: Number(r.waiting) || 0, position: r.position ?? null } : null; } catch { return null; }
 }

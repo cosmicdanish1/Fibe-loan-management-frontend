@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useDashLoad } from '../../services/dashCache';
 import { AlertCircle } from 'lucide-react';
-import { Donut, LegendRow, CountUp, type Slice } from './DashCharts';
+import { Donut, LegendRow, CountUp, accentTone, type Slice } from './DashCharts';
 import apiService from './dashApi';
 import { useTranslation } from 'react-i18next';
 
@@ -24,7 +25,7 @@ export const WidgetCard: React.FC<{
   tone: string;
   children: React.ReactNode;
 }> = ({ title, tone, children }) => (
-  <section className="aw-card dash-card" style={{ ['--dash-tone' as any]: tone }}>
+  <section className="aw-card dash-card" style={{ ['--dash-tone' as any]: tone, ['--dash-dot' as any]: tone.includes('danger') ? tone : 'var(--aw-accent)' }}>
     <div className="aw-card-head">
       <span className="dash-tone-dot" />
       <h2 className="aw-card-title">{title}</h2>
@@ -95,15 +96,16 @@ export const ActiveMembersWidget: React.FC = () => {
   const [count, setCount] = useState<number | null>(null);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getDayBookActiveMembers().then((res) => {
-      if (cancelled) return;
-      if (res.success && Array.isArray(res.data)) setCount(res.data.length);
+  useDashLoad(
+    'activeMembers',
+    () => apiService.getDayBookActiveMembers(),
+    (res) => {
+      if (res.success && Array.isArray(res.data)) { setError(false); setCount(res.data.length); }
       else setError(true);
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 15 * 60_000, tags: ['members'] },
+  );
 
   return (
     <WidgetCard title={t('Active Members')} tone={TONE_ACCENT}>
@@ -114,7 +116,7 @@ export const ActiveMembersWidget: React.FC = () => {
       ) : (
         <>
           <Headline value={<CountUp value={count} />} caption={t('Currently Active')}
-            pill={<span className="aw-pill tone-success">{t('Live register')}</span>} />
+            pill={<span className="aw-pill tone-muted">{t('Live register')}</span>} />
           <CardFoot>
             <span>{t('Active member records')}</span>
             <strong>{count.toLocaleString('en-IN')}</strong>
@@ -137,10 +139,10 @@ export const SanctionedLoansWidget: React.FC = () => {
   } | null>(null);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getSanctionedLoans().then((res) => {
-      if (cancelled) return;
+  useDashLoad(
+    'sanctionedLoans',
+    () => apiService.getSanctionedLoans(),
+    (res) => {
       const list = arrayPayload(res.data);
       if (!res.success) { setError(true); return; }
       const totalValue = list.reduce((sum: number, loan: any) =>
@@ -151,10 +153,12 @@ export const SanctionedLoansWidget: React.FC = () => {
         .map((loan: any) => loan.applicationDate)
         .filter(Boolean)
         .sort((a: string, b: string) => new Date(a).getTime() - new Date(b).getTime())[0] || null;
+      setError(false);
       setSummary({ count: list.length, totalValue, regular, emergency, oldestDate });
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 5 * 60_000, tags: ['loans'] },
+  );
 
   return (
     <WidgetCard title={t('Sanctioned Loans (Pending Disbursal)')} tone={TONE_WARNING}>
@@ -169,7 +173,7 @@ export const SanctionedLoansWidget: React.FC = () => {
           <Headline
             value={<><CountUp value={summary.count} /><small>loan{summary.count === 1 ? '' : 's'}</small></>}
             caption={<>{money(summary.totalValue)} {t('total value')}</>}
-            pill={<span className="aw-pill tone-warning">{t('Awaiting payout')}</span>} />
+            pill={<span className="aw-pill tone-muted">{t('Awaiting payout')}</span>} />
           <CardFoot>
             <span>{t('Regular')} <strong>{summary.regular}</strong> · {t('Emergency')} <strong>{summary.emergency}</strong></span>
             <span>{t('Oldest')} {dateLabel(summary.oldestDate)}</span>
@@ -193,11 +197,11 @@ export const MonthEndOutstandingWidget: React.FC = () => {
   } | null>(null);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    const now = new Date();
-    apiService.getMonthEndLoanReport(now.getMonth() + 1, now.getFullYear()).then((res) => {
-      if (cancelled) return;
+  const nowForKey = new Date();
+  useDashLoad(
+    `monthEnd:${nowForKey.getFullYear()}-${nowForKey.getMonth() + 1}`,
+    () => apiService.getMonthEndLoanReport(nowForKey.getMonth() + 1, nowForKey.getFullYear()),
+    (res) => {
       const list = Array.isArray(res.data) ? res.data : [];
       if (!res.success) { setError(true); return; }
       const totals = list.reduce((acc, r: any) => ({
@@ -208,10 +212,12 @@ export const MonthEndOutstandingWidget: React.FC = () => {
         emergencyCount: acc.emergencyCount + (parseFloat(r.emergency_loan_balance) > 0 ? 1 : 0),
         snapshotDate: acc.snapshotDate || r.snapshot_date || null,
       }), { regular: 0, emergency: 0, total: 0, regularCount: 0, emergencyCount: 0, snapshotDate: null as string | null });
+      setError(false);
       setTotals(totals);
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 15 * 60_000, tags: ['loans'] },
+  );
 
   return (
     <WidgetCard title={t('Loan Outstanding (This Month)')} tone={TONE_INFO}>
@@ -245,7 +251,8 @@ export const MonthEndOutstandingWidget: React.FC = () => {
 };
 
 // ─── 4. Member Balance Distribution — bucketed net balance, one call ───────
-const BALANCE_COLORS = ['var(--aw-danger)', 'var(--aw-muted)', 'var(--aw-warning)', 'var(--aw-info, var(--aw-accent))', 'var(--aw-success)'];
+// One accent for the whole ring: the higher the balance range, the stronger the tone. Only a negative balance (a real problem) gets the danger colour.
+const BALANCE_COLORS = ['var(--aw-danger)', accentTone(30), accentTone(52), accentTone(76), accentTone(100)];
 
 const BALANCE_BUCKETS = [
   { label: '< 0', min: -Infinity, max: 0 },
@@ -262,10 +269,10 @@ export const MemberBalanceDistributionWidget: React.FC = () => {
   const [totalBalance, setTotalBalance] = useState(0);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    apiService.getMemberBalanceRangeReport({ fromAccountNo: '0', toAccountNo: '999999999' }).then((res) => {
-      if (cancelled) return;
+  useDashLoad(
+    'balanceDistribution',
+    () => apiService.getMemberBalanceRangeReport({ fromAccountNo: '0', toAccountNo: '999999999' }),
+    (res) => {
       const list = arrayPayload(res.data);
       if (!res.success) { setError(true); return; }
       const buckets = BALANCE_BUCKETS.map(b => ({ label: b.label, count: 0, balance: 0, share: 0 }));
@@ -283,10 +290,12 @@ export const MemberBalanceDistributionWidget: React.FC = () => {
       setTotalMembers(list.length);
       setTotalBalance(total);
       for (const bucket of buckets) bucket.share = list.length ? (bucket.count / list.length) * 100 : 0;
+      setError(false);
       setRows(buckets);
-    }).catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
-  }, []);
+    },
+    () => setError(true),
+    { maxAge: 15 * 60_000, tags: ['members', 'deposits'] },
+  );
 
   return (
     <WidgetCard title={t('Member Balance Distribution')} tone={TONE_SUCCESS}>
@@ -297,7 +306,7 @@ export const MemberBalanceDistributionWidget: React.FC = () => {
       ) : (
         <>
           <Headline value={<CountUp value={totalMembers} />} caption={t('Members')}
-            pill={<span className="aw-pill tone-success">{t('By balance')}</span>} />
+            pill={<span className="aw-pill tone-muted">{t('By balance')}</span>} />
           <div className="dash-viz">
             <Donut
               ariaLabel="Members by balance range"

@@ -467,7 +467,7 @@ interface AiLogRow {
   provider: string; status: string; failureReason: string | null; latencyMs: number; feedback: number | null; createdAt: string;
 }
 
-const AiAssistantSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ accent, isAdmin }) => {
+const AiAssistantSettingsSection: React.FC<{ accent: string; isAdmin: boolean; showButton: boolean; onShowButton: (on: boolean) => void }> = ({ accent, isAdmin, showButton, onShowButton }) => {
   const { t } = useTranslation();
   const [health, setHealth] = useState<AiHealth | null>(null);
   const [rows, setRows] = useState<AiLogRow[]>([]);
@@ -493,7 +493,7 @@ const AiAssistantSettingsSection: React.FC<{ accent: string; isAdmin: boolean }>
 
   const kovaPanel = (
     <Panel icon={<Sparkles size={16} />} tint="#6366f1" title={t('Kova AI')} subtitle={t('Local assistant that reads your data within your own rights')}>
-      <KovaSettings accent={accent} isAdmin={isAdmin} />
+      <KovaSettings accent={accent} isAdmin={isAdmin} showButton={showButton} onShowButton={onShowButton} />
     </Panel>
   );
   if (!isAdmin) return kovaPanel;
@@ -1278,11 +1278,20 @@ const ReportViewsSettingsSection: React.FC<{ accent: string }> = ({ accent }) =>
   );
 };
 
-const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ accent, isAdmin }) => {
+/** Icon for each alert category in the matrix. */
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  queries: MessageSquare, errors: AlertTriangle, activity: Users, business: Landmark, digest: Calendar,
+};
+
+/**
+ * Alert Channels: developer-locked. It decides what reaches OUR Telegram / Discord / Jira, so the
+ * society's administrators do not control it. The Settings page only shows it while Developer mode is on.
+ */
+const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean; isDeveloper: boolean }> = ({ accent, isAdmin, isDeveloper }) => {
   const { t } = useTranslation();
   const [data, setData] = useState<AlertSettingsData | null>(null);
   const [loadError, setLoadError] = useState('');
-  const [sel, setSel] = useState<ChannelId | null>(null);
+  const [filter, setFilter] = useState<string>('all');
   const [testingDest, setTestingDest] = useState<string | null>(null);
   const [jiraTesting, setJiraTesting] = useState(false);
   const [jiraResult, setJiraResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -1290,19 +1299,20 @@ const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ 
   const [online, setOnline] = useState<OnlineUser[] | null>(null);
   const [onlineError, setOnlineError] = useState('');
   const [posting, setPosting] = useState(false);
+  const allowed = isAdmin && isDeveloper;
 
   const load = useCallback(async () => {
     try {
       const res: any = await apiService.get('/alert-settings');
       const d = res?.data ?? res;
       if (d && Array.isArray(d.groups)) { setData(d); setLoadError(''); }
-      else setLoadError(res?.message || t('Could not load the notification settings.'));
+      else setLoadError(res?.message || t('Could not load the alert settings.'));
     } catch (e: any) {
       setLoadError(e?.message || t('Could not reach the server.'));
     }
   }, []);
 
-  useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
+  useEffect(() => { if (allowed) void load(); }, [allowed, load]);
 
   const loadOnline = useCallback(async () => {
     try {
@@ -1315,13 +1325,13 @@ const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ 
     }
   }, []);
 
-  // Refresh the online list every 30 seconds while the home view is showing.
+  // Refresh the online list every 30 seconds.
   useEffect(() => {
-    if (!isAdmin || sel) return undefined;
+    if (!allowed) return undefined;
     void loadOnline();
     const timer = window.setInterval(() => { void loadOnline(); }, 30_000);
     return () => window.clearInterval(timer);
-  }, [isAdmin, sel, loadOnline]);
+  }, [allowed, loadOnline]);
 
   const postOnline = async () => {
     setPosting(true);
@@ -1357,7 +1367,7 @@ const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ 
     save(`/alert-settings/${key}`, on ? { [dest]: true, enabled: true } : { [dest]: false },
       mapAlert(key, on ? { [dest]: true, enabled: true } : { [dest]: false }));
 
-  /** A whole group of alerts, for one channel only. */
+  /** A whole category of alerts, for one channel only. */
   const toggleGroupFor = (id: string, dest: ChannelId, on: boolean) =>
     save(`/alert-settings/group/${id}`, { enabled: on, dest }, (d) => ({
       ...d, groups: d.groups.map((g) => (g.id === id
@@ -1409,10 +1419,17 @@ const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ 
     height: 32, border: `1px solid ${C.border}`, background: C.fill, color: C.text, opacity: disabled ? 0.5 : 1,
   });
 
-  if (!isAdmin) {
+  // --- Locked / loading states ---------------------------------------------------------------
+  if (!allowed) {
     return (
-      <Panel icon={<Bell size={16} />} tint="#38bdf8" title={t('Alert Channels')} subtitle="Administrators only">
-        <p className="fz-body" style={{ color: C.dim }}>{t('Only an administrator can choose which alerts are sent and where.')}</p>
+      <Panel icon={<Lock size={16} />} tint="#38bdf8" title={t('Alert Channels')} subtitle="Developer lock">
+        <div className="flex flex-col items-center text-center gap-3" style={{ padding: '36px 24px' }}>
+          <span className="rounded-2xl flex items-center justify-center" style={{ width: 56, height: 56, background: C.fill, color: C.dim }}><Lock size={26} /></span>
+          <span className="font-semibold" style={{ fontSize: 17, color: C.textStrong }}>{t('Locked by the developer')}</span>
+          <p className="fz-body" style={{ color: C.dim, maxWidth: 420 }}>
+            {t('These alerts tell the developer when something goes wrong, so only the developer can change them. Unlock Developer mode from the top bar to continue.')}
+          </p>
+        </div>
       </Panel>
     );
   }
@@ -1430,169 +1447,180 @@ const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ 
   }
 
   const allAlerts = data.groups.flatMap((g) => g.alerts);
-  const withLimits = allAlerts.filter((a) => a.param);
+  const live = (a: AlertItemData, dest: ChannelId) => a.enabled && a[dest];
+  const liveCount = (dest: ChannelId) => allAlerts.filter((a) => live(a, dest)).length;
   const statusOf = (id: ChannelId) => {
     const ch = data[id];
     if (!ch.configured) return { text: t('Not configured'), color: C.amber };
     if (!ch.enabled) return { text: t('Switched off'), color: C.dimmer };
     return { text: t('Active'), color: C.green };
   };
+  const visibleGroups = filter === 'all' ? data.groups : data.groups.filter((g) => g.id === filter);
+  const muted = !data.master;
+  const COLS = 'minmax(0,1fr) 92px 92px 200px';
 
-  // These are plain render functions (not components), so React keeps focus when a switch is pressed.
+  // Plain render functions (not components), so React keeps focus when a switch is pressed.
   const renderChannelCard = (def: (typeof CHANNEL_DEFS)[number]) => {
     const ch = data[def.id];
-    const selected = sel === def.id;
     const status = statusOf(def.id);
+    const mapping = Object.entries(ch.channels ?? {});
+    const noTopics = def.id === 'telegram' && ch.configured && mapping.length > 0 && mapping.every(([, ok]) => !ok);
     return (
-      <div
-        key={def.id}
-        className="rounded-[20px] flex flex-col justify-between"
-        style={{
-          aspectRatio: '1 / 1', minHeight: 176, padding: 16,
-          background: selected ? `color-mix(in srgb, ${def.tint} 12%, ${C.panel})` : C.fill,
-          border: `2px solid ${selected ? def.tint : C.border}`,
-          opacity: ch.enabled ? 1 : 0.78,
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setSel(def.id)}
-          aria-pressed={selected}
-          aria-label={t('Open {{1}} settings', { 1: def.name })}
-          className="text-left cursor-pointer flex flex-col gap-3"
-          style={{ flex: 1, border: 'none', background: 'transparent', padding: 0, color: 'inherit' }}
-        >
-          <span className="rounded-2xl flex items-center justify-center" style={{ width: 52, height: 52, background: def.gradient, color: '#fff' }}>
-            <def.Icon size={26} />
+      <div key={def.id} className="rounded-2xl flex flex-col gap-3"
+        style={{ padding: 16, background: C.fill, border: `1px solid ${C.border}`, opacity: ch.enabled && !muted ? 1 : 0.7 }}>
+        <div className="flex items-center gap-3">
+          <span className="rounded-xl flex items-center justify-center shrink-0" style={{ width: 44, height: 44, background: def.gradient, color: '#fff' }}>
+            <def.Icon size={22} />
           </span>
-          <span>
-            <span className="block font-semibold" style={{ fontSize: 19, color: C.textStrong }}>{def.name}</span>
-            <span className="fz-small block mt-0.5" style={{ color: C.dim }}>{def.tagline}</span>
-          </span>
-          <span className="flex items-center gap-1.5 fz-small font-semibold" style={{ color: status.color }}>
-            <span className="block rounded-full" style={{ width: 8, height: 8, background: status.color }} />
-            {status.text}
-          </span>
-        </button>
-        <div className="flex items-center justify-between gap-2">
-          <span className="fz-tiny font-semibold" style={{ color: selected ? def.tint : C.dimmer }}>
-            {t('Open settings ›')}
-          </span>
+          <div className="min-w-0 flex-1">
+            <span className="font-semibold block" style={{ fontSize: 16, color: C.textStrong }}>{def.name}</span>
+            <span className="fz-small flex items-center gap-1.5 font-semibold" style={{ color: status.color }}>
+              <span className="block rounded-full" style={{ width: 7, height: 7, background: status.color }} />
+              {status.text}
+              <span style={{ color: C.dimmer, fontWeight: 500 }}>· {t('{{1}} of {{2}} alerts on', { 1: ch.enabled ? liveCount(def.id) : 0, 2: allAlerts.length })}</span>
+            </span>
+          </div>
           <Toggle on={ch.enabled} accent={def.tint} label={t('Send alerts to {{1}}', { 1: def.name })} onChange={(v) => toggleDest(def.id, v)} />
+        </div>
+        <p className="fz-small" style={{ color: C.dim }}>
+          {ch.configured
+            ? (def.id === 'telegram' ? t('Sends to the topics of the Telegram group.') : t('Sends to the Discord channels that have a webhook.'))
+            : (def.id === 'telegram' ? t('Add the bot token and chat id to the server .env file.') : t('Add a webhook URL per channel (DISCORD_WEBHOOK_…) to the server .env file.'))}
+        </p>
+        {ch.configured && mapping.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {noTopics
+              ? <span className="fz-small" style={{ color: C.dim }}>{t("No topics set up: everything goes to the group's General chat")}</span>
+              : mapping.map(([name, ok]) => (
+                <span key={name} className="px-2 py-0.5 rounded-full fz-tiny font-semibold"
+                  style={{ background: `color-mix(in srgb, ${ok ? C.green : C.amber} 16%, transparent)`, color: ok ? C.green : C.amber }}>
+                  #{name} {ok ? '✓' : '—'}
+                </span>
+              ))}
+          </div>
+        )}
+        <div>
+          <button onClick={() => sendTest(def.id)} disabled={testingDest === def.id || !ch.configured}
+            className="rounded-lg px-3.5 fz-tiny font-semibold cursor-pointer" style={smallButton(testingDest === def.id || !ch.configured)}>
+            {testingDest === def.id ? t('Sending…') : t('Send test')}
+          </button>
         </div>
       </div>
     );
   };
 
-  const renderComingSoon = (c: (typeof COMING_SOON)[number]) => (
-    <div
-      key={c.id}
-      aria-disabled="true"
-      className="rounded-2xl flex items-center gap-3"
-      style={{ padding: '10px 12px', background: C.fillSoft, border: `1px dashed ${C.border}`, opacity: 0.7 }}
-    >
-      <span className="rounded-xl flex items-center justify-center shrink-0" style={{ width: 34, height: 34, background: c.gradient, color: '#fff', filter: 'grayscale(.35)' }}>
-        <c.Icon size={17} />
-      </span>
-      <span className="min-w-0">
-        <span className="fz-body font-semibold block truncate" style={{ color: C.text }}>{c.name}</span>
-        <span className="fz-tiny font-semibold block" style={{ color: C.dimmer }}>{t('Coming soon')}</span>
-      </span>
-    </div>
+  const channelHead = (def: (typeof CHANNEL_DEFS)[number]) => (
+    <span className="flex items-center justify-center gap-1.5 fz-tiny font-semibold" style={{ color: def.tint }}>
+      <def.Icon size={13} /> {def.name}
+    </span>
   );
 
-  const renderChannelPanel = (sel: ChannelId) => {
-    const def = CHANNEL_DEFS.find((d) => d.id === sel)!;
-    const ch = data[sel];
-    const effective = (a: AlertItemData) => a.enabled && a[sel];
-    const onCount = allAlerts.filter(effective).length;
-    const status = statusOf(sel);
-    const chMap: Record<string, boolean> | undefined = sel === 'discord' ? data.discord?.channels : data.telegram?.channels;
-    const mapping = chMap ? Object.entries(chMap) : [];
-    const noTopics = sel === 'telegram' && ch.configured && mapping.length > 0 && mapping.every(([, ok]) => !ok);
-    return (
-      <Panel
-        icon={<def.Icon size={16} />} tint={def.tint} title={t('{{1}} settings', { 1: def.name })}
-        subtitle={`Choose which alerts are sent to ${def.name}. Nothing here affects the other channels.`}
-        right={<Counter color={ch.enabled && data.master ? C.green : C.red}>{ch.enabled && data.master ? t('{{1}} / {{2}} alerts', { 1: onCount, 2: allAlerts.length }) : t('Off')}</Counter>}
-      >
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-4 px-4 py-3.5 rounded-xl" style={{ background: C.fill }}>
-            <div>
-              <span className="fz-body font-semibold block" style={{ color: C.text }}>
-                {t('Connection:')} <span style={{ color: status.color }}>{status.text}</span>
-              </span>
-              <span className="fz-small block mt-0.5" style={{ color: C.dim }}>
-                {sel === 'telegram'
-                  ? (ch.configured ? t('Sends to the topics of your Telegram group.') : t('Add the bot token and chat id to the server .env file.'))
-                  : (ch.configured ? t('Sends to the Discord channels that have a webhook in the server .env file.') : t('Add a webhook URL per channel (DISCORD_WEBHOOK_…) to the server .env file. Nothing is sent until you do.'))}
-              </span>
-              {ch.configured && mapping.length > 0 && (
-                <span className="flex flex-wrap items-center gap-1.5 mt-2">
-                  <span className="fz-tiny font-semibold" style={{ color: C.dimmer }}>{sel === 'discord' ? t('Channels') : t('Topics')}</span>
-                  {noTopics && <span className="fz-small" style={{ color: C.dim }}>{t("none set up: everything goes to the group's General chat")}</span>}
-                  {!noTopics && mapping.map(([name, ok]) => (
-                    <span key={name} className="px-2 py-0.5 rounded-full fz-tiny font-semibold"
-                      style={{ background: `color-mix(in srgb, ${ok ? C.green : C.amber} 16%, transparent)`, color: ok ? C.green : C.amber }}>
-                      #{name} {ok ? '✓' : '—'}
-                    </span>
-                  ))}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                onClick={() => sendTest(sel)}
-                disabled={testingDest === sel || !ch.configured}
-                className="rounded-lg px-3.5 fz-tiny font-semibold cursor-pointer"
-                style={smallButton(testingDest === sel || !ch.configured)}
-              >
-                {testingDest === sel ? t('Sending…') : t('Send test')}
-              </button>
-              <Toggle on={ch.enabled} accent={def.tint} label={t('Send alerts to {{1}}', { 1: def.name })} onChange={(v) => toggleDest(sel, v)} />
-            </div>
+  const renderMatrix = () => (
+    <Panel
+      icon={<LayoutGrid size={16} />} tint="#38bdf8" title={t('Alert matrix')}
+      subtitle="Which alert goes to which channel, grouped by category"
+      right={<Counter color={muted ? C.red : C.green}>{muted ? t('All muted') : t('{{1}} alerts', { 1: allAlerts.length })}</Counter>}
+    >
+      <div className="space-y-4">
+        {/* Category filter */}
+        <div className="flex flex-wrap gap-2">
+          {[{ id: 'all', label: t('All categories'), count: allAlerts.length }, ...data.groups.map((g) => ({ id: g.id, label: tLabel(g.label), count: g.alerts.length }))].map((c) => (
+            <button key={c.id} type="button" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}
+              className="px-3 py-1.5 rounded-full fz-small font-semibold cursor-pointer"
+              style={{
+                background: filter === c.id ? `color-mix(in srgb, ${accent} 14%, transparent)` : 'transparent',
+                color: filter === c.id ? C.textStrong : C.dim,
+                border: `1px solid ${filter === c.id ? accent : C.border}`,
+              }}>
+              {c.label} <span style={{ color: C.dimmer }}>{c.count}</span>
+            </button>
+          ))}
+        </div>
+
+        <div style={{ opacity: muted ? 0.5 : 1 }} className="space-y-3">
+          {/* Column heads */}
+          <div className="grid items-center gap-3 px-4" style={{ gridTemplateColumns: COLS }}>
+            <span className="fz-tiny font-semibold" style={{ color: C.dimmer }}>{t('Alert')}</span>
+            {CHANNEL_DEFS.map((d) => <React.Fragment key={d.id}>{channelHead(d)}</React.Fragment>)}
+            <span className="fz-tiny font-semibold text-right" style={{ color: C.dimmer }}>{t('Limit')}</span>
           </div>
 
-          <div style={{ opacity: ch.enabled && data.master ? 1 : 0.5 }} className="space-y-4">
-            {data.groups.map((g) => {
-              const on = g.alerts.filter(effective).length;
-              return (
-                <div key={g.id}>
-                  <div className="flex items-center justify-between gap-3 px-1 pb-2">
+          {visibleGroups.map((g) => {
+            const GIcon = GROUP_ICONS[g.id] ?? Bell;
+            const isErr = g.id === 'errors';
+            return (
+              <div key={g.id} className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${C.border}` }}>
+                {/* Category header: switches here flip the whole category for that channel */}
+                <div className="grid items-center gap-3 px-4 py-3" style={{ gridTemplateColumns: COLS, background: C.fill }}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="rounded-lg flex items-center justify-center shrink-0"
+                      style={{ width: 30, height: 30, background: `color-mix(in srgb, ${isErr ? C.red : accent} 16%, transparent)`, color: isErr ? C.red : accent }}>
+                      <GIcon size={15} />
+                    </span>
                     <div className="min-w-0">
-                      <span className="fz-body font-semibold block" style={{ color: g.id === 'errors' ? C.red : C.textStrong }}>{tLabel(g.label)}</span>
+                      <span className="fz-body font-semibold block" style={{ color: isErr ? C.red : C.textStrong }}>{tLabel(g.label)}</span>
                       <span className="fz-small block" style={{ color: C.dim }}>{tLabel(g.description)}</span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Counter color={on === g.alerts.length ? C.green : on === 0 ? C.red : C.amber}>{on} / {g.alerts.length}</Counter>
-                      <Toggle on={on === g.alerts.length} accent={def.tint} label={t('All {{1}} alerts to {{2}}', { 1: g.label, 2: def.name })} onChange={(v) => toggleGroupFor(g.id, sel, v)} />
-                    </div>
                   </div>
-                  <div className="space-y-2">
-                    {g.alerts.map((a) => (
-                      <div key={a.key} className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl" style={{ background: C.fill }}>
-                        <div className="min-w-0">
-                          <span className="fz-body font-semibold block" style={{ color: C.text }}>{tLabel(a.label)}</span>
-                          <span className="fz-small block mt-0.5" style={{ color: C.dim }}>{tLabel(a.description)}</span>
-                        </div>
-                        <Toggle on={effective(a)} accent={def.tint} label={t('{{1}} to {{2}}', { 1: tLabel(a.label), 2: def.name })} onChange={(v) => toggleAlertFor(a.key, sel, v)} />
+                  {CHANNEL_DEFS.map((d) => {
+                    const on = g.alerts.filter((a) => live(a, d.id)).length;
+                    return (
+                      <div key={d.id} className="flex flex-col items-center gap-1">
+                        <Toggle on={on === g.alerts.length} accent={d.tint} label={t('All {{1}} alerts to {{2}}', { 1: g.label, 2: d.name })} onChange={(v) => toggleGroupFor(g.id, d.id, v)} />
+                        <span className="fz-tiny font-semibold" style={{ color: on === g.alerts.length ? C.green : on === 0 ? C.dimmer : C.amber }}>{on} / {g.alerts.length}</span>
+                      </div>
+                    );
+                  })}
+                  <span />
+                </div>
+
+                {g.alerts.map((a) => (
+                  <div key={a.key} className="grid items-center gap-3 px-4 py-2.5" style={{ gridTemplateColumns: COLS, borderTop: `1px solid ${C.divider}` }}>
+                    <div className="min-w-0">
+                      <span className="fz-body font-semibold block" style={{ color: C.text }}>{tLabel(a.label)}</span>
+                      <span className="fz-small block" style={{ color: C.dim }}>{tLabel(a.description)}</span>
+                    </div>
+                    {CHANNEL_DEFS.map((d) => (
+                      <div key={d.id} className="flex justify-center">
+                        <Toggle on={live(a, d.id)} accent={d.tint} label={t('{{1}} to {{2}}', { 1: tLabel(a.label), 2: d.name })} onChange={(v) => toggleAlertFor(a.key, d.id, v)} />
                       </div>
                     ))}
+                    <div className="flex justify-end">
+                      {a.param ? (
+                        <label className="flex items-center gap-2 fz-small" style={{ color: C.dim }}>
+                          <span className="text-right">{tLabel(a.param.label)}</span>
+                          <input
+                            type="number" inputMode="numeric" min={a.param.min} max={a.param.max}
+                            aria-label={`${tLabel(a.label)}: ${tLabel(a.param.label)} (${a.param.unit})`}
+                            value={drafts[a.key] ?? String(a.param.value)}
+                            onChange={(e) => setDrafts((p) => ({ ...p, [a.key]: e.target.value }))}
+                            onBlur={() => commitParam(a)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+                            className="rounded-lg px-2 text-right font-semibold"
+                            style={{ width: 60, height: 28, background: C.panel, border: `1px solid ${C.border}`, color: C.text }}
+                          />
+                          <span className="fz-tiny" style={{ color: C.dimmer, maxWidth: 70 }}>{a.param.unit}</span>
+                        </label>
+                      ) : <span className="fz-small" style={{ color: C.dimmer }}>–</span>}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+            );
+          })}
         </div>
-      </Panel>
-    );
-  };
+        <p className="fz-small" style={{ color: C.dim }}>
+          {t('Limits apply to every channel. A category switch turns every alert of that category on or off for one channel only.')}
+        </p>
+      </div>
+    </Panel>
+  );
 
   const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 
   const renderOnlinePanel = () => (
     <Panel
-      icon={<Bell size={16} />} tint="#34d399" title={t('Online now')}
+      icon={<Activity size={16} />} tint="#34d399" title={t('Online now')}
       subtitle="Everyone whose app is open and has signalled in the last few minutes"
       right={(
         <>
@@ -1634,62 +1662,17 @@ const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ 
     </Panel>
   );
 
-  const renderLimitsPanel = () => (
-      <Panel icon={<Bell size={16} />} tint="#fbbf24" title={t('Alert limits')} subtitle="These limits apply to every channel, so changing one here changes it everywhere">
-        <div className="space-y-2.5">
-          {withLimits.map((a) => (
-            <div key={a.key} className="flex items-center justify-between gap-4 px-4 py-3 rounded-xl" style={{ background: C.fill }}>
-              <div className="min-w-0">
-                <span className="fz-body font-semibold block" style={{ color: C.text }}>{tLabel(a.label)}</span>
-                <span className="fz-small block mt-0.5" style={{ color: C.dim }}>{tLabel(a.description)}</span>
-              </div>
-              <label className="flex items-center gap-2 fz-small shrink-0" style={{ color: C.dim }}>
-                {tLabel(a.param!.label)}
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={a.param!.min}
-                  max={a.param!.max}
-                  aria-label={`${tLabel(a.label)}: ${tLabel(a.param!.label)} (${a.param!.unit})`}
-                  value={drafts[a.key] ?? String(a.param!.value)}
-                  onChange={(e) => setDrafts((p) => ({ ...p, [a.key]: e.target.value }))}
-                  onBlur={() => commitParam(a)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-                  className="rounded-lg px-2 text-right font-semibold"
-                  style={{ width: 64, height: 30, background: C.panel, border: `1px solid ${C.border}`, color: C.text }}
-                />
-                <span>{a.param!.unit}</span>
-              </label>
-            </div>
-          ))}
-        </div>
-      </Panel>
-  );
-
-  // A channel is open: show EVERYTHING for that channel on its own page, with a way back.
-  if (sel) {
-    return (
-      <div className="space-y-5">
-        <button
-          type="button"
-          onClick={() => setSel(null)}
-          className="flex items-center gap-1.5 fz-small font-semibold cursor-pointer"
-          style={{ border: 'none', background: 'transparent', color: C.dim, padding: 0 }}
-        >
-          ‹ {t('Back to Alert Channels')}
-        </button>
-        {renderChannelPanel(sel)}
-        {renderLimitsPanel()}
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-5">
       <Panel
         icon={<Bell size={16} />} tint="#38bdf8" title={t('Alert Channels')}
-        subtitle="Click a channel to open all of its settings. A society can use one, both or none."
-        right={<Counter color={data.master ? C.green : C.red}>{data.master ? t('Alerts on') : t('All muted')}</Counter>}
+        subtitle="Where alerts are sent. Only the developer can change this."
+        right={(
+          <>
+            <Counter color={C.dim}><Lock size={10} style={{ display: 'inline', marginRight: 4, verticalAlign: '-1px' }} />{t('Developer lock')}</Counter>
+            <Counter color={data.master ? C.green : C.red}>{data.master ? t('Alerts on') : t('All muted')}</Counter>
+          </>
+        )}
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4 px-4 py-3.5 rounded-xl" style={{ background: C.fill }}>
@@ -1702,21 +1685,23 @@ const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ 
             <Toggle on={data.master} accent={accent} label={t('Send alerts')} onChange={toggleMaster} />
           </div>
 
-          <div>
-            <span className="fz-tiny font-semibold block mb-2" style={{ color: C.dimmer }}>{t('Channels you can use now')}</span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 220px))', gap: 16 }}>
-              {CHANNEL_DEFS.map(renderChannelCard)}
-            </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14 }}>
+            {CHANNEL_DEFS.map(renderChannelCard)}
           </div>
 
-          <div>
-            <span className="fz-tiny font-semibold block mb-2" style={{ color: C.dimmer }}>{t('Planned')}</span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 12 }}>
-              {COMING_SOON.map(renderComingSoon)}
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="fz-tiny font-semibold" style={{ color: C.dimmer }}>{t('Planned')}</span>
+            {COMING_SOON.map((c) => (
+              <span key={c.id} aria-disabled="true" className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full fz-small font-semibold"
+                style={{ background: C.fillSoft, border: `1px dashed ${C.border}`, color: C.dimmer }}>
+                <c.Icon size={12} /> {c.name}
+              </span>
+            ))}
           </div>
         </div>
       </Panel>
+
+      {renderMatrix()}
 
       {renderOnlinePanel()}
 
@@ -1732,12 +1717,8 @@ const AlertSettingsSection: React.FC<{ accent: string; isAdmin: boolean }> = ({ 
               </span>
             </div>
             <div className="flex items-center gap-3 shrink-0">
-              <button
-                onClick={testJira}
-                disabled={jiraTesting || !data.jira.configured}
-                className="rounded-lg px-3.5 fz-tiny font-semibold cursor-pointer"
-                style={smallButton(jiraTesting || !data.jira.configured)}
-              >
+              <button onClick={testJira} disabled={jiraTesting || !data.jira.configured}
+                className="rounded-lg px-3.5 fz-tiny font-semibold cursor-pointer" style={smallButton(jiraTesting || !data.jira.configured)}>
                 {jiraTesting ? t('Testing…') : t('Test connection')}
               </button>
               <Toggle on={data.jira.enabled} accent={accent} label={t('Create a Jira ticket for each query')} onChange={toggleJira} />
@@ -2281,7 +2262,7 @@ const SettingsPage: React.FC = () => {
     { key: 'language',   label: t('Language'),        Icon: Languages, gradient: 'linear-gradient(135deg,#6366f1,#a5b4fc)' },
     { key: 'system',     label: t('System & Window'), Icon: Monitor,   gradient: 'linear-gradient(135deg,#f59e0b,#fbbf24)' },
     { key: 'quicksearch', label: t('Quick Search'),   Icon: Command,   gradient: 'linear-gradient(135deg,#8b5cf6,#c084fc)' },
-    { key: 'alerts',     label: t('Notifications'),   Icon: Bell,     gradient: 'linear-gradient(135deg,#229ed9,#4fc3f7)', adminOnly: true },
+    { key: 'alerts',     label: t('Alert Channels'),  Icon: Bell,     gradient: 'linear-gradient(135deg,#229ed9,#4fc3f7)', devOnly: true, adminOnly: true },
     { key: 'approvers',  label: t('Approvers'),       Icon: ShieldCheck, gradient: 'linear-gradient(135deg,#8b5cf6,#a78bfa)', adminOnly: true },
     { key: 'assistant',  label: t('AI Assistant'),    Icon: MessageSquare, gradient: 'linear-gradient(135deg,#6366f1,#8b5cf6)' },
     { key: 'forgot',     label: t('Forgot Password'), Icon: KeyRound,   gradient: 'linear-gradient(135deg,#f59e0b,#fbbf24)', adminOnly: true },
@@ -3261,18 +3242,11 @@ const SettingsPage: React.FC = () => {
         value: settings.soundEffects,
         onChange: (c: boolean) => applyTheme({ soundEffects: c }),
       },
-      {
-        key: 'showChatbot',
-        title: t('AI Assistant button'),
-        desc: t('Show the assistant button in the corner of the screen. What the assistant can do is set in the AI Assistant section.'),
-        value: settings.showChatbot,
-        onChange: (c: boolean) => applyTheme({ showChatbot: c }),
-      },
     ];
 
     return (
       <div className="space-y-5">
-      <Panel icon={<Monitor size={16} />} tint="#fbbf24" title={t('Messages, Sound & Assistant')} subtitle={t('What appears and sounds while you work')}>
+      <Panel icon={<Monitor size={16} />} tint="#fbbf24" title={t('Messages & Sound')} subtitle={t('What appears and sounds while you work. The AI Assistant button is now in the AI Assistant section.')}>
         <div className="space-y-2.5">
           {rows.map(row => (
             <div
@@ -3508,9 +3482,9 @@ const SettingsPage: React.FC = () => {
                   <QuickSearchSettings accent={accent} />
                 </Panel>
               )}
-              {activeTab === 'alerts' && <AlertSettingsSection accent={accent} isAdmin={isAdmin} />}
+              {activeTab === 'alerts' && <AlertSettingsSection accent={accent} isAdmin={isAdmin} isDeveloper={isDeveloperMode} />}
               {activeTab === 'approvers' && <ApproversSettingsSection accent={accent} isAdmin={isAdmin} />}
-              {activeTab === 'assistant' && <AiAssistantSettingsSection accent={accent} isAdmin={isAdmin} />}
+              {activeTab === 'assistant' && <AiAssistantSettingsSection accent={accent} isAdmin={isAdmin} showButton={settings.showChatbot} onShowButton={(c) => applyTheme({ showChatbot: c })} />}
               {activeTab === 'forgot' &&<ForgotPasswordSettingsSection accent={accent} isAdmin={isAdmin} />}
               {activeTab === 'developer' && renderDeveloper()}
               {activeTab === 'onboarding' && <OnboardingSettingsSection accent={accent} isAdmin={isAdmin} />}

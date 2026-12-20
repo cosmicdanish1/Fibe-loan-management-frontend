@@ -248,12 +248,18 @@ export const rendererLogger = {
   ): void {
     // Never log bodies for auth endpoints (credentials / tokens).
     const isAuth = /\/auth(\/|\?|$)/.test(endpoint);
+    // ES-1202: Kova AI questions and answer rows hold what people typed and member data: keep only that a call happened.
+    const isAi = /\/ai-chat(\/|\?|$)/.test(endpoint);
+    // ES-1238: the Kova load panel asks for its status every 5 s; a successful poll is not worth a line (a failed one is).
+    if (method.toUpperCase() === 'GET' && status < 400 && /\/ai-chat\/kova\/load(\/me)?(\?|$)/.test(endpoint)) return;
     const entry = createEntry(
       status >= 400 ? 'error' : 'info',
       `API ${method} ${endpoint} → ${status} (${duration}ms)`,
       isAuth
         ? { requestId, requestBody: '[omitted: auth endpoint]', responseBody: '[omitted: auth endpoint]' }
-        : { requestId, requestBody, responseBody },
+        : isAi
+          ? { requestId, requestBody: '[omitted: ai-chat]', responseBody: '[omitted: ai-chat]' }
+          : { requestId, requestBody, responseBody },
     );
     writeToConsole(entry);
     bufferForShipping(entry);

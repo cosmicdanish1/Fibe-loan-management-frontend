@@ -2,6 +2,7 @@
 // URL resolution is handled by serverConfig.ts (single source of truth)
 import { getApiBaseUrl } from './serverConfig';
 import { rendererLogger } from './logger';
+import { noteMutation, clearDashCache } from './dashCache';
 import backendRequirement from '../../backend-requirement.json';
 
 /** Correlation id for a single API call — sent as X-Request-Id so the backend
@@ -248,6 +249,10 @@ class ApiService {
       } else {
         actualData = data;
       }
+
+      // A saved change anywhere in the app makes the matching dashboard cards old (see dashCache.ts).
+      const verb = (options.method || 'GET').toUpperCase();
+      if (verb !== 'GET' && verb !== 'HEAD') noteMutation(endpoint);
 
       return {
         success: true,
@@ -507,6 +512,7 @@ class ApiService {
    * keep authenticating requests.
    */
   clearAuth(): void {
+    clearDashCache();
     this.token = null;
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
@@ -518,6 +524,7 @@ class ApiService {
     });
 
     // Clear tokens regardless of response
+    clearDashCache();
     this.token = null;
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
@@ -540,6 +547,7 @@ class ApiService {
   }
 
   private expireSession(): void {
+    clearDashCache();
     this.token = null;
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');

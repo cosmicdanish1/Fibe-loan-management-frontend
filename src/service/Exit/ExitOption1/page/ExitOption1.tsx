@@ -112,7 +112,7 @@ const ExitOption1: React.FC = () => {
       <div className="aw-header aw-ambient">
         <div className="min-w-0">
           <h1 className="aw-title">{t('Exit Application')}</h1>
-          <p className="aw-desc">{t('Paper White Technology - LMS')}</p>
+          <p className="aw-desc">{t('The Kova Studio - LMS')}</p>
         </div>
       </div>
 
@@ -123,7 +123,7 @@ const ExitOption1: React.FC = () => {
               <AlertTriangle size={26} style={{ color: 'var(--aw-danger)' }} />
             </div>
             <h2 className="aw-title" style={{ textAlign: 'center' }}>{t('Exit Application')}</h2>
-            <p className="aw-meta">{t('Are you sure you want to exit Paper White Technology - LMS?')}</p>
+            <p className="aw-meta">{t('Are you sure you want to exit The Kova Studio - LMS?')}</p>
 
             <div className="aw-alert aw-alert-danger" role="alert" style={{ textAlign: 'left' }}>
               <div>
@@ -149,7 +149,7 @@ const ExitOption1: React.FC = () => {
               <LogOut size={26} />
             </div>
             <h2 className="aw-title" style={{ textAlign: 'center' }}>{t('Goodbye!')}</h2>
-            <p className="aw-meta">{t('Thank you for using Paper White Technology')}</p>
+            <p className="aw-meta">{t('Thank you for using The Kova Studio')}</p>
 
             <div className="aw-bar" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={t('Exit progress')}>
               <span style={{ width: `${progress}%`, transition: 'width .3s linear' }} />
