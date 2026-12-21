@@ -782,6 +782,7 @@ const QuickSearch: React.FC = () => {
           <div className="px-4 py-3 border-t border-slate-100 text-sm text-slate-700 dark:border-zinc-700 dark:text-zinc-200" style={{ maxHeight: 220, overflowY: 'auto' }}>
             {!kova.answer ? <span className="text-slate-400">{t('Kova AI is thinking…')}</span>
               : kova.answer.kind === 'message' ? kova.answer.text
+              : kova.answer.kind === 'guide' ? kova.answer.text.replace(/```mermaid[\s\S]*?```/g, '').replace(/\*\*/g, '').trim()
               : kova.answer.result.status === 'ok' ? (
                 <div>
                   <div className="font-medium">{kova.answer.result.title} · {kova.answer.result.totalRows} {t('row(s)')}</div>

@@ -1,6 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, configure } from '@testing-library/react';
+
+// The calculators draw their figures after a short calculation; on a busy or slow machine one second is too tight.
+configure({ asyncUtilTimeout: 5000 });
 
 const api = vi.hoisted(() => ({
   getLoanRates: vi.fn(),

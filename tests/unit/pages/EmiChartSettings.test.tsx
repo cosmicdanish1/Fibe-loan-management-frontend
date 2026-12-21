@@ -34,10 +34,11 @@ describe('Settings: Loan Chart', () => {
 
   it('Show all and Hide all change every view', () => {
     render(<EmiChartSettingsSection accent="#14b8a6" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Hide all' }));
+    // Each group now has its own Hide all / Show all with the same label; the global pair is the first on the page.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Hide all' })[0]!);
     expect(Object.values(getEmiViews()).every((v) => v === false)).toBe(true);
     expect(screen.getByText(`0 / ${EMI_VIEWS.length} shown`)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show all' })[0]!);
     expect(Object.values(getEmiViews()).every((v) => v === true)).toBe(true);
     expect(within(document.body).getByText(`${EMI_VIEWS.length} / ${EMI_VIEWS.length} shown`)).toBeTruthy();
   });

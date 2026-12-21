@@ -2,6 +2,30 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.37.0",
+      "date": "2026-12-21",
+      "title": "Kova AI answer proof, likes and dislikes, guard panel, chat retention, clearer EMI Chart settings",
+      "new": [
+        "Kova AI chat: every answer now shows a Source line. A report answer shows where the live records came from, the filters used and when it was read; a help answer shows the guides it was taken from, or says plainly when no guide was found.",
+        "Kova AI chat: ready-made checklists and diagrams are shown for how-to questions, with their sources. Quick Search shows these as plain text.",
+        "Kova AI chat: like or dislike each answer and give a reason. A short reply to a question Kova asked back (for example a member number) is now joined to that question.",
+        "Settings window, AI Assistant tab (administrators): new Answers people marked as wrong list. Write the right answer, ignore a complaint, or remove a saved correction.",
+        "Settings window, AI Assistant tab (administrators): new Refused requests and blocked people list with a Switch on button; an administrator who was switched off needs the developer PIN.",
+        "Settings window, AI Assistant tab (administrators): new Keep chats for choice (1 to 365 days, 3 by default); shorter times delete older chats at once. Logs are not touched."
+      ],
+      "improved": [
+        "Kova AI chat: a one-row answer is now said as a sentence instead of a table, and in a comparison the change column is coloured (an expense that went up is bad, an income that went up is good).",
+        "Kova AI chat: each answer ends with a reminder that Kova AI can make mistakes.",
+        "Settings window, EMI Chart tab: new layout with a summary card, one icon per part, Show all / Hide all for each group, and a click anywhere on a card to switch that part."
+      ],
+      "fixed": [
+        "Kova AI chat: a short reply to a question Kova asked back was treated as a brand new request and a random report could open. It now answers the question that was asked.",
+        "Kova AI chat: a request the guard refused is shown but no longer saved into the chat, and cannot be rated.",
+        "Kova AI chat: a help question after a table answer no longer makes the assistant answer the old question again.",
+        "Server, Kova AI feedback, guard rules and diagrams, plus a batch of smaller server fixes in audit, log policy, loan eligibility, member balance, print voucher, loan reports and utilities (ES-1177)."
+      ]
+    },
+    {
       "version": "1.36.0",
       "date": "2026-12-21",
       "title": "Kova AI server load controls and offline setup, redesigned Dashboard cards, Settings reorganised, new company name",

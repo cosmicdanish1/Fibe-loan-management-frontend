@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { groupChats, type KovaChatSummary } from '../lib/kovaApi';
+import { fetchHistoryDays, groupChats, type KovaChatSummary } from '../lib/kovaApi';
 import '../page/kova.css';
 
 /** The chat list (left side of the window, and the Chats popover of the panel): grouped by day, searchable, rename and delete. */
@@ -13,6 +13,8 @@ export const KovaSidebar: React.FC<{
 }> = ({ chats, activeId, busy, onSelect, onNew, onRename, onDelete, bare }) => {
   const { t } = useTranslation();
   const [q, setQ] = useState('');
+  const [days, setDays] = useState(3);
+  useEffect(() => { let on = true; void fetchHistoryDays().then((d) => { if (on) setDays(d); }); return () => { on = false; }; }, []);
   const [menu, setMenu] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -63,7 +65,7 @@ export const KovaSidebar: React.FC<{
           </div>
         ))}
       </div>
-      {!bare ? <div className="kv-side-foot">{t('Chats are kept for 90 days. Only you can see them, and you can delete any chat.')}</div> : null}
+      {!bare ? <div className="kv-side-foot">{t('Chats are kept for {{n}} day(s) and then deleted automatically. Only you can see them, and you can delete any chat.', { n: days })}</div> : null}
     </div>
   );
 };

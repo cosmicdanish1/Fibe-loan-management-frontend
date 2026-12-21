@@ -1,6 +1,6 @@
 {
   "name": "electron-react-ts",
-  "version": "1.36.0",
+  "version": "1.37.0",
   "main": "dist/main/main.js",
   "scripts": {
     "predev": "node scripts/ensure-dist.js",
@@ -105,6 +105,7 @@
     "framer-motion": "^12.23.12",
     "i18next": "^25.10.10",
     "lucide-react": "^0.541.0",
+    "mermaid": "^11.17.2",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-i18next": "^16.6.6",

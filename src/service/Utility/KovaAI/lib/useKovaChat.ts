@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  askKova, deleteChat, fetchChatRows, fetchChats, readActiveChat, renameChat, rowsToTurns, saveHelpNote, streamHelp,
+  askKova, combineFollowUp, deleteChat, fetchChatRows, fetchChats, readActiveChat, renameChat, rowsToTurns, saveHelpNote, streamHelp,
   takePendingQuestion, writeActiveChat, PENDING_KEY, type KovaChatSummary, type KovaTurn,
 } from './kovaApi';
 
@@ -18,6 +18,8 @@ export function useKovaChat(opts: { handlePending?: boolean } = {}) {
   const [loading, setLoading] = useState(false);
   const activeRef = useRef<string | null>(activeId);
   const turnsRef = useRef<KovaTurn[]>([]);
+  /** the question Kova asked back about (so the short reply that follows is joined to it) */
+  const pendingRef = useRef<string | null>(null);
   turnsRef.current = turns;
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -36,8 +38,8 @@ export function useKovaChat(opts: { handlePending?: boolean } = {}) {
 
   useEffect(() => { void refreshChats(); void load(readActiveChat()); }, [refreshChats, load]);
 
-  const select = useCallback((id: string | null) => { if (busy) return; setActive(id); void load(id); }, [busy, setActive, load]);
-  const newChat = useCallback(() => { if (busy) return; setActive(null); setTurns([]); }, [busy, setActive]);
+  const select = useCallback((id: string | null) => { if (busy) return; pendingRef.current = null; setActive(id); void load(id); }, [busy, setActive, load]);
+  const newChat = useCallback(() => { if (busy) return; pendingRef.current = null; setActive(null); setTurns([]); }, [busy, setActive]);
 
   const patch = (id: string, change: Partial<Extract<KovaTurn, { role: 'kova' }>>) =>
     setTurns((all) => all.map((t) => (t.id === id && t.role === 'kova' ? { ...t, ...change } : t)));
@@ -47,27 +49,40 @@ export function useKovaChat(opts: { handlePending?: boolean } = {}) {
     if (!text || busy) return;
     const stamp = Date.now();
     const kid = `k${stamp}`;
-    const history = turnsRef.current
-      .filter((t) => (t.role === 'user' ? !!t.text : !!t.message && !t.askAgain))
-      .slice(-8)
-      .map((t) => (t.role === 'user' ? { role: 'user' as const, content: t.text } : { role: 'assistant' as const, content: t.message || '' }));
+    // only complete question + written answer pairs go to the help chat: a question answered by a table has no written answer, and
+    // sending it alone made the model answer that old question again inside the new answer
+    const history: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+    const past = turnsRef.current;
+    for (let i = 0; i < past.length - 1; i++) {
+      const q = past[i]; const a = past[i + 1];
+      if (q && a && q.role === 'user' && q.text && a.role === 'kova' && a.message && !a.askAgain && !a.pending && !a.streaming) {
+        history.push({ role: 'user', content: q.text }, { role: 'assistant', content: a.message });
+      }
+    }
+    history.splice(0, Math.max(0, history.length - 8));
     setTurns((all) => [...all, { id: `u${stamp}`, role: 'user', text, ts: stamp }, { id: kid, role: 'kova', ts: stamp, pending: true }]);
     setBusy(true);
-    const ans = await askKova(text, activeRef.current);
+    const asked = combineFollowUp(pendingRef.current, text);
+    const ans = await askKova(asked, activeRef.current);
     if (!alive.current) return;
+    pendingRef.current = ans.kind === 'result' && ans.result.status === 'needs_input' ? asked : null;
     if (ans.kind === 'result') {
       patch(kid, { pending: false, result: ans.result });
       if (ans.chatId) setActive(ans.chatId);
+    } else if (ans.kind === 'guide') {
+      // a ready-made checklist or diagram: shown as it is, with its sources (the server already saved the note)
+      patch(kid, { pending: false, streaming: false, message: ans.text, sources: ans.sources, answerKind: 'guide' });
+      if (ans.chatId) setActive(ans.chatId);
     } else if (ans.refused) {
       // the server refused on purpose (switched off, paused, busy, a limit, too big for the memory limit): show its sentence, do not ask the help chat
-      patch(kid, { pending: false, streaming: false, message: ans.text });
+      patch(kid, { pending: false, streaming: false, message: ans.text, noFeedback: true });
     } else {
       // no tool fits: answer from the guides, streamed
       patch(kid, { pending: false, streaming: true, message: '' });
-      const { text: final, failed } = await streamHelp([...history, { role: 'user', content: text }], (soFar) => { if (alive.current) patch(kid, { message: soFar }); });
+      const { text: final, failed, sources } = await streamHelp([...history, { role: 'user', content: text }], (soFar) => { if (alive.current) patch(kid, { message: soFar }); });
       if (!alive.current) return;
-      patch(kid, { streaming: false, message: final });
-      if (!failed) { const id = await saveHelpNote(text, final, activeRef.current); if (id) setActive(id); }
+      patch(kid, { streaming: false, message: final, answerKind: 'help', ...(failed ? { noFeedback: true } : {}), ...(sources ? { sources } : {}) });
+      if (!failed) { const id = await saveHelpNote(text, final, activeRef.current, sources); if (id) setActive(id); }
     }
     await refreshChats();
     if (alive.current) setBusy(false);

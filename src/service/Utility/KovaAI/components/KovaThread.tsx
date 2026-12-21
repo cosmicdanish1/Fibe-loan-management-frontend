@@ -4,6 +4,9 @@ import { ArrowUp, Check, Download, ExternalLink, RotateCcw, Sparkles } from 'luc
 import { downloadKovaFile, openAppWindow, type ExportFormat, type KovaResult, type KovaTurn } from '../lib/kovaApi';
 import { useAuth } from '../../../../auth/context/AuthContext';
 import { KovaSetupCard } from './KovaSetupCard';
+import { KovaText } from './KovaText';
+import { KovaCards, KovaChartView, KovaValueLine } from './KovaViews';
+import { KovaFeedbackBar } from './KovaFeedbackBar';
 import { useKovaSetup } from '../lib/useKovaSetup';
 import { needsSetup, fetchLoadMine } from '../lib/kovaApi';
 import { pickSuggestions, readRecent, recordQuestion } from '../lib/kovaSuggestions';
@@ -19,7 +22,7 @@ const Avatar: React.FC = () => (
   <div className="kv-avatar" aria-hidden="true"><Sparkles size={14} strokeWidth={1.8} /></div>
 );
 
-const ResultCard: React.FC<{ r: Extract<KovaResult, { status: 'ok' }> }> = ({ r }) => {
+export const ResultCard: React.FC<{ r: Extract<KovaResult, { status: 'ok' }> }> = ({ r }) => {
   const { t } = useTranslation();
   const shown = r.rows.slice(0, 200);
   if (r.openActions?.length) {
@@ -36,6 +39,23 @@ const ResultCard: React.FC<{ r: Extract<KovaResult, { status: 'ok' }> }> = ({ r 
   }
   const [busyFmt, setBusyFmt] = useState<ExportFormat | null>(null);
   const [dlError, setDlError] = useState<string | null>(null);
+  // one short row is said as a sentence, not drawn as a table (the server decides: r.shape)
+  if (r.shape === 'value' && r.rows[0]) {
+    return (
+      <div className="kv-card">
+        <div className="kv-card-head"><div className="kv-card-title"><strong>{r.title}</strong></div></div>
+        <div className="kv-pad"><KovaValueLine columns={r.columns} row={r.rows[0]} /></div>
+      </div>
+    );
+  }
+  // in a comparison the last column is the change: colour it (an expense that went up is bad, an income that went up is good)
+  const changeClass = (row: Record<string, unknown>, key: string): string => {
+    if (!r.compare || key !== 'change') return '';
+    const n = Number(row[key]);
+    if (!Number.isFinite(n) || n === 0) return '';
+    const good = row.side === 'Expense' ? n < 0 : n > 0;
+    return good ? 'kv-chg-good' : 'kv-chg-bad';
+  };
   return (
     <div className="kv-card">
       <div className="kv-card-head">
@@ -53,18 +73,55 @@ const ResultCard: React.FC<{ r: Extract<KovaResult, { status: 'ok' }> }> = ({ r 
         </div>
       </div>
       {dlError ? <p className="kv-error">{dlError}</p> : null}
-      {r.summary ? <p className="kv-summary">{r.summary}</p> : null}
+      {r.lead ?? r.summary ? <p className="kv-summary">{r.lead ?? r.summary}</p> : null}
+      {r.cards?.length ? <KovaCards cards={r.cards} /> : null}
+      {r.chart ? <KovaChartView chart={r.chart} /> : null}
       {r.rows.length ? (
         <div className="kv-table-wrap">
           <table className="kv-table">
             <thead><tr>{r.columns.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
-            <tbody>{shown.map((row, i) => <tr key={i}>{r.columns.map((c) => <td key={c.key}>{fmt(row[c.key])}</td>)}</tr>)}</tbody>
+            <tbody>{shown.map((row, i) => <tr key={i}>{r.columns.map((c) => <td key={c.key} className={changeClass(row, c.key)}>{c.key === 'change' && r.compare && typeof row[c.key] === 'number' && (row[c.key] as number) > 0 ? '+' : ''}{fmt(row[c.key])}</td>)}</tr>)}</tbody>
           </table>
         </div>
       ) : <p className="kv-muted kv-pad">{t('Nothing found.')}</p>}
       {r.rows.length > shown.length ? <p className="kv-foot">{t('The table shows the first 200 rows; the downloaded file has all of them.')}</p> : null}
     </div>
   );
+};
+
+/** The proof under an answer: where the data or the words came from. Details open on click. */
+export const KovaProof: React.FC<{ turn: Extract<KovaTurn, { role: 'kova' }> }> = ({ turn }) => {
+  const { t } = useTranslation();
+  const r = turn.result;
+  if (r?.status === 'ok' && r.source) {
+    const when = new Date(r.source.at);
+    const filters = Object.entries(r.args ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`);
+    return (
+      <details className="kv-proof">
+        <summary>{t('Source')}: {t('live society records')} · {r.title} · {r.totalRows.toLocaleString('en-IN')} {t('row(s)')} · {Number.isNaN(when.getTime()) ? '' : when.toLocaleTimeString()}</summary>
+        <div className="kv-proof-body">
+          <p>{t('Read just now from the society database, read-only, with your own rights. Nothing was changed.')}</p>
+          <p><b>{t('Report')}:</b> {r.title}</p>
+          <p><b>{t('Filters used')}:</b> {filters.length ? filters.join(' · ') : t('none')}</p>
+          <p><b>{t('Looked up through')}:</b> {r.source.service} · {r.source.method}</p>
+          <p><b>{t('Looked up at')}:</b> {Number.isNaN(when.getTime()) ? '' : when.toLocaleString()}</p>
+        </div>
+      </details>
+    );
+  }
+  if (!r && turn.message && Array.isArray(turn.sources) && !turn.pending && !turn.streaming) {
+    if (!turn.sources.length) return <div className="kv-proof kv-proof-plain">{t('Source')}: {t('no guide was found for this answer; it comes from the assistant\'s general knowledge of the app, so please check it.')}</div>;
+    return (
+      <details className="kv-proof">
+        <summary>{t('Source')}: {turn.sources.slice(0, 2).map((s) => s.title).join(', ')}{turn.sources.length > 2 ? ` +${turn.sources.length - 2}` : ''}</summary>
+        <div className="kv-proof-body">
+          <p>{t('This answer is taken from these guides of the application:')}</p>
+          <ul>{turn.sources.map((s, i) => <li key={i}>{s.title}{s.heading ? ` › ${s.heading}` : ''}</li>)}</ul>
+        </div>
+      </details>
+    );
+  }
+  return null;
 };
 
 const Thinking: React.FC = () => {
@@ -90,7 +147,7 @@ const Thinking: React.FC = () => {
   );
 };
 
-const KovaTurnView: React.FC<{ turn: KovaTurn; onAskAgain: (q: string) => void; index: number }> = ({ turn, onAskAgain, index }) => {
+const KovaTurnView: React.FC<{ turn: KovaTurn; onAskAgain: (q: string) => void; index: number; question: string }> = ({ turn, onAskAgain, index, question }) => {
   const { t } = useTranslation();
   const style = { animationDelay: `${Math.min(index, 3) * 0.04}s` } as React.CSSProperties;
   if (turn.role === 'user') return <div className="kv-row kv-me kv-up" style={style}><div className="kv-user">{turn.text}</div></div>;
@@ -111,12 +168,15 @@ const KovaTurnView: React.FC<{ turn: KovaTurn; onAskAgain: (q: string) => void; 
         {r?.status === 'error' ? <div className="kv-note kv-warn">{r.message}</div> : null}
         {!r && !turn.pending ? (
           <div className="kv-text">
-            {turn.message}{turn.streaming ? <span className="kv-caret" /> : null}
+            <KovaText text={turn.message ?? ''} />{turn.streaming ? <span className="kv-caret" /> : null}
             {turn.askAgain ? (
               <div><button type="button" className="kv-btn kv-mt" onClick={() => onAskAgain(turn.askAgain!)}><RotateCcw size={13} strokeWidth={1.6} /> {t('Show the table again')}</button></div>
             ) : null}
           </div>
         ) : null}
+        {!turn.pending && !turn.streaming ? <KovaProof turn={turn} /> : null}
+        {!turn.pending && !turn.streaming ? <KovaFeedbackBar turn={turn} question={question} /> : null}
+        {!turn.pending && !turn.streaming && (r || turn.message) ? <div className="kv-disclaimer">{t('Kova AI can make mistakes. Please double-check important information.')}</div> : null}
       </div>
     </div>
   );
@@ -165,7 +225,7 @@ export const KovaThread: React.FC<{ turns: KovaTurn[]; busy: boolean; loading: b
               <div className="kv-chips">{suggestions.map((s) => <button key={s} type="button" className="kv-chip" onClick={() => send(s)}>{s}</button>)}</div>
             </div>
           ) : null}
-          {turns.map((turn, i) => <KovaTurnView key={turn.id} turn={turn} index={i} onAskAgain={send} />)}
+          {turns.map((turn, i) => <KovaTurnView key={turn.id} turn={turn} index={i} onAskAgain={send} question={(() => { const p = turns[i - 1]; return p && p.role === 'user' ? p.text : ''; })()} />)}
           <div ref={endRef} />
         </div>
       </div>

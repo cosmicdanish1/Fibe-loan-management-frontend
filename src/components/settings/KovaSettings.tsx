@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiService } from '../../services/api';
 import { KovaLoadPanel, KovaStatusLine } from './KovaLoadPanel';
-import { deleteKovaHistory, fetchSetup, startEngineInstall, type KovaSetup } from '../../service/Utility/KovaAI/lib/kovaApi';
+import { KovaFeedbackPanel } from './KovaFeedbackPanel';
+import { KovaGuardPanel } from './KovaGuardPanel';
+import { deleteKovaHistory, fetchHistoryDays, fetchSetup, saveHistoryDays, startEngineInstall, type KovaSetup } from '../../service/Utility/KovaAI/lib/kovaApi';
 import { KovaImportBlock } from '../../service/Utility/KovaAI/components/KovaImportBlock';
 import { KovaEngineFolderBlock } from '../../service/Utility/KovaAI/components/KovaEngineFolderBlock';
 import {
@@ -44,6 +46,7 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButt
   const [audit, setAudit] = useState<AuditRow[] | null>(null);
   const [showAudit, setShowAudit] = useState(false);
   const [dataNote, setDataNote] = useState<string | null>(null);
+  const [keepDays, setKeepDays] = useState(3);
   const [setup, setSetup] = useState<KovaSetup | null | undefined>(undefined);
   const loadSetup = useCallback(async () => { setSetup(await fetchSetup()); }, []);
 
@@ -56,6 +59,7 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButt
 
   useEffect(() => {
     void loadHealth();
+    void fetchHistoryDays().then(setKeepDays);
     if (isAdmin) void loadSetup();
     if (isAdmin) apiService.get('/ai-chat/kova/data').then((r: any) => setInfo((r?.data ?? r) as DataInfo)).catch(() => setInfo(null));
     void loadAskWindows(true).then(setAllowed);
@@ -63,6 +67,11 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButt
     return onAskPrefsChanged(readMine);
   }, [loadHealth, loadSetup, readMine, isAdmin]);
 
+  const changeKeepDays = async (days: number) => {
+    const saved = await saveHistoryDays(days);
+    if (saved === null) { setDataNote(t('Could not change how long chats are kept.')); return; }
+    setKeepDays(saved); setDataNote(null);
+  };
   const switchBackup = async (on: boolean) => {
     try {
       const r: any = await apiService.patch('/ai-chat/kova/backup-conversations', { on });
@@ -107,6 +116,10 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButt
   return (
     <div className="flex flex-col gap-4 p-4">
       {isAdmin ? <KovaLoadPanel accent={accent} /> : <KovaStatusLine />}
+
+      {isAdmin ? <KovaGuardPanel /> : null}
+
+      {isAdmin ? <KovaFeedbackPanel /> : null}
 
       {isAdmin ? (
         <section className={card} style={{ background: S.fill }}>
@@ -158,10 +171,14 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButt
       <section className={card} style={{ background: S.fill }}>
         {head2(t('Data and history'))}
         {dataNote ? <div className="px-3.5 py-2.5 rounded-xl fz-body" style={{ background: inner, color: S.text }}>{dataNote}</div> : null}
-        {row(t('My history'), t('Your questions are kept for 90 days. Only you can see them. Answers are not stored, only a one-line note.'),
+        {row(t('My history'), t('Your questions are kept for {{n}} day(s) and then deleted automatically. Only you can see them. Answers are not stored, only a one-line note.', { n: keepDays }),
           <button type="button" onClick={() => void deleteMine()} className={btn} style={{ ...btnStyle, color: S.red }}>{t('Delete my history')}</button>)}
         {isAdmin ? (
           <>
+            {row(t('Keep chats for'), t('Older chats are deleted automatically. A shorter time deletes the older chats at once. Logs follow their own policy and are not touched.'),
+              <select value={keepDays} onChange={(e) => void changeKeepDays(Number(e.target.value))} className={btn} style={btnStyle} aria-label={t('Keep chats for')}>
+                {[...new Set([1, 2, 3, 5, 7, 14, 30, 60, 90, 180, 365, keepDays])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d} {d === 1 ? t('day') : t('days')}</option>)}
+              </select>)}
             {row(t('Include conversations in backups'), t('Off by default. The audit log is always backed up. Conversations are personal and not needed to restore the books.'),
               <Switch on={!!info?.backupConversations} onChange={(v) => void switchBackup(v)} accent={accent} label={t('Include conversations in backups')} disabled={!info} />)}
             {row(t('Audit log'), info ? `${info.audit} ${t('entries')} · ${t('kept 2 years')} · ${t('shows who used which tool, never the question or the data')}` : t('Loading…'),

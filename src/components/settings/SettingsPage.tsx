@@ -56,6 +56,7 @@ import {
   PenLine, Moon, Sun, Calculator, TrendingUp, Star, Settings2, ListOrdered,
   Hash, Banknote, MessageSquare, Award, Medal, Send, MessageCircle, Mail, Smartphone, type LucideIcon,
   Sparkles,
+  PieChart, TrendingDown, CalendarDays, Flag, Rows3, Split, BarChart3, GitCompare, CircleDollarSign, ArrowRightCircle, Sigma, ListChecks, AlertOctagon,
 } from 'lucide-react';
 import {
   ALL_QUICK_ACTION_DEFS, DEFAULT_ENABLED_QA_IDS,
@@ -1079,6 +1080,13 @@ export const BackupSettingsSection: React.FC<{ accent: string; isAdmin: boolean 
   );
 };
 
+/** Icon for each EMI Chart part, so the list can be scanned by shape and not only read. */
+const EMI_VIEW_ICONS: Record<string, LucideIcon> = {
+  progress: PieChart, next: ArrowRightCircle, balance: TrendingDown, calendar: CalendarDays, milestones: Flag,
+  years: Rows3, split: Split, bars: BarChart3, facts: Sigma,
+  penalty: AlertOctagon, closure: CircleDollarSign, compare: GitCompare, statement: FileText,
+};
+
 /** Settings → Loan Chart: which parts of the EMI Chart window you see. Saved as you click. */
 export const EmiChartSettingsSection: React.FC<{ accent: string }> = ({ accent }) => {
   const { t } = useTranslation();
@@ -1088,62 +1096,99 @@ export const EmiChartSettingsSection: React.FC<{ accent: string }> = ({ accent }
   const total = EMI_VIEWS.length;
   const on = EMI_VIEWS.filter(v => pref[v.id]).length;
   const groups = Array.from(new Set(EMI_VIEWS.map(v => v.group)));
+  const setGroup = (group: string, val: boolean) => {
+    setManyEmiViews(EMI_VIEWS.filter(v => v.group === group).map(v => v.id), val);
+    refresh();
+  };
+  const ghostBtn: React.CSSProperties = { height: 30, border: `1px solid ${C.border}`, background: C.fill, color: C.text };
 
   return (
     <div className="space-y-5">
+      {/* Summary: what this page does, how much is on, and the bulk actions */}
+      <div className="rounded-2xl p-5 flex flex-wrap items-center gap-x-6 gap-y-4"
+        style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 16%, transparent), color-mix(in srgb, ${accent} 4%, transparent))`, border: `1px solid color-mix(in srgb, ${accent} 30%, transparent)` }}>
+        <div className="flex items-center gap-4 flex-1 min-w-[280px]">
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ background: accent, color: '#fff' }}>
+            <BarChart2 size={22} />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-semibold tracking-tight" style={{ color: C.textStrong }}>{t('EMI Chart')}</h3>
+            <p className="fz-small" style={{ color: C.dim }}>
+              {t('Turn a part off and it disappears from the window')}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5" style={{ width: 200 }}>
+          <span className="fz-tiny font-semibold" style={{ color: C.textStrong }}>{t('{{1}} / {{2}} shown', { 1: on, 2: total })}</span>
+          <div className="flex gap-0.5" aria-hidden="true">
+            {EMI_VIEWS.map(v => (
+              <span key={v.id} className="flex-1 rounded-full" style={{ height: 6, background: pref[v.id] ? accent : C.border }} />
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => { setManyEmiViews(EMI_VIEWS.map(v => v.id), true); refresh(); }}
+            className="rounded-lg px-3 fz-tiny font-semibold cursor-pointer" style={ghostBtn}>{t('Show all')}</button>
+          <button type="button" onClick={() => { setManyEmiViews(EMI_VIEWS.map(v => v.id), false); refresh(); }}
+            className="rounded-lg px-3 fz-tiny font-semibold cursor-pointer" style={ghostBtn}>{t('Hide all')}</button>
+          {hasCustomEmiViews() && (
+            <button type="button" onClick={() => { resetEmiViews(); refresh(); }}
+              className="rounded-lg px-3 fz-tiny font-semibold flex items-center gap-2 cursor-pointer" style={ghostBtn}>
+              <RotateCcw size={12} /> {t('Reset')}
+            </button>
+          )}
+        </div>
+      </div>
+
       <p className="fz-small" style={{ color: C.dim }}>
         {t('Choose what the EMI Chart window shows about a loan. The instalment table and the Still to pay figure are always there. Choices are saved on this computer for your login and apply straight away, also to an EMI Chart window that is already open.')}
       </p>
-      <Panel
-        icon={<BarChart2 size={16} />}
-        tint="#14b8a6"
-        title={t('EMI Chart')}
-        subtitle={t('Turn a part off and it disappears from the window')}
-        right={
-          <>
-            <Counter>{t('{{1}} / {{2}} shown', { 1: on, 2: total })}</Counter>
-            <button type="button" onClick={() => { setManyEmiViews(EMI_VIEWS.map(v => v.id), true); refresh(); }}
-              className="rounded-lg px-3 fz-tiny font-semibold cursor-pointer" style={{ height: 28, border: `1px solid ${C.border}`, background: C.fill, color: C.text }}>
-              {t('Show all')}
-            </button>
-            <button type="button" onClick={() => { setManyEmiViews(EMI_VIEWS.map(v => v.id), false); refresh(); }}
-              className="rounded-lg px-3 fz-tiny font-semibold cursor-pointer" style={{ height: 28, border: `1px solid ${C.border}`, background: C.fill, color: C.text }}>
-              {t('Hide all')}
-            </button>
-            {hasCustomEmiViews() && (
-              <button type="button" onClick={() => { resetEmiViews(); refresh(); }}
-                className="rounded-lg px-3 fz-tiny font-semibold flex items-center gap-2 cursor-pointer" style={{ height: 28, border: `1px solid ${C.border}`, background: C.fill, color: C.text }}>
-                <RotateCcw size={12} /> {t('Reset')}
+
+      {groups.map(group => {
+        const items = EMI_VIEWS.filter(v => v.group === group);
+        const groupOn = items.filter(v => pref[v.id]).length;
+        const allOn = groupOn === items.length;
+        return (
+          <section key={group} aria-label={t(group)}>
+            <div className="flex items-center gap-3 mb-2.5 px-1">
+              <h4 className="fz-small font-semibold" style={{ color: C.textStrong }}>{t(group)}</h4>
+              <span className="fz-tiny" style={{ color: C.dimmer }}>{groupOn} / {items.length}</span>
+              <span className="flex-1" style={{ height: 1, background: C.divider }} />
+              <button type="button" onClick={() => setGroup(group, !allOn)}
+                className="fz-tiny font-semibold cursor-pointer border-0 bg-transparent" style={{ color: accent }}>
+                {allOn ? t('Hide all') : t('Show all')}
               </button>
-            )}
-          </>
-        }
-      >
-        <div className="space-y-4">
-          {groups.map(group => (
-            <div key={group}>
-              <p className="fz-tiny font-semibold mb-2" style={{ color: C.dim }}>{t(group)}</p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {EMI_VIEWS.filter(v => v.group === group).map(v => {
-                  const checked = pref[v.id];
-                  return (
-                    <div key={v.id} className="rounded-xl p-3 flex items-center gap-3"
-                      style={checked
-                        ? { border: `1px solid color-mix(in srgb, ${accent} 45%, transparent)`, background: `color-mix(in srgb, ${accent} 9%, transparent)` }
-                        : { border: `1px solid ${C.border}`, background: C.fillSoft, opacity: 0.75 }}>
-                      <div className="flex-1 min-w-0">
-                        <p className="fz-tiny font-semibold leading-none" style={{ color: checked ? C.textStrong : C.dim }}>{t(v.label)}</p>
-                        <p className="fz-tiny mt-1" style={{ color: C.dimmer }}>{t(v.desc)}</p>
-                      </div>
-                      <Toggle on={checked} onChange={val => { setEmiView(v.id, val); refresh(); }} accent={accent} label={t('{{1}} in the EMI Chart', { 1: v.label })} />
-                    </div>
-                  );
-                })}
-              </div>
             </div>
-          ))}
-        </div>
-      </Panel>
+            <div className="grid grid-cols-2 gap-3">
+              {items.map(v => {
+                const checked = pref[v.id];
+                const Icon = EMI_VIEW_ICONS[v.id] ?? ListChecks;
+                const flip = (val: boolean) => { setEmiView(v.id, val); refresh(); };
+                return (
+                  <div key={v.id} onClick={() => flip(!checked)}
+                    className="rounded-2xl p-4 flex items-center gap-4 cursor-pointer"
+                    style={{
+                      background: checked ? `color-mix(in srgb, ${accent} 8%, ${C.panel})` : C.panel,
+                      border: `1px solid ${checked ? `color-mix(in srgb, ${accent} 50%, transparent)` : C.border}`,
+                    }}>
+                    <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                      style={checked ? { background: accent, color: '#fff' } : { background: C.fill, color: C.dimmer }}>
+                      <Icon size={20} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="fz-body font-semibold leading-tight" style={{ color: checked ? C.textStrong : C.dim }}>{t(v.label)}</p>
+                      <p className="fz-small mt-1" style={{ color: C.dimmer }}>{t(v.desc)}</p>
+                    </div>
+                    <div onClick={e => e.stopPropagation()}>
+                      <Toggle on={checked} onChange={flip} accent={accent} label={t('{{1}} in the EMI Chart', { 1: v.label })} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 };
