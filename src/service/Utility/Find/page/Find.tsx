@@ -4,6 +4,7 @@ import { getApiBaseUrl } from '../../../../services/apiVersionConfig';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
 import { DataTable, Group, Notice, Seg, Status, Waiting } from '../../../../components/calc/CalcKit';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 export interface SearchResult {
   id: string;
@@ -136,6 +137,7 @@ const Find: React.FC = () => {
           <p className="aw-desc">{t('Members and accounts')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_FIND" />
           <button type="button" onClick={clearSearch} className="aw-btn aw-btn-secondary aw-btn-sm">
             <RotateCcw size={14} strokeWidth={1.5} /> {t('Clear')}
           </button>

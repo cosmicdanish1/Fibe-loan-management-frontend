@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { AmountInput } from '@/components/shared/kit/ValidatedInputs';
 import { amountError } from '@/utils/fieldLimits';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
     formData,
@@ -72,6 +73,7 @@ const JournalTransferForm: React.FC<JournalTransferHookReturn> = ({
                     <p className="aw-desc">{t('Double Entry Ledger')}{formData.voucherNo ? ' · ' + t('Voucher {{1}}', { 1: formData.voucherNo }) : ''}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_JOURNAL_TRANSFER_ENTRY" />
                     <button type="button" onClick={handleReset} disabled={isLoading} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Clear')}</button>
                     <button type="button" onClick={handleSave} disabled={!canPost} className="aw-btn aw-btn-primary">
                         {isLoading ? <RotateCcw size={13} className="aw-spin" /> : <Save size={13} />}

@@ -6,6 +6,7 @@ import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { AmountInput, LimitedText } from '@/components/shared/kit/ValidatedInputs';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 /**
  * ES-514: an amount typed into a box. Digits and one decimal point only, at most 2 decimals and 9 whole digits
@@ -89,6 +90,7 @@ const CompulsoryDepositForm: React.FC<CompulsoryDepositHookReturn & { variant?: 
                     <p className="aw-desc">{isCharge ? t('Bulk CD charge · debits each member, credits the head') : t('Bulk CD Posting')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_COMPULSORY_DEPOSIT_TRANSACTION" />
                     <button type="button" onClick={distributeEqually} disabled={isLoading || isPosting} className="aw-btn aw-btn-secondary">
                         <ArrowRightLeft size={13} /> {t('Distribute')}
                     </button>

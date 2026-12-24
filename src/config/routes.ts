@@ -36,6 +36,7 @@ export const ROUTES = {
     LOGOUT_USER: '/logout-user',
     TWOFA_SETTINGS: '/two-factor-settings',
     MOBILE_CONTROL_CENTER: '/mobile-control-center',
+    STAFF_PHONES: '/staff-phones',
 
     // Administration - Financial Year Management
     FINANCIAL_YEAR_TRANSFER_ENTRIES: '/financial-year/transfer-entries',

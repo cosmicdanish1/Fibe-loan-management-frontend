@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { AmountInput } from '@/components/shared/kit/ValidatedInputs';
 import { amountError } from '@/utils/fieldLimits';
 import { tLabel } from '../../../../../i18n';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface HeadCode { code: string; name: string; }
 
@@ -84,6 +85,7 @@ const ReceiptForm: React.FC<ReceiptHookReturn> = ({
                     <p className="aw-desc">{t('Held until passed in Pass Transactions')}{formData.memberName && !isGeneral ? ` · ${formData.memberName}` : ''}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_RECEIPT" />
                     <div className="aw-seg" role="tablist" style={{ ['--seg-index' as any]: Math.max(0, RECEIPT_TYPES.findIndex(t => t.value === formData.receiptType)), ['--seg-count' as any]: RECEIPT_TYPES.length }}>
                         {RECEIPT_TYPES.map(tab => (
                             <button key={tab.value} type="button" role="tab" aria-selected={formData.receiptType === tab.value} onClick={() => updateField('receiptType', tab.value)}>

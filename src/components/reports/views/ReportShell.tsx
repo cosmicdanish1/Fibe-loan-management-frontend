@@ -1,6 +1,7 @@
 import React from 'react';
 import { Monitor, Printer, Settings } from 'lucide-react';
 import { ReportError, ReportFailure, toReportError } from './ReportError';
+import KovaAsk from '../../../service/Utility/KovaAI/components/KovaAsk';
 
 /**
  * Window shell for a report: page header, an optional left column (parameters and
@@ -13,6 +14,8 @@ export const ReportShell: React.FC<{
   desc?: string;
   /** Header buttons, right-aligned (Reset, Print, ...). */
   actions?: React.ReactNode;
+  /** Window key for the Kova AI "Ask" button in the header (Settings > Kova AI decides who sees it). */
+  askKey?: string;
   /** The Legacy / Pro view switch. */
   switcher?: React.ReactNode;
   /** Left column. Leave out for a report with no parameters. */
@@ -27,7 +30,7 @@ export const ReportShell: React.FC<{
   onRetry?: () => void;
   retrying?: boolean;
   children: React.ReactNode;
-}> = ({ title, desc, actions, switcher, aside, asideWidth = 240, footerLeft, footerRight, className = '', error, onRetry, retrying, children }) => {
+}> = ({ title, desc, actions, askKey, switcher, aside, asideWidth = 240, footerLeft, footerRight, className = '', error, onRetry, retrying, children }) => {
   const failure = toReportError(error, title);
   const panel = failure ? <ReportError failure={error} reportName={title} onRetry={onRetry} retrying={retrying} /> : null;
   return (
@@ -38,6 +41,7 @@ export const ReportShell: React.FC<{
         {desc && <p className="aw-desc">{desc}</p>}
       </div>
       <div className="aw-actions">
+        {askKey ? <KovaAsk windowKey={askKey} /> : null}
         {switcher}
         {actions}
       </div>

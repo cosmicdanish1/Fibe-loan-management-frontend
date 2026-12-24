@@ -6,6 +6,7 @@ import {
 import AwDialog from '@/components/shared/kit/AwDialog';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 // ── data ─────────────────────────────────────────────────────────────────────
 type IconComp = React.ComponentType<{ size?: number }>;
@@ -125,6 +126,7 @@ const Contents: React.FC = () => {
           <p className="aw-desc">{t('Complete System Documentation & Guides')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CONTENTS" />
           <span className="aw-pill tone-success"><span className="aw-status-dot" /> {t('Support available')}</span>
         </div>
       </div>

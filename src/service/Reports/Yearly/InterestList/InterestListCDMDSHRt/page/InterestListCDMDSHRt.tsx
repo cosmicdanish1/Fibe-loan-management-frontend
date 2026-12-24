@@ -208,7 +208,7 @@ const InterestListCDMDSHRt: React.FC = () => {
   const lastPage = Math.max(1, Math.ceil(filteredData.length / pageSize));
 
   return (
-    <ReportShell error={failure} onRetry={fetchData} retrying={loading}
+    <ReportShell askKey="REPORT_INTEREST_LIST_CDMDSHRT" error={failure} onRetry={fetchData} retrying={loading}
       className="interest-cdmdshr-page aw-calm"
       title="Interest List"
       desc="CD / MD / Share interest distribution register"

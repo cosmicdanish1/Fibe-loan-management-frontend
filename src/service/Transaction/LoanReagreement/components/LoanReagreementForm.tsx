@@ -13,6 +13,7 @@ import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
 import { businessDateBounds } from '@/utils/fieldLimits';
 import DateInput from '../../../../components/shared/kit/DateInput';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const TYPE_LABEL: Record<string, string> = { RLN: 'Regular Loan', ALN: 'Emergency Loan', ELN: 'Loan Against RD' };
 
@@ -112,6 +113,7 @@ const LoanReagreementForm: React.FC<LoanReagreementHook> = ({
                         : t('Change the term and rate of an active loan and see what the member pays')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_LOAN_REAGREEMENT" />
                     <div className="aw-chips" role="radiogroup" aria-label={t('How much detail to show')}>
                         <button type="button" role="radio" aria-checked={!detailed} className="aw-chip" onClick={() => setView('simple')}
                             data-tip={t('Only what is needed to apply')} data-tip-pos="bottom">{t('Simple')}</button>

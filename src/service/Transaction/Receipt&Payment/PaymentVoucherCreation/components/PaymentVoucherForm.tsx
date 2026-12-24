@@ -11,6 +11,7 @@ import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { AmountInput } from '@/components/shared/kit/ValidatedInputs';
 import { amountError } from '@/utils/fieldLimits';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface HeadCode { code: string; name: string; }
 
@@ -66,6 +67,7 @@ const PaymentVoucherForm: React.FC<PaymentVoucherHookReturn> = ({
                     <p className="aw-desc">{t('Payment voucher · completed in Voucher Payment')}{formData.memberName ? ` · ${formData.memberName}` : ''}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_PAYMENT_VOUCHER_CREATION" />
                     <button type="button" onClick={handleClear} className="aw-btn aw-btn-secondary">
                         <RotateCcw size={13} /> {t('Clear')}
                     </button>

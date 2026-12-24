@@ -252,7 +252,7 @@ const MemberStatement: React.FC = () => {
   const asOn = asOnDate.format('DD MMM YYYY');
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_MEMBER_STATEMENT" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="memstmt-page aw-calm"
       title="Member Statement"
       desc="Account summary of a member"

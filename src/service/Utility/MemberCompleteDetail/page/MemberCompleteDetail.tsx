@@ -6,6 +6,7 @@ import DateInput from '../../../../components/shared/kit/DateInput';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import { DataTable, Explainer, Field, Group, Notice, Reveal, Status, Waiting } from '../../../../components/calc/CalcKit';
 import '../../../../components/calc/calc.css';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 /**
  * Member Complete Detail (ES-550): read-only 360 degree view of one member.
@@ -241,6 +242,7 @@ const MemberCompleteDetail: React.FC = () => {
           <p className="aw-desc">{t('Everything held for one member')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_MEMBER_COMPLETE_DETAIL" />
           {data ? <button type="button" onClick={exportCsv} className="aw-btn aw-btn-secondary aw-btn-sm"><Download size={14} strokeWidth={1.5} /> {t('CSV')}</button> : null}
           {data ? <button type="button" onClick={() => window.print()} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button> : null}
           <button type="button" onClick={reset} className="aw-btn aw-btn-ghost aw-btn-sm"><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>

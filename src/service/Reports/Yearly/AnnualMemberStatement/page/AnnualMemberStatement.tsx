@@ -238,7 +238,7 @@ const AnnualMemberStatement: React.FC = () => {
   const asOn = asOnDate.format('DD-MMM-YYYY');
 
   return (
-    <ReportShell error={failure} onRetry={handleLoad} retrying={loading}
+    <ReportShell askKey="REPORT_ANNUAL_MEMBER_STATEMENT" error={failure} onRetry={handleLoad} retrying={loading}
       className="ams-page aw-calm"
       title="Annual Member Statement"
       desc="Yearly financial summary by wing and branch"

@@ -7,6 +7,7 @@ import type { MemberBalanceHookReturn, MemberBalanceData } from '../interfaces/i
 import MemberField from '../../../../components/shared/kit/MemberField';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const initials = (name: string) =>
     name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('') || '–';
@@ -69,6 +70,7 @@ const ModifyBalanceForm: React.FC<MemberBalanceHookReturn> = ({
                     <h1 className="aw-title">{t('Modify Member Balance')}</h1>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_MODIFY_MEMBER_BALANCE" />
                     <span className="mb-mode"><span className="mb-mode-dot" aria-hidden="true" />{has ? t('Editing member {{1}}', { 1: memberNo }) : t('No member selected')}</span>
                     <button type="button" onClick={reset} disabled={off} className="aw-btn aw-btn-secondary" data-tip={t('Undo changes and reload this member')} data-tip-pos="bottom-end">
                         <RotateCcw size={13} /> {t('Revert')}

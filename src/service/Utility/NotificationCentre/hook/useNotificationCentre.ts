@@ -42,12 +42,13 @@ export const KIND_LABEL: Record<string, string> = {
   MESSAGES_FAILED: 'Failed messages',
   MESSAGES_PENDING: 'Pending messages',
   DAYEND_PENDING: 'Day end',
+  STAFF_CERTIFICATE: 'Staff phones',
 };
 
 export const KIND_GROUPS: { label: string; kinds: string[] }[] = [
   { label: tLabel('Members'), kinds: ['MEMBER_READY_INACTIVE', 'MEMBER_RETIRING_SOON', 'MEMBER_NO_RETIREMENT_DATE'] },
   { label: tLabel('Money'), kinds: ['INSURANCE_DUE', 'NEGATIVE_RD'] },
-  { label: tLabel('System'), kinds: ['MESSAGES_FAILED', 'MESSAGES_PENDING', 'DAYEND_PENDING'] },
+  { label: tLabel('System'), kinds: ['MESSAGES_FAILED', 'MESSAGES_PENDING', 'DAYEND_PENDING', 'STAFF_CERTIFICATE'] },
 ];
 
 export const PAGE_SIZE = 50;

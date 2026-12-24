@@ -11,6 +11,7 @@ import dayjs from 'dayjs';
 import { apiService } from '../../../../../services/api';
 import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog } from '@/utils/dialog';
+import KovaAsk from '../../../KovaAI/components/KovaAsk';
 
 interface MemberData {
   memberNo: string;
@@ -156,6 +157,7 @@ const PrematureInformationSB: React.FC = () => {
           <p className="aw-desc">{t('Saving Bank Early Closure Calculation')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_SB_PREMATURE_INFORMATION" />
           <button type="button" onClick={resetForm} className="aw-btn aw-btn-secondary">
             <RefreshCw size={13} /> {t('Reset')}
           </button>

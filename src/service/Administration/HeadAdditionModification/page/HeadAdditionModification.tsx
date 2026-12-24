@@ -11,6 +11,7 @@ import {
   FlatEntry, HeadForm, BLANK_FORM, HEAD_TYPES, SECTION_ROOTS, SECTION_NAMES,
   buildRows, sectionMembers, totalsOf, isAccount, fmt, sectionOf, unwrapHeads, validateHeadForm, toPayload,
 } from '../utils/headTree';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const SOCIETY_NAME = 'Espat Karmchari Co-Operative Credit Society Limited';
 
@@ -261,6 +262,7 @@ const HeadAdditionModification: React.FC = () => {
           <h1 className="aw-title">{t('Head Addition / Modification')}</h1>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_HEAD_ADDITION_MODIFICATION" />
           <span className="hm-chip"><span className="hm-dot" aria-hidden="true" />{t('{{1}} heads', { 1: accountCount })}</span>
           {selected.size > 0 && (
             <button type="button" onClick={() => setConfirmCodes([...selected])} className="aw-btn aw-btn-danger aw-fade-in">

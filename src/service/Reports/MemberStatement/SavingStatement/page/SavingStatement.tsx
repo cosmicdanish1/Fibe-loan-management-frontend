@@ -231,7 +231,7 @@ const SavingStatement: React.FC = () => {
   const range = `${fromDate.format('DD MMM YYYY')} to ${toDate.format('DD MMM YYYY')}`;
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
+    <ReportShell askKey="REPORT_SAVING_STATEMENT" error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
       className="svstmt-page aw-calm"
       title="Saving Statement"
       desc="Savings account statement"

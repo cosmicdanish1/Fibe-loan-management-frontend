@@ -14,6 +14,7 @@ import MemberField from '@/components/shared/kit/MemberField';
 import { useSaakhScore, type FactorScore } from '../hook/useSaakhScore';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const closeWindow = () => {
   const api = (window as any).electronAPI;
@@ -182,6 +183,7 @@ const SaakhScore: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_SAAKH_SCORE" />
           {data && (
             <button type="button" onClick={handleClear} className="aw-btn aw-btn-secondary aw-fade-in">
               <RotateCcw size={13} /> {t('Clear')}

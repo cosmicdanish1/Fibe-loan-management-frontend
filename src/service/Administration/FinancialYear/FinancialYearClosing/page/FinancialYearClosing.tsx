@@ -10,6 +10,7 @@ import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
 import DateInput from '../../../../../components/shared/kit/DateInput';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface FYState {
   startDate: string;
@@ -166,6 +167,7 @@ const FinancialYearClosing: React.FC<{ className?: string }> = ({ className = ''
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_FINANCIAL_YEAR_CLOSING" />
           <button
             type="button"
             onClick={handleCloseYear}

@@ -153,7 +153,7 @@ const ShareCertificate: React.FC = () => {
   }, []);
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_SHARE_CERTIFICATE" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="share-cert-page aw-calm"
       title="Share Certificate"
       desc="Membership certificate"

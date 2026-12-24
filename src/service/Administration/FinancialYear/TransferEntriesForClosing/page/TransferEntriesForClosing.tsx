@@ -11,6 +11,7 @@ import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
 import DateInput from '../../../../../components/shared/kit/DateInput';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface FinancialYear {
   yearCode: number;
@@ -195,6 +196,7 @@ const TransferEntriesForClosing: React.FC<{ className?: string }> = ({ className
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_TRANSFER_ENTRIES_FOR_CLOSING" />
           <button type="button" onClick={handleSubmit} disabled={!selectedCode || isLoading || isLoadingYears} className="aw-btn aw-btn-primary">
             {isLoading ? <RefreshCw size={13} className="aw-spin" /> : <ChevronRight size={13} />}
             {isLoading ? t('Processing...') : t('Initiate Transfer')}

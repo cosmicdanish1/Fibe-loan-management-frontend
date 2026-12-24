@@ -1,151 +1,290 @@
 import React, { useEffect, useRef } from 'react';
-import { createTimeline, spring, stagger } from 'animejs';
-import fibeLogo from '../assets/fibe-logo.png';
+import { useSelector } from 'react-redux';
+import { createTimeline, stagger, type Timeline } from 'animejs';
+import type { RootState } from '../store';
+import { currentResolved } from '../config/motion';
+import './splash.css';
 
 interface Props {
   onDone: () => void;
 }
 
+// ── What the intro says ─────────────────────────────────────────────────────
+// Another society only needs its own logo file and these lines.
+// `gearLogo`: the logo is a gear around a disc, so the gear turns while the disc stays upright.
+// Set it to false for any other shape and the logo arrives as one piece.
+const SOCIETY = {
+  name: ['Espat Karamchari Cooperative', 'Credit Society Limited'],
+  address: ['Sarkari Sadan Avenue A, Sector 6', 'Bhilai Nagar, Chhattisgarh (CG)'],
+  gearLogo: true,
+};
+const PRODUCT = { name: 'Powered by Fibe Loan Management System', maker: 'Kova Studio' };
+
 // Drop the society's logo at src/assets/society-logo.(png|jpg|jpeg|svg|webp).
-// If no file is there yet, the intro simply starts with the Fibe logo.
+// If no file is there, the intro starts with the Fibe logo.
 const societyLogos = import.meta.glob('../assets/society-logo.{png,jpg,jpeg,svg,webp}', {
   eager: true, query: '?url', import: 'default',
 }) as Record<string, string>;
 const societyLogo: string | undefined = Object.values(societyLogos)[0];
 
-// Timings (ms). The dashboard mounts behind the shutter from the first frame and loads while the logos play.
-const LOGO_IN = 600;
-const LOGO_HOLD = 1900;  // long enough to read the text
-const LOGO_OUT = 450;
-const DIP_MS = 320;      // press down a little before lifting
-const DIP_PX = 46;
-const LIFT_BOUNCE = 0.42;
-const LIFT_MS = 1500;    // slower, bouncier lift
+// Timings (ms). The dashboard mounts behind the shutter from the first frame and loads while this plays.
+const SOCIETY_MS = 2700; // arrive and hold, long enough to read the name
+const HANDOVER_MS = 320; // gear starts opening before the Fibe mark is drawn inside it
+const FIBE_MS = 2300;
+const LOGO_WAIT_MS = 800; // never hold the intro longer than this for the logo file
+
+// Outline of a 12-tooth gear (same tooth count as the society logo) in a 100×100 box
+const COG_PATH = (() => {
+  const pt = (r: number, deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`;
+  };
+  const points: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const a = i * 30;
+    points.push(pt(41, a - 8.5), pt(49, a - 6), pt(49, a + 6), pt(41, a + 8.5));
+  }
+  return `M${points.join('L')}Z`;
+})();
+
+const Cog: React.FC<{ className: string }> = ({ className }) => (
+  <svg className={`sp-cog ${className}`} viewBox="0 0 100 100" aria-hidden="true">
+    <path d={COG_PATH} />
+    <circle cx="50" cy="50" r="33" />
+    <circle cx="50" cy="50" r="12" />
+  </svg>
+);
+
+// The Fibe logo as shapes (traced from assets/fibe-logo.png) so it can be drawn on, stays sharp on any
+// screen and works on a dark background, which the white-backed PNG cannot.
+const FibeMark: React.FC = () => (
+  <svg className="sp-fibe" viewBox="340 222 582 720" aria-hidden="true">
+    <defs>
+      <linearGradient id="sp-g-ribbon" gradientUnits="userSpaceOnUse" x1="520" y1="330" x2="650" y2="700">
+        <stop offset="0" stopColor="#80c63c" /><stop offset="0.5" stopColor="#3fa045" /><stop offset="1" stopColor="#0b8442" />
+      </linearGradient>
+      <linearGradient id="sp-g-wing1" gradientUnits="userSpaceOnUse" x1="560" y1="480" x2="870" y2="240">
+        <stop offset="0" stopColor="#00398f" /><stop offset="0.5" stopColor="#0065cc" /><stop offset="1" stopColor="#0099ff" />
+      </linearGradient>
+      <linearGradient id="sp-g-wing2" gradientUnits="userSpaceOnUse" x1="600" y1="530" x2="805" y2="425">
+        <stop offset="0" stopColor="#003488" /><stop offset="1" stopColor="#0079e0" />
+      </linearGradient>
+      <mask id="sp-m-ribbon" maskUnits="userSpaceOnUse" x="340" y="222" width="582" height="720">
+        <path className="sp-draw" pathLength={1} strokeWidth={170} d="M660 735C660 640 590 600 520 545C440 480 440 390 565 310" />
+      </mask>
+      <mask id="sp-m-wing1" maskUnits="userSpaceOnUse" x="340" y="222" width="582" height="720">
+        <path className="sp-draw" pathLength={1} strokeWidth={210} d="M560 525C560 400 600 340 700 318L900 272" />
+      </mask>
+      <mask id="sp-m-wing2" maskUnits="userSpaceOnUse" x="340" y="222" width="582" height="720">
+        <path className="sp-draw" pathLength={1} strokeWidth={190} d="M612 575C612 500 650 487 700 478L830 450" />
+      </mask>
+    </defs>
+    <path mask="url(#sp-m-ribbon)" fill="url(#sp-g-ribbon)"
+      d="M548 328C480 350 436 400 436 457C436 500 462 535 492 562L602 650C625 670 641 690 641 716C668 708 687 685 687 655C687 625 670 607 650 592L548 519C515 495 493 468 493 428C493 390 515 355 548 328Z" />
+    <path mask="url(#sp-m-wing1)" fill="url(#sp-g-wing1)"
+      d="M878 229L645 281C590 293 544 350 544 415C544 450 555 478 572 502C580 430 615 383 675 371L797 346C845 335 874 285 878 229Z" />
+    <path mask="url(#sp-m-wing2)" fill="url(#sp-g-wing2)"
+      d="M809 417L650 449C615 455 592 480 584 511L652 560C655 540 668 527 690 523L735 516C775 508 804 465 809 417Z" />
+    <g className="sp-word">
+      <path className="sp-letter" d="M352 935V770Q352 751 371 751H501L499 774Q498 780 492 780H385V830H488L486 859H385V935Z" />
+      <path className="sp-letter" d="M533 803H566V935H533Z" />
+      <path className="sp-letter" fillRule="evenodd"
+        d="M605 743H638V816C650 804 666 798 684 798C722 798 751 828 751 867.500C751 907 722 937 684 937C665 937 649 931 638 919V935H605ZM678 827A41 41 0 1 0 678 909A41 41 0 1 0 678 827Z" />
+      <path className="sp-letter" fillRule="evenodd"
+        d="M909 879H807C811 898 826 909 846 909C862 909 874 905 884 897L902 915C888 930 868 937 845 937C803 937 775 907 775 868C775 828 804 798 843 798C882 798 910 828 910 867C910 872 910 876 909 879ZM807 857H880C877 838 862 824 844 824C825 824 811 838 807 857Z" />
+    </g>
+    <path className="sp-dot" d="M533 762H566V789H533Z" />
+  </svg>
+);
+
+const Lines: React.FC<{ text: string[] }> = ({ text }) => (
+  <>{text.map(line => <span className="sp-line" key={line}><span>{line}</span></span>)}</>
+);
 
 const SplashScreen: React.FC<Props> = ({ onDone }) => {
+  const dark = useSelector((s: RootState) => s.theme.interfaceMode === 'dark');
   const shutterRef = useRef<HTMLDivElement>(null);
-  const societyRef = useRef<HTMLDivElement>(null);
-  const fibeRef = useRef<HTMLDivElement>(null);
-  const sheenRef = useRef<HTMLDivElement>(null);
+  // Kept in a ref so a re-render of the parent can never restart the intro
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
 
   useEffect(() => {
     const shutter = shutterRef.current;
-    const society = societyRef.current;
-    const fibe = fibeRef.current;
-    const sheen = sheenRef.current;
-    if (!shutter || !fibe || !sheen) return;
+    if (!shutter) return;
 
     const finish = () => {
       sessionStorage.setItem('fibe_splash_shown', '1');
-      onDone();
+      onDoneRef.current();
     };
 
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    // Settings > Animations, calm mode and the system "reduce motion" switch all apply here.
+    // Those are choices, so the intro is skipped. A slow PC is not a choice: it still gets the intro, as plain fades.
+    const motion = currentResolved();
+    const lite = motion.reason === 'slow-pc';
+    if (motion.mode === 'off' && !lite) {
       finish();
       return;
     }
 
-    const tl = createTimeline({ onComplete: finish });
-    let t = 150;
+    let cancelled = false;
+    let leaving = false;
+    let intro: Timeline | null = null;
+    let exit: Timeline | null = null;
+    const $ = (selector: string) => shutter.querySelectorAll<HTMLElement>(selector);
 
-    // 1. society logo fades in, holds, fades out
-    // (logo + text lines: the group fades, the text lines rise in one after another)
-    const textIn = (group: HTMLElement, at: number) => {
-      tl.add(group.querySelectorAll('.sp-text'), {
-        opacity: [0, 1], translateY: [14, 0], duration: 800, ease: 'outCubic', delay: stagger(180),
-      }, at + 250);
+    // The shutter presses down a little, then lifts away and uncovers the dashboard.
+    const leave = () => {
+      if (leaving || cancelled) return;
+      leaving = true;
+      intro?.pause();
+      shutter.style.pointerEvents = 'none'; // the dashboard is usable while the shutter is still lifting
+      exit = createTimeline({ onComplete: finish });
+      if (lite) {
+        exit.add(shutter, { opacity: [1, 0], duration: 300, ease: 'outQuad' });
+        return;
+      }
+      exit
+        .add(shutter, { translateY: ['0px', '22px'], duration: 240, ease: 'outQuad' })
+        .add(shutter, { translateY: ['22px', `${-(window.innerHeight + 80)}px`], duration: 820, ease: 'inOutQuart' });
     };
 
-    if (societyLogo && society) {
-      tl.add(society, { opacity: [0, 1], scale: [0.95, 1], duration: LOGO_IN, ease: 'outCubic' }, t);
-      textIn(society, t);
-      t += LOGO_IN + LOGO_HOLD;
-      tl.add(society, { opacity: [1, 0], scale: [1, 1.02], duration: LOGO_OUT, ease: 'inOutQuad' }, t);
-      t += LOGO_OUT;
-    }
+    // Slower PCs: the same story told with plain fades only.
+    const playLite = (tl: Timeline) => {
+      const fade = (sel: string, at: number, to = 1) =>
+        tl.add($(sel), { opacity: to, duration: 350, ease: 'outQuad' }, at);
+      tl.set($('.sp-draw'), { strokeDashoffset: 0 }, 0);
+      let t = 0;
+      if (societyLogo) {
+        fade('.sp-society .sp-ring, .sp-society .sp-disc, .sp-society .sp-line > span, .sp-society .sp-sub', 0);
+        t = SOCIETY_MS - 500;
+        fade('.sp-society', t, 0);
+        t += 300;
+      }
+      fade('.sp-app', t);
+      fade('.sp-letter, .sp-dot, .sp-app .sp-line > span, .sp-app .sp-sub', t);
+      tl.call(leave, t + FIBE_MS - 500);
+    };
 
-    // 2. Fibe logo + text fade in, a soft sheen glides across, holds
-    tl.add(fibe, { opacity: [0, 1], scale: [0.95, 1], duration: LOGO_IN, ease: 'outCubic' }, t);
-    textIn(fibe, t);
-    tl.add(sheen, { translateX: ['-120%', '120%'], duration: 1100, ease: 'inOutQuad' }, t + 250);
-    t += LOGO_IN + LOGO_HOLD;
+    const playFull = (tl: Timeline) => {
+      const total = (societyLogo ? SOCIETY_MS + HANDOVER_MS : 0) + FIBE_MS;
+      const linesIn = (scope: string, at: number) => {
+        tl.add($(`${scope} .sp-line > span`), {
+          opacity: { to: [0, 1], duration: 200, ease: 'linear' },
+          translateY: ['105%', '0%'], duration: 850, ease: 'outExpo', delay: stagger(110),
+        }, at);
+        tl.add($(`${scope} .sp-sub`), { opacity: [0, 1], translateY: ['8px', '0px'], duration: 700, ease: 'outCubic' }, at + 380);
+      };
 
-    // 3. shutter presses down, then springs up bottom-to-top carrying the logos with it
-    tl.add(shutter, { translateY: [0, DIP_PX], duration: DIP_MS, ease: 'outQuad' }, t);
-    tl.add(shutter, {
-      translateY: [DIP_PX, -(window.innerHeight + 260)],
-      ease: spring({ bounce: LIFT_BOUNCE, duration: LIFT_MS }),
-    }, t + DIP_MS);
+      // Corner gears turn against each other for the whole intro
+      tl.add($('.sp-cog'), { opacity: [0, 1], duration: 900, ease: 'outQuad' }, 0);
+      tl.add($('.sp-cog-a'), { rotate: ['-50deg', '0deg'], duration: total, ease: 'outQuad' }, 0);
+      tl.add($('.sp-cog-b'), { rotate: ['60deg', '0deg'], duration: total, ease: 'outQuad' }, 0);
 
-    return () => { tl.revert(); };
-  }, [onDone]);
+      let t = 0;
+      if (societyLogo) {
+        // 1. The gear turns into place around the emblem, then the name rises in
+        const spin = SOCIETY.gearLogo ? '-150deg' : '0deg';
+        tl.add($('.sp-ring'), {
+          opacity: { to: [0, 1], duration: 350, ease: 'linear' },
+          rotate: [spin, '0deg'], scale: [0.62, 1], duration: 1300, ease: 'outQuart',
+        }, 80);
+        tl.add($('.sp-disc'), {
+          opacity: { to: [0, 1], duration: 300, ease: 'linear' },
+          scale: [0.5, 1], duration: 950, ease: 'outQuart',
+        }, 240);
+        linesIn('.sp-society', 620);
 
-  const logoBox: React.CSSProperties = {
-    position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-    opacity: 0, userSelect: 'none', pointerEvents: 'none',
-    display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',
-    width: 'max-content', maxWidth: '90vw',
-  };
+        // 2. The emblem steps back and the gear opens towards the viewer…
+        t = SOCIETY_MS;
+        tl.add($('.sp-society .sp-line > span'), {
+          translateY: '-105%', opacity: { to: 0, duration: 260, delay: 100, ease: 'linear' },
+          duration: 380, ease: 'inCubic', delay: stagger(40),
+        }, t - 120);
+        tl.add($('.sp-society .sp-sub'), { opacity: 0, duration: 240, ease: 'linear' }, t - 120);
+        tl.add($('.sp-disc'), { scale: 0.55, opacity: 0, duration: 380, ease: 'inQuad' }, t);
+        tl.add($('.sp-ring'), {
+          rotate: SOCIETY.gearLogo ? '80deg' : '0deg', scale: 4.2, duration: 950, ease: 'inOutCubic',
+          opacity: { to: 0, duration: 520, delay: 300, ease: 'linear' },
+        }, t);
+        t += HANDOVER_MS;
+      }
 
-  // Apple-style type: SF Pro on Apple devices, Inter elsewhere; light weight, tight tracking.
-  const appleFont = '"SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif';
-  const headline: React.CSSProperties = {
-    fontFamily: appleFont, fontWeight: 600, letterSpacing: '-0.022em', lineHeight: 1.14,
-    color: '#1d1d1f', opacity: 0, WebkitFontSmoothing: 'antialiased',
-  };
-  const caption: React.CSSProperties = {
-    fontFamily: appleFont, fontWeight: 400, fontSize: 15, letterSpacing: '-0.005em', lineHeight: 1.45,
-    color: '#6e6e73', opacity: 0, WebkitFontSmoothing: 'antialiased',
-  };
+      // 3. …and the Fibe mark is drawn inside it: ribbon, wings, then the word
+      tl.add($('#sp-m-ribbon .sp-draw'), { strokeDashoffset: [1, 0], duration: 800, ease: 'inOutCubic' }, t);
+      tl.add($('#sp-m-wing2 .sp-draw'), { strokeDashoffset: [1, 0], duration: 650, ease: 'outCubic' }, t + 380);
+      tl.add($('#sp-m-wing1 .sp-draw'), { strokeDashoffset: [1, 0], duration: 750, ease: 'outCubic' }, t + 460);
+      tl.add($('.sp-letter'), {
+        opacity: [0, 1], translateY: ['40%', '0%'], duration: 600, ease: 'outQuart', delay: stagger(60),
+      }, t + 560);
+      tl.add($('.sp-dot'), { opacity: [0, 1], translateY: ['-160%', '0%'], duration: 420, ease: 'outBounce' }, t + 900);
+      linesIn('.sp-app', t + 760);
+
+      tl.call(leave, t + FIBE_MS);
+    };
+
+    const start = () => {
+      if (cancelled || leaving) return;
+      intro = createTimeline();
+      if (lite) playLite(intro); else playFull(intro);
+    };
+
+    // Start once the logo can actually be drawn, so the gear never turns as an empty space.
+    const logos = Array.from(shutter.querySelectorAll('img')).map(img => img.decode().catch(() => undefined));
+    const waitLimit = window.setTimeout(start, LOGO_WAIT_MS);
+    void Promise.all(logos).then(() => {
+      if (!intro) { window.clearTimeout(waitLimit); start(); }
+    });
+
+    // A click, Esc, Enter or Space goes straight to the dashboard
+    const onKey = (e: KeyboardEvent) => {
+      if (leaving || !['Escape', 'Enter', ' '].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation(); // must not press something on the dashboard underneath
+      leave();
+    };
+    window.addEventListener('keydown', onKey, true);
+    shutter.addEventListener('click', leave);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(waitLimit);
+      window.removeEventListener('keydown', onKey, true);
+      shutter.removeEventListener('click', leave);
+      shutter.style.pointerEvents = '';
+      exit?.revert();
+      intro?.revert();
+    };
+  }, []);
 
   return (
-    <div
-      ref={shutterRef}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 99999, overflow: 'hidden',
-        background: 'linear-gradient(180deg, #ffffff 0%, #f6f8fc 100%)',
-        borderBottomLeftRadius: 32, borderBottomRightRadius: 32,
-        boxShadow: '0 22px 60px rgba(15,23,42,0.20), 0 1px 0 rgba(15,23,42,0.06)',
-        willChange: 'transform',
-        pointerEvents: 'all',
-      }}
-    >
-      {/* Glossy lip along the shutter's bottom edge */}
-      <div style={{
-        position: 'absolute', left: 0, right: 0, bottom: 0, height: 6,
-        background: 'linear-gradient(90deg, #3b82f6, #6366f1 50%, #22c55e)', opacity: 0.85,
-      }} />
+    <div ref={shutterRef} className={`sp-shutter${dark ? ' sp-dark' : ''}`}>
+      <div className="sp-scene">
+        <Cog className="sp-cog-a" />
+        <Cog className="sp-cog-b" />
 
-      {societyLogo && (
-        <div ref={societyRef} style={logoBox}>
-          <img src={societyLogo} alt="" draggable={false}
-            style={{ display: 'block', maxWidth: 210, maxHeight: 190, width: 'auto', height: 'auto', mixBlendMode: 'multiply', marginBottom: 34 }} />
-          <div className="sp-text" style={{ ...headline, fontSize: 30 }}>
-            Espat Karamchari Cooperative<br />Credit Society Limited
+        {societyLogo && (
+          <div className="sp-lockup sp-society">
+            <div className="sp-art">
+              <div className={`sp-logo${SOCIETY.gearLogo ? ' sp-split' : ''}`}>
+                <div className="sp-ring" style={{ height: '100%' }}><img src={societyLogo} alt="" draggable={false} /></div>
+                {SOCIETY.gearLogo && <div className="sp-disc"><img src={societyLogo} alt="" draggable={false} /></div>}
+              </div>
+            </div>
+            <div className="sp-copy">
+              <div className="sp-title"><Lines text={SOCIETY.name} /></div>
+              <div className="sp-sub">{SOCIETY.address.map(line => <div key={line}>{line}</div>)}</div>
+            </div>
           </div>
-          <div className="sp-text" style={{ ...caption, marginTop: 16 }}>
-            Sarkari Sadan Avenue A, Sector 6<br />Bhilai Nagar, Chhattisgarh (CG)
-          </div>
-        </div>
-      )}
+        )}
 
-      <div ref={fibeRef} style={logoBox}>
-        <img src={fibeLogo} alt="" draggable={false}
-          style={{ display: 'block', width: 230, height: 'auto', mixBlendMode: 'multiply', marginBottom: 22 }} />
-        <div className="sp-text" style={{ ...headline, fontSize: 26 }}>
-          Powered by Fibe Loan Management System
-        </div>
-        <div className="sp-text" style={{ ...caption, marginTop: 14 }}>
-          Kova Studio
+        <div className="sp-lockup sp-app">
+          <div className="sp-art"><FibeMark /></div>
+          <div className="sp-copy">
+            <div className="sp-title sp-title-app"><Lines text={[PRODUCT.name]} /></div>
+            <div className="sp-sub">{PRODUCT.maker}</div>
+          </div>
         </div>
       </div>
-
-      {/* Light sheen that sweeps across the shutter */}
-      <div ref={sheenRef} style={{
-        position: 'absolute', top: 0, bottom: 0, left: '-30%', width: '60%',
-        background: 'linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.9) 50%, transparent 70%)',
-        transform: 'translateX(-120%) skewX(-12deg)', pointerEvents: 'none', mixBlendMode: 'overlay',
-      }} />
     </div>
   );
 };

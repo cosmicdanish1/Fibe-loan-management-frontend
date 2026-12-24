@@ -6,6 +6,7 @@ import { useChangeLoanSuretyForm } from '../hooks/useChangeLoanSuretyForm';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../../i18n';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const LOAN_TYPE_OPTIONS = [
   { value: 'RLN', label: tLabel('RLN - Regular Loan') },
@@ -90,6 +91,7 @@ const ChangeLoanSuretyForm: React.FC = () => {
           <p className="aw-desc">{t('Administrative guarantor update')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CHANGE_LOAN_SURETY" />
           <span className="aw-pill tone-success"><ShieldCheck size={12} style={{ marginRight: 4 }} />{t('Session secure')}</span>
           <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="aw-btn aw-btn-primary">
             {isSubmitting ? <RefreshCw size={13} className="aw-spin" /> : <Save size={13} />}

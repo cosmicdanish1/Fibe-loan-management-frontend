@@ -11,6 +11,7 @@ import HeadMasterLookup from "../components/HeadMasterLookup";
 import AwDialog from '@/components/shared/kit/AwDialog';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const closeWindow = () => {
   const api = (window as any).electronAPI;
@@ -126,6 +127,7 @@ const DemandPrintOrder: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DEMAND_PRINT_ORDER" />
           <button type="button" onClick={refresh} disabled={loading} className="aw-icon-btn" aria-label={t('Refresh')} data-tip={t('Refresh')} data-tip-pos="bottom-end">
             <RefreshCw size={14} className={loading ? 'aw-spin' : ''} />
           </button>

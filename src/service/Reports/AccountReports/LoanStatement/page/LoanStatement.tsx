@@ -241,7 +241,7 @@ const LoanStatement: React.FC = () => {
     const hasData = rows.length > 0;
 
     return (
-        <ReportShell
+        <ReportShell askKey="REPORT_LOAN_STATEMENT"
             className="loan-stmt-page aw-calm"
             title="Loan Account Statement"
             desc="Installment-by-installment record for one loan at a time"

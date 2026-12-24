@@ -10,6 +10,7 @@ import dayjs from 'dayjs';
 import type { VoucherPaymentHookReturn } from '../interface/VoucherPaymentInterfaces';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
     vouchers, isLoadingList, selectedNo, detail, isLoadingDetail, signature, signatureOpen, form, bankAccounts, accountBalance, isSigning,
@@ -33,6 +34,7 @@ const VoucherPaymentForm: React.FC<VoucherPaymentHookReturn> = ({
                     <p className="aw-desc">{detail ? `${detail.voucherNo}${detail.isGeneral ? '' : ` · ${detail.memberName}`}` : t('Pick a voucher, choose cash or bank and save it')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_VOUCHER_PAYMENT" />
                     <button type="button" onClick={handleClear} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Clear')}</button>
                     <button type="button" onClick={openSignature} disabled={!detail} className="aw-btn aw-btn-secondary"
                         data-tip={t("Show the member's signature")} data-tip-pos="bottom">

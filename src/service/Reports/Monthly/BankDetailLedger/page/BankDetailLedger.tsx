@@ -278,7 +278,7 @@ const BankDetailLedger: React.FC = () => {
   const spec = useBankSpec(data, `${selectedBank} ${bankName}`.trim(), totalDebit, totalCredit, closingBalance, openingBalance);
 
   return (
-    <ReportShell error={failure} onRetry={fetchLedgerData} retrying={loading}
+    <ReportShell askKey="REPORT_BANK_DETAIL_LEDGER" error={failure} onRetry={fetchLedgerData} retrying={loading}
       className="bdl-page aw-calm"
       title="Bank Detail Ledger"
       desc="Transactions of one bank account"

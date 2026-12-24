@@ -128,7 +128,7 @@ const JottingReport: React.FC = () => {
   const total = totalBalance(rows);
 
   return (
-    <ReportShell error={failure}
+    <ReportShell askKey="REPORT_JOTTING_REPORT" error={failure}
       className="jot-page aw-calm"
       title="Jotting Report"
       desc="Every member's balance on one account head as on a date"

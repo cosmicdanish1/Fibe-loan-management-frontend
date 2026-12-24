@@ -271,7 +271,7 @@ const DetailLedger: React.FC = () => {
   const spec = useDetailSpec(data, `${selectedHead} ${headName}`.trim(), totalDebit, totalCredit, closingBalance);
 
   return (
-    <ReportShell error={failure} onRetry={fetchLedgerData} retrying={loading}
+    <ReportShell askKey="REPORT_DETAIL_LEDGER" error={failure} onRetry={fetchLedgerData} retrying={loading}
       className="dtl-page aw-calm"
       title="Detail Ledger"
       desc="Transactions of one account head"

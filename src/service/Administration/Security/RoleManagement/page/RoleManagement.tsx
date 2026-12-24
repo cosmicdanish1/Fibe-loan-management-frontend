@@ -20,6 +20,7 @@ import { Select } from 'antd';
 import AwDialog from '@/components/shared/kit/AwDialog';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface RoleManagementProps {
   className?: string;
@@ -100,6 +101,7 @@ const RoleManagement: React.FC<RoleManagementProps> = ({ className = '' }) => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_ROLE_MANAGEMENT" />
           <button type="button" onClick={resetForm} className="aw-btn aw-btn-secondary">
             <RotateCcw size={13} /> {t('Reset')}
           </button>

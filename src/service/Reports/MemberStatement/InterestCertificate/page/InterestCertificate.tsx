@@ -175,7 +175,7 @@ const InterestCertificate: React.FC = () => {
   const rangeLabel = `${fromDate.format('DD-MMM-YYYY')} to ${toDate.format('DD-MMM-YYYY')}`;
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_INTEREST_CERTIFICATE" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="intcert-page aw-calm"
       title="Interest Certificate"
       desc="Loan repaid and interest paid by a member in a period"

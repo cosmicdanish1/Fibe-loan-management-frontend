@@ -14,6 +14,7 @@ import { buildProfileFile, parseProfileFile, PROFILE_MAX_BYTES, ProfileParseResu
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog, notifyError } from '@/utils/dialog';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 /**
  * Drop-in replacement for <NumInput>. Keeps the raw text while the
@@ -1077,6 +1078,7 @@ const ModifyBusinessRules: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_MODIFY_BUSINESS_RULES" />
           <input ref={fileInputRef} type="file" accept=".json,application/json" onChange={handleImportFile} style={{ display: 'none' }} />
           <button type="button" onClick={() => fileInputRef.current?.click()} disabled={saving || loading || !loaded} className="aw-btn aw-btn-secondary" title={t('Load all rules from a profile file onto the screen (click Save Rules afterwards to make them live)')}>
             <Upload size={13} /> {t('Import Rules')}

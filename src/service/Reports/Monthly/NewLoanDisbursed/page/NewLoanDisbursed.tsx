@@ -302,7 +302,7 @@ const NewLoanDisbursed: React.FC = () => {
   const spec = useLoanSpec(data, `${fromDate?.format('DD MMM YYYY')} - ${toDate?.format('DD MMM YYYY')}`);
 
   return (
-    <ReportShell error={failure} onRetry={fetchLoanData} retrying={loading}
+    <ReportShell askKey="REPORT_NEW_LOAN_DISBURSED" error={failure} onRetry={fetchLoanData} retrying={loading}
       className="nld-page aw-calm"
       title="New Loan Disbursed"
       desc="Loans disbursed in a period"

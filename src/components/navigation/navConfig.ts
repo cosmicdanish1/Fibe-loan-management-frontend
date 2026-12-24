@@ -56,6 +56,7 @@ export const navConfig: NavItem[] = [
           { title: tLabel('LogOut User'), action: 'LOGOUT_USER' },
           { title: tLabel('Two-Factor & Approvals'), action: 'TWOFA_SETTINGS' },
           { title: tLabel('Mobile Control Center'), action: 'MOBILE_CONTROL_CENTER' },
+          { title: tLabel('Staff Phones'), action: 'STAFF_PHONES' },
         ]
       },
       {

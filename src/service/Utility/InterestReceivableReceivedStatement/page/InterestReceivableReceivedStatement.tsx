@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog } from '@/utils/dialog';
 import { DataTable, Facts, Field, Group, Hero, More, Waiting } from '../../../../components/calc/CalcKit';
 import { fetchWorkingDay, workingBaseDate } from '../../../../hooks/useWorkingDay';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 export interface StatementData { key: string; demandForMonth: string; balanceForMonth: number; interestReceived: number; interestReceivable: number; amount: number; month: number; year: number }
 
@@ -136,6 +137,7 @@ const InterestReceivableReceivedStatement: React.FC = () => {
           <p className="aw-desc">{t('Interest receivable and received, month by month')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_INTEREST_RECEIVABLE_RECEIVED_STATEMENT" />
           <button type="button" onClick={() => window.print()} disabled={data.length === 0} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button>
           <button type="button" onClick={handleExportCSV} disabled={data.length === 0} className="aw-btn aw-btn-secondary aw-btn-sm"><FileDown size={14} strokeWidth={1.5} /> {t('CSV')}</button>
           <button type="button" onClick={() => { setFilters(defaultFilters()); setOffices([]); setData([]); }} className="aw-btn aw-btn-ghost aw-btn-sm"><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>

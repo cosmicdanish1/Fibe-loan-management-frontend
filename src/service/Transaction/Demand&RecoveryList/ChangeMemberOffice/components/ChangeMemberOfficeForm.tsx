@@ -6,6 +6,7 @@ import { ArrowRightLeft, UserCheck, RotateCcw, X, CalendarDays, User } from 'luc
 import { ChangeMemberOfficeHookReturn } from '../interface/ChangeMemberOfficeInterfaces';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const YEARS = ['2024','2025','2026'];
@@ -28,6 +29,7 @@ const ChangeMemberOfficeForm: React.FC<ChangeMemberOfficeHookReturn> = ({
                     <p className="aw-desc">{t('Demand & Recovery')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CHANGE_MEMBER_OFFICE" />
                     <button type="button" onClick={handleCancel} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Reset')}</button>
                     <button type="button" onClick={handleTransfer} disabled={isProcessing} className="aw-btn aw-btn-primary">
                         {isProcessing ? <RotateCcw size={13} className="aw-spin" /> : <UserCheck size={13} />} {isProcessing ? t('Processing...') : t('Save')}

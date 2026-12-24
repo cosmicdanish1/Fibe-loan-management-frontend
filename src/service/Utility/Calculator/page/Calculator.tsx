@@ -9,6 +9,7 @@ import { DataTable, Field, More, Notice, NumberBox, Reveal, TabSeg, Waiting } fr
 import {
   MAX_TENURE_MONTHS, calculateLoan, compareLoanTypes, rupees2, type LoanTypeRow,
 } from '../lib/emiMath';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 interface LoanType extends LoanTypeRow { description: string }
 
@@ -134,6 +135,7 @@ const Calculator: React.FC = () => {
           <p className="aw-desc">{t('Slide the amount and months, see the EMI instantly.')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CALCULATOR" />
           <button type="button" onClick={resetForm} className="aw-btn aw-btn-secondary aw-btn-sm">
             <RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}
           </button>

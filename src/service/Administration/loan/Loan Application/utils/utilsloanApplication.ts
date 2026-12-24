@@ -86,3 +86,17 @@ export const formatDate = (date: string): string => {
   export const classNames = (...classes: (string | undefined | null | false)[]): string => {
     return classes.filter(Boolean).join(' ');
   };
+
+/**
+ * ES-1243: the Loan Amount pre-filled for a Regular / Emergency loan - the room left under the loan type's Max Amount
+ * (Business Rules card) after the member's existing outstanding of that type. Never negative; '' when there is no usable limit.
+ */
+export const defaultLoanAmountFromEligibility = (
+  status?: { maxLimit?: number | string | null; existingOutstanding?: number | string | null } | null,
+): string => {
+  const max = Number(status?.maxLimit);
+  if (!Number.isFinite(max) || max <= 0) return '';
+  const used = Number(status?.existingOutstanding);
+  const room = Math.floor(max - (Number.isFinite(used) && used > 0 ? used : 0));
+  return room > 0 ? String(room) : '';
+};

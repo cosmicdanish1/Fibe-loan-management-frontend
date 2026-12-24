@@ -17,6 +17,7 @@ import { Select } from 'antd';
 import { useComponentAnalytics } from '../../../../hooks/useAnalytics';
 import apiService from '../../../../services/api';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 // One tone per series, taken from the shared theme so Settings changes apply.
 const COLORS = ['var(--aw-danger)', 'var(--aw-success)', 'var(--aw-warning)', 'var(--aw-accent)', 'var(--aw-info, var(--aw-accent))', 'var(--aw-muted)'];
@@ -204,6 +205,7 @@ const FullScreenAnalytics: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_FULL_SCREEN_ANALYTICS" />
           <div className="aw-seg" role="tablist" style={{ ['--seg-index' as any]: Math.max(0, VIEWS.findIndex(v => v.toLowerCase() === activeView)), ['--seg-count' as any]: VIEWS.length }}>
             {VIEWS.map(v => (
               <button key={v} type="button" role="tab" aria-selected={activeView === v.toLowerCase()} onClick={() => setActiveView(v.toLowerCase())}>{v}</button>

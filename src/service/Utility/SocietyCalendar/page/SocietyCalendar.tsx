@@ -7,6 +7,7 @@ import {
   AUDIENCE_META, TYPE_META, countdown, dayNum, fmtRange, monthShort, typeColor, typeLabel, ymd, type CalendarEvent,
 } from '../calendarShared';
 import '../calendar.css';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 // Society Calendar (ES-745). Everyone signed in can look; only an administrator adds, changes or deletes.
 // The calendar is information only: it never changes a due date, a penalty, Day-End or any posting.
@@ -160,6 +161,7 @@ const SocietyCalendar: React.FC = () => {
           <p className="aw-desc">{t('Holidays and what is coming up. For information only: nothing here changes an account or a due date.')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_SOCIETY_CALENDAR" />
           <div className="sc-seg" role="group" aria-label={t('View')}>
             {([['month', 'Month'], ['agenda', 'Agenda'], ['holidays', 'Holidays']] as Array<[View, string]>).map(([k, label]) => (
               <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}>{t(label)}</button>

@@ -16,6 +16,7 @@ import { apiService } from '../../../../../services/api';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface ClosingRow {
   code: string;
@@ -230,6 +231,7 @@ const PLYearEndProcessContent: React.FC = () => {
           <h1 className="aw-title">{t('P&L Year End Process')}</h1>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_PLYEAR_END_PROCESS" />
           <span className={`aw-pill tone-${isClosed ? 'success' : 'warning'}`}>
             <i className="aw-status-dot" style={{ marginRight: 8, background: isClosed ? 'var(--aw-success)' : 'var(--aw-warning)' }} />
             {t('Year end')} {isClosed ? 'posted' : t('not posted')}

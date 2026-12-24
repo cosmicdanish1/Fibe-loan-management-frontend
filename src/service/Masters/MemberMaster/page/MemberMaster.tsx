@@ -18,6 +18,7 @@ import { sexFields, sexForSave } from '../utils/memberSex';
 import { isPlaceholderDate, ageOn, retirementDateFor, dateProblems } from '../utils/memberDates';
 import { designationNamesFrom, designationOptionList } from '../utils/designationOptions';
 import { cleanBranchMsNo, officeLabel, wingLabel, officesForWing, resolveWingCode, parseOfficeNo, officeCode, orgProblems, branchBelongsToWing, type WingRow, type OfficeRow } from '../utils/memberBranch';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 type MemberSelectProps = {
   value: string;
@@ -844,6 +845,7 @@ const MemberMaster: React.FC = () => {
           <h1 className="aw-title">{t('Member Master')}</h1>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
+          <KovaAsk windowKey="WIN_MEMBER_MASTER" />
           <span className="mm-mode"><span className="mm-mode-dot" aria-hidden="true" />{formData.memberNumber ? t('Editing member') : t('New member')}</span>
           {formData.memberNumber ? <MobileAccessBadge memberNo={String(formData.memberNumber)} /> : null}
           <button type="button" onClick={handleReset} disabled={isSaving} className="aw-btn aw-btn-secondary">

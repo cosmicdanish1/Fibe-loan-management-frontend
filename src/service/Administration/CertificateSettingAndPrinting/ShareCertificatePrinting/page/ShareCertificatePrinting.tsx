@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import apiService from '../../../../../services/api';
 import { useTranslation } from 'react-i18next';
 import DateInput from '../../../../../components/shared/kit/DateInput';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface ShareCertificateForm {
   memberNo: string;
@@ -79,6 +80,7 @@ const ShareCertificatePrinting: React.FC = () => {
           <p className="aw-desc">{t('Enter share details and print the share certificate')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_SHARE_CERTIFICATE_PRINTING" />
           <button type="button" onClick={handleClear} className="aw-btn aw-btn-secondary">
             <RotateCcw size={13} /> {t('Clear')}
           </button>

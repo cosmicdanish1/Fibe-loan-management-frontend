@@ -4,6 +4,7 @@ import { useAuth } from '../../../../auth/context/AuthContext';
 import AwDialog from '../../../../components/shared/kit/AwDialog';
 import { useRdFinancialYearClosing, RdClosingMemberRow } from '../hooks/useRdFinancialYearClosing';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const statStyle = (tone: string): React.CSSProperties => ({ ['--aw-tone' as any]: tone, textAlign: 'left' });
@@ -84,6 +85,7 @@ const RdFinancialYearClosing: React.FC = () => {
                     <p className="aw-desc">{t('Check every member\'s payment pattern and interest, decide, then close the year')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_RD_FINANCIAL_YEAR_CLOSING" />
                     {yearLabel && (
                         <span className="aw-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                             <Calendar size={12} /> {yearLabel}

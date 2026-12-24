@@ -2,6 +2,38 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.38.0",
+      "date": "2026-12-24",
+      "title": "Staff Phones window, Ask button in many more windows, new opening animation, frameless Member Lookup",
+      "new": [
+        "Staff Phones window (Administration > Security), Phones tab: add a staff phone with a one-time code, see the approved phones, and block or remove one. An administrator must first give the Staff Phones right.",
+        "Staff Phones window, Connection tab: see whether the phone connection is on and which address to type on a phone, make the certificate request for Kova, install the certificate you get back and see when it ends.",
+        "Staff Phones window, Members viewed tab: see who opened which member on a phone, filtered by user, member number and date.",
+        "Staff phone app: with the new Staff Mobile App right, approved phones can read rules, search members and see one member on the office Wi-Fi. It is off until switched on at the server PC.",
+        "Ask button (Kova AI), Administration windows: Analytics Dashboard, Certificate Parameter Setting, Change Loan Surety, Create / Modify Users, Day End, Demand Print Order, Deposit / Loan Slab, Dividend Calculation, Dividend Credit, Financial Year Closing, Head Addition / Modification, Head Opening Balance, Interest Calculation, Interest Calculation / Posting, Live Ops Center, Loan Application, Mobile Control Center, Modify Business Rules, P&L Year End Process, Passbook Parameter Setting, RD/CD Financial Year Closing, Role Governance, Saakh Score, Share Certificate Printing and Transfer Entries For Closing.",
+        "Ask button (Kova AI), Transaction windows: Change Member Office, Compulsory Deposit, Demand Generation, Dividend Payment, Import Demand, Journal / Transfer Entry, Loan Early Closure, Loan Payment, Loan Re-agreement, Loan Sanction, Member Balance Transfer, Modify Short Recovery, NR Repayment, Pass Transactions, Print Members Demand List, Receipt, Saving Voucher, Updation / Ledger Posting, Voucher Creation and Voucher Payment.",
+        "Ask button (Kova AI), Masters and Help windows: Cast Category, Designation, FD / RD / SB Entry, Loan Entry, Modify Member Balance, Wing / Office, Saving Account Opening, Signature Scanning and Help Contents.",
+        "Ask button (Kova AI), Utility windows: Communication Hub, Database Backup, EMI Chart, Find, Interest Statement, Loan Calculator, Member Balance, Member Complete Detail, Saving Interest Ledger, SB Premature Information, Society Calculator and Society Calendar.",
+        "Ask button (Kova AI), report windows: the report and statement windows, ledgers, registers, certificates, voucher printing, Day Book, Cash Book, Profit & Loss / Balance Sheet, Report Head Order and Report Workspace now have it too, not only Member Ledger.",
+        "Settings window, Appearance: a Frameless window switch for Member Lookup. It hides the Windows title bar; drag the window by its header and close it with the X button or Esc. It applies the next time Member Lookup opens.",
+        "Loan Application window: choosing a Regular or Emergency loan fills the Loan Amount with the room left under that loan type’s maximum. An amount you typed is not overwritten."
+      ],
+      "improved": [
+        "Opening screen: new animation for the society logo and the Fibe logo, with a dark-mode look. Click or press Esc, Enter or Space to skip it. It is skipped when animations are off, and slower PCs get plain fades.",
+        "Settings window, AI Assistant tab: the windows for the Ask button are now grouped, with All on and All off for each group. Every listed window starts switched on, so an administrator who had switched one off should switch it off again.",
+        "Settings window, AI Assistant tab, For me: one switch hides the Ask button everywhere for you, and Choose windows hides it window by window.",
+        "My Profile window: a sign-in made from a staff phone shows the phone name.",
+        "Configure UserLevel Default Rights and Create / Modify Users windows: two new rights, Staff Mobile App and Staff Phones. No user level has them until an administrator gives them.",
+        "Notification Centre: a new Staff phones notice when the phone certificate is missing, ending, ended or made for another address."
+      ],
+      "fixed": [
+        "Server, shutdown: stopping or restarting the server could be cut off before it finished closing. It now closes cleanly, and is forced to close after 10 seconds if needed (ES-1255).",
+        "Server, Kova AI: it no longer offers to open a window for a right that has no window (ES-1177).",
+        "Server, sign-in and input checks: a badly formed sign-in request is refused, a blank or non-number value in a list request now uses the default, and voucher print lists refuse a date range that is not real dates (ES-1102, ES-1169).",
+        "Server, Role Governance: an unknown user level that was too large no longer shows a database error (ES-961)."
+      ]
+    },
+    {
       "version": "1.37.0",
       "date": "2026-12-21",
       "title": "Kova AI answer proof, likes and dislikes, guard panel, chat retention, clearer EMI Chart settings",

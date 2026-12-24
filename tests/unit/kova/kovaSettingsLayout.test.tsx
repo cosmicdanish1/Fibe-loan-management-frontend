@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 
 const get = vi.fn(); const post = vi.fn(); const patch = vi.fn();
@@ -8,8 +8,8 @@ const stableT = (s: string) => s;
 vi.mock('react-i18next', async (orig) => ({ ...(await orig<typeof import('react-i18next')>()), useTranslation: () => ({ t: stableT }) }));
 const saveAskWindows = vi.fn().mockResolvedValue(true);
 vi.mock('../../../src/service/Utility/KovaAI/lib/kovaPrefs', () => ({
-  KOVA_ASK_CAPABLE: [{ key: 'memberLedger', label: 'Member Ledger' }, { key: 'dayBook', label: 'Day Book' }],
-  kovaAskHiddenForMe: () => false, loadAskWindows: async () => ['memberLedger'], onAskPrefsChanged: () => () => {}, saveAskWindows: (...a: unknown[]) => saveAskWindows(...a), setKovaAskHidden: vi.fn(),
+  KOVA_ASK_CAPABLE: [{ key: 'memberLedger', label: 'Member Ledger', group: 'Reports' }, { key: 'dayBook', label: 'Day Book', group: 'Reports' }, { key: 'loanSanction', label: 'Loan Sanction', group: 'Transaction' }],
+  kovaAskHiddenAll: () => false, kovaAskHiddenOne: () => false, setKovaAskHiddenAll: vi.fn(), loadAskWindows: async () => ['memberLedger'], onAskPrefsChanged: () => () => {}, saveAskWindows: (...a: unknown[]) => saveAskWindows(...a), setKovaAskHidden: vi.fn(),
 }));
 
 import { KovaSettings } from '../../../src/components/settings/KovaSettings';
@@ -48,6 +48,18 @@ describe('AI settings, restyled lower sections', () => {
     expect(on.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: /Day Book/ }));
     await waitFor(() => expect(saveAskWindows).toHaveBeenCalledWith(['memberLedger', 'dayBook']));
+  });
+
+  it('windows are grouped, and a group can be switched on or off at once', async () => {
+    route(setupReady);
+    render(<KovaSettings accent="#059669" isAdmin />);
+    const reports = await screen.findByRole('group', { name: 'Reports' });
+    expect(reports.textContent).toContain('1/2');
+    expect(screen.getByRole('group', { name: 'Transaction' }).textContent).toContain('0/1');
+    fireEvent.click(within(reports).getByRole('button', { name: 'All on' }));
+    await waitFor(() => expect(saveAskWindows).toHaveBeenCalledWith(['memberLedger', 'dayBook']));
+    fireEvent.click(within(reports).getByRole('button', { name: 'All off' }));
+    await waitFor(() => expect(saveAskWindows).toHaveBeenLastCalledWith([]));
   });
 
   it('a server without the engine offers the folder install; a missing model offers the folder import', async () => {

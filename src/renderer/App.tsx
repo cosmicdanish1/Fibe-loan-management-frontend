@@ -64,6 +64,7 @@ const ChangePassword = lazy(() => import('../service/Administration/Security/Cha
 const LogoutUser = lazy(() => import('../service/Administration/Security/LogoutUser/page/LogoutUser'));
 const TwoFactorSettings = lazy(() => import('../service/Administration/Security/TwoFactorSettings/page/TwoFactorSettings'));
 const MobileControlCenter = lazy(() => import('../service/Administration/MobileControlCenter/page/MobileControlCenter'));
+const StaffPhones = lazy(() => import('../service/Administration/StaffPhones/page/StaffPhones'));
 
 // Lazy load financial year components
 const TransferEntriesForClosing = lazy(() => import('../service/Administration/FinancialYear/TransferEntriesForClosing/page/TransferEntriesForClosing'));
@@ -350,6 +351,7 @@ const App: React.FC = () => {
                   <Route path="/logout-user" element={<LogoutUser />} />
                   <Route path="/two-factor-settings" element={<TwoFactorSettings />} />
                   <Route path="/mobile-control-center" element={<MobileControlCenter />} />
+                  <Route path="/staff-phones" element={<StaffPhones />} />
                   <Route path="/financial-year/transfer-entries" element={<TransferEntriesForClosing />} />
                   <Route path="/financial-year/closing" element={<FinancialYearClosing />} />
                   <Route path="/financial-year/balance-transfer" element={<BalanceTransfer />} />

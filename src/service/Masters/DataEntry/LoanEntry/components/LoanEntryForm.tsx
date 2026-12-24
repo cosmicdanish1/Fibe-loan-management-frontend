@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { AmountInput, PercentInput, WholeNumberInput, LimitedText } from '@/components/shared/kit/ValidatedInputs';
 import { amountError, percentError, wholeError, businessDateBounds } from '@/utils/fieldLimits';
 import { tLabel } from '../../../../../i18n';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 // Loan Against RD (ELN) is deliberately not offered: it must be entered through Loan Application so the
 // member's RD gets locked. The server refuses it here as well.
@@ -62,6 +63,7 @@ const LoanEntryForm: React.FC<LoanEntryHookReturn> = ({
                     <p className="aw-desc">loan_master + suretymaster</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_LOAN_ENTRY" />
                     <button type="button" onClick={handleClear} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Clear')}</button>
                     <button type="button" onClick={handleSave} disabled={saveBlocked} className="aw-btn aw-btn-primary">
                         {isLoading ? <RotateCcw size={13} className="aw-spin" /> : <Save size={13} />}

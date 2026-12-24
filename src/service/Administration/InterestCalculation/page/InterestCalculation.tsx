@@ -28,6 +28,7 @@ import type {
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
 import { showDialog4 as showDialog } from '@/utils/dialog';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 dayjs.extend(customParseFormat);
 
@@ -199,6 +200,7 @@ const InterestCalculation: React.FC<IInterestCalculatorProps> = ({
           <p className="aw-desc">{t('Investment & Dividend Management')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_INTEREST_CALCULATION" />
           <button type="button" onClick={handleReset} disabled={disabled} className="aw-btn aw-btn-secondary">
             <RotateCcw size={13} /> {t('Reset')}
           </button>

@@ -8,6 +8,7 @@ import { DividendPaymentHookReturn } from '../interface/DividendPaymentInterface
 import MemberLookupDialog from '@/components/shared/kit/MemberLookupDialog';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const DividendPaymentForm: React.FC<DividendPaymentHookReturn> = ({
     formData,
@@ -40,6 +41,7 @@ const DividendPaymentForm: React.FC<DividendPaymentHookReturn> = ({
                     <p className="aw-desc">{t('DR L1024 → Ledger')}{formData.memberNo ? ' · ' + t('Member {{1}}', { 1: formData.memberNo }) : ''}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DIVIDEND_PAYMENT" />
                     <button type="button" onClick={handleReset} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Reset')}</button>
                     <button type="button" onClick={handleSave} disabled={isLoading} className="aw-btn aw-btn-primary">
                         {isLoading ? <RotateCcw size={13} className="aw-spin" /> : <Banknote size={13} />}

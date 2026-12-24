@@ -10,6 +10,7 @@ import { useInterestCalculation } from '../hooks/useInterestCalculation';
 import { interestCalculationOptions, accountTypeOptions } from '../constants/options';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -62,6 +63,7 @@ const InterestCalculationPosting: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_INTEREST_CALCULATION_POSTING" />
           <button type="button" onClick={resetForm} className="aw-btn aw-btn-secondary">
             <RotateCcw size={13} /> {t('Reset')}
           </button>

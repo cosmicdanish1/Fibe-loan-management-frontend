@@ -12,6 +12,7 @@ import {
   type StatusCategory, type StatusRow, type MemberCheck, type HistoryRow,
 } from '../hook/useMemberStatus';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 type TabId = StatusCategory | 'find';
 
@@ -135,6 +136,7 @@ const MemberStatus: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+          <KovaAsk windowKey="WIN_MEMBER_STATUS" />
           <button type="button" onClick={s.reload} disabled={s.loading} className="aw-icon-btn" aria-label={t('Refresh')} data-tip={t('Refresh')} data-tip-pos="bottom-end">
             <RefreshCw size={14} className={s.loading ? 'aw-spin' : ''} />
           </button>

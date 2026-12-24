@@ -128,7 +128,7 @@ const ShareWarrantPrinting: React.FC = () => {
   const onDate = warrantDate.format('DD-MMM-YYYY');
 
   return (
-    <ReportShell error={failure} onRetry={() => handleSearch()} retrying={loading}
+    <ReportShell askKey="REPORT_SHARE_WARRANT_PRINTING" error={failure} onRetry={() => handleSearch()} retrying={loading}
       className="share-warrant-page aw-calm"
       title="Share Warrant Printing"
       desc="Share capital warrants for a member range"

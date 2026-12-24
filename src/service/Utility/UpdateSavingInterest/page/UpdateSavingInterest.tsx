@@ -10,6 +10,7 @@ import { DatePicker, Select } from 'antd';
 import { isFromAfterTo } from '@/utils/dates';
 import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog, toastError, isFailure } from '@/utils/dialog';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 const showConfirm = async (title: string, detail: string): Promise<boolean> => {
   if ((window as any).electronAPI?.showMessageBox) {
@@ -150,6 +151,7 @@ const UpdateSavingInterest: React.FC = () => {
           <p className="aw-desc">{t('Financial Yield Configuration')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_UPDATE_SAVING_INTEREST" />
           {isLoading && (
             <span className="aw-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} role="status">
               <RefreshCw size={12} className="aw-spin" /> {t('Syncing with ledger...')}

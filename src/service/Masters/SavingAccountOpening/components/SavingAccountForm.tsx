@@ -14,6 +14,7 @@ import MemberField from '../../../../components/shared/kit/MemberField';
 import { useTranslation } from 'react-i18next';
 import { AmountInput, LimitedText, WholeNumberInput } from '@/components/shared/kit/ValidatedInputs';
 import { amountError, wholeError, businessDateBounds } from '@/utils/fieldLimits';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const RELATIONS = ['Son', 'Daughter', 'Wife', 'Husband', 'Father', 'Mother', 'Brother', 'Sister', 'Grandson', 'Granddaughter', 'Other'];
 
@@ -78,6 +79,7 @@ const SavingAccountForm: React.FC<SavingAccountHookReturn> = ({
                     <p className="aw-desc">{t('New Account Registration')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_SAVING_ACCOUNT_OPENING" />
                     <button type="button" onClick={reset} className="aw-btn aw-btn-secondary" data-tip={t('Clear the whole form')} data-tip-pos="bottom-end">
                         <RotateCcw size={13} /> {t('Purge')}
                     </button>

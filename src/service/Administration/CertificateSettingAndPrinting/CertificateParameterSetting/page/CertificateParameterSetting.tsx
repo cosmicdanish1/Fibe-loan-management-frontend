@@ -5,6 +5,7 @@ import AwDialog from '@/components/shared/kit/AwDialog';
 import apiService from '../../../../../services/api';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface CertificateField {
   key: string;
@@ -143,6 +144,7 @@ const CertificateParameterSetting: React.FC = () => {
           <p className="aw-desc">{t('Configure certificate layout fields and format')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CERTIFICATE_PARAMETER_SETTING" />
           <button type="button" onClick={handleFind} disabled={loading} className="aw-btn aw-btn-secondary">
             <Search size={13} /> {t('Find')}
           </button>

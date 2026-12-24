@@ -4,6 +4,7 @@ import { Building2, CalendarDays, RotateCcw, Zap, X } from 'lucide-react';
 import { GenerateHookReturn } from '../interface/GenerateInterfaces';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const years = Array.from({ length: 8 }, (_, i) => (2023 + i).toString());
@@ -43,6 +44,7 @@ const GenerateForm: React.FC<GenerateHookReturn> = ({
                     <p className="aw-desc">{t('Demand & Recovery')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DEMAND_GENERATION" />
                     <button type="button" onClick={resetForm} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Clear')}</button>
                     <button type="button" onClick={generateDemand} className="aw-btn aw-btn-primary"><Zap size={13} /> {t('Generate')}</button>
                     <button type="button" onClick={handleExit} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Exit')}</button>

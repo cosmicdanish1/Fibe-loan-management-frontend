@@ -11,14 +11,14 @@ import { useChangePassword } from '../../ChangePassword/hook/useChangePassword';
 import { previousSignIn } from '../utils/previousSignIn';
 
 // One sign-in of the signed-in user, from the login log (GET /auth/me/recent-logins).
-type LoginRow = { loginDate: string; loginTime: string; logoutTime: string | null; active: boolean };
+type LoginRow = { loginDate: string; loginTime: string; logoutTime: string | null; active: boolean; phoneName?: string | null };
 
 const formatLoginDay = (iso: string) => {
   const d = new Date(iso);
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 const hhmm = (time?: string | null) => (time ? time.slice(0, 5) : '');
-const loginStamp = (row: LoginRow) => `${formatLoginDay(row.loginDate)}${hhmm(row.loginTime) ? `, ${hhmm(row.loginTime)}` : ''}`;
+const loginStamp = (row: LoginRow) => `${formatLoginDay(row.loginDate)}${hhmm(row.loginTime) ? `, ${hhmm(row.loginTime)}` : ''}${row.phoneName ? ` (${row.phoneName})` : ''}`;
 
 const MyProfile: React.FC = () => {
   const { t } = useTranslation();

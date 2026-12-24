@@ -9,6 +9,7 @@ import dayjs from 'dayjs';
 import { CastCategoryHookReturn } from '../interface/CastCategoryInterfaces';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const CastCategoryForm: React.FC<CastCategoryHookReturn> = ({
     data,
@@ -45,6 +46,7 @@ const CastCategoryForm: React.FC<CastCategoryHookReturn> = ({
                     <p className="aw-desc">{t('Administrative Registry')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CAST_CATEGORY" />
                     <button type="button" onClick={reset} className="aw-btn aw-btn-secondary" data-tip={t('Clear the form for a new entry')} data-tip-pos="bottom-end">
                         <RotateCcw size={13} /> {t('Reset')}
                     </button>

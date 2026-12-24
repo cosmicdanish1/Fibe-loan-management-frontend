@@ -11,6 +11,7 @@ import {
 } from '../components/LoanViews';
 import { hasInterest, progressOf } from '../lib/emiInsights';
 import { useEmiViews } from '../lib/emiViews';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 interface MemberData {
   memberNo: string;
@@ -163,6 +164,7 @@ const EMIChart: React.FC = () => {
           <p className="aw-desc">{t('The instalments of one loan')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_EMICHART" />
           {selectedLoan && stats ? <button type="button" onClick={exportCsv} className="aw-btn aw-btn-secondary aw-btn-sm"><Download size={14} strokeWidth={1.5} /> {t('CSV')}</button> : null}
           {selectedLoan && stats ? <button type="button" onClick={printAll} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button> : null}
           <button type="button" onClick={reset} className="aw-btn aw-btn-ghost aw-btn-sm"><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>

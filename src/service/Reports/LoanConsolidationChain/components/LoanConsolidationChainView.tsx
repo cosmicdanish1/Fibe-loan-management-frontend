@@ -26,7 +26,7 @@ const LoanConsolidationChainView: React.FC<Props> = ({
     const { enabled, view, setView } = useReportViews(REPORT_ID);
 
     return (
-        <ReportShell
+        <ReportShell askKey="REPORT_LOAN_CONSOLIDATION_CHAIN"
             className="lcc-root aw-calm"
             title="Loan Consolidation Chain"
             desc="Full history of each loan settlement and successor loan in the consolidation chain"

@@ -8,7 +8,7 @@ import { deleteKovaHistory, fetchHistoryDays, fetchSetup, saveHistoryDays, start
 import { KovaImportBlock } from '../../service/Utility/KovaAI/components/KovaImportBlock';
 import { KovaEngineFolderBlock } from '../../service/Utility/KovaAI/components/KovaEngineFolderBlock';
 import {
-  KOVA_ASK_CAPABLE, kovaAskHiddenForMe, loadAskWindows, onAskPrefsChanged, saveAskWindows, setKovaAskHidden,
+  KOVA_ASK_CAPABLE, kovaAskHiddenAll, kovaAskHiddenOne, loadAskWindows, onAskPrefsChanged, saveAskWindows, setKovaAskHidden, setKovaAskHiddenAll,
 } from '../../service/Utility/KovaAI/lib/kovaPrefs';
 
 // Settings > Kova AI (ES-1185): is the local model working, which windows show the Ask button (Administrator) and
@@ -50,7 +50,8 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButt
   const [setup, setSetup] = useState<KovaSetup | null | undefined>(undefined);
   const loadSetup = useCallback(async () => { setSetup(await fetchSetup()); }, []);
 
-  const readMine = useCallback(() => setHiddenForMe(KOVA_ASK_CAPABLE.filter((w) => kovaAskHiddenForMe(w.key)).map((w) => w.key)), []);
+  const [hiddenAll, setHiddenAll] = useState(false);
+  const readMine = useCallback(() => { setHiddenAll(kovaAskHiddenAll()); setHiddenForMe(KOVA_ASK_CAPABLE.filter((w) => kovaAskHiddenOne(w.key)).map((w) => w.key)); }, []);
   const loadHealth = useCallback(async () => {
     setHealthErr(null);
     try { const h: any = await apiService.get('/ai-chat/health'); setHealth((h?.data ?? h) as Health); }
@@ -93,6 +94,15 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButt
     const ok = await saveAskWindows(next);
     if (ok) { setAllowed(next); setNote(null); } else setNote(t('Could not save. Only an administrator can change this list.'));
   };
+
+  // several windows at once (a whole group)
+  const toggleGroup = async (keys: string[], on: boolean) => {
+    const next = on ? [...new Set([...allowed, ...keys])] : allowed.filter((k) => !keys.includes(k));
+    const ok = await saveAskWindows(next);
+    if (ok) { setAllowed(next); setNote(null); } else setNote(t('Could not save. Only an administrator can change this list.'));
+  };
+  const groups = [...new Set(KOVA_ASK_CAPABLE.map((w) => w.group ?? t('Windows')))];
+  const inGroup = (g: string) => KOVA_ASK_CAPABLE.filter((w) => (w.group ?? t('Windows')) === g);
 
   const local = health?.providers?.local;
   const card = 'rounded-2xl p-5 flex flex-col gap-3';
@@ -146,26 +156,60 @@ export const KovaSettings: React.FC<{ accent: string; isAdmin: boolean; showButt
       <section className={card} style={{ background: S.fill }}>
         {head2(t('Where the Ask button appears'), isAdmin ? t('Choose the windows that show an Ask button. Each person can still hide it for themselves.') : t('Only an administrator chooses which windows can show the Ask button.'))}
         {note ? <div className="px-3.5 py-2.5 rounded-xl fz-body" style={{ background: inner, color: S.red }}>{note}</div> : null}
-        <div className="flex flex-wrap gap-2.5">
-          {KOVA_ASK_CAPABLE.map((w) => {
-            const on = allowed.includes(w.key);
-            return (
-              <button key={w.key} type="button" aria-pressed={on} disabled={!isAdmin} onClick={() => void toggleWindow(w.key, !on)}
-                className="px-3.5 py-2 rounded-full fz-small font-semibold" style={{ background: on ? `${accent}22` : inner, color: on ? S.green : S.text, border: `1px solid ${on ? accent : S.border}`, opacity: isAdmin ? 1 : 0.75, cursor: isAdmin ? 'pointer' : 'default' }}>
-                {on ? '✓ ' : ''}{w.label}
-              </button>
-            );
-          })}
-        </div>
+        {groups.map((g) => {
+          const list = inGroup(g);
+          const keys = list.map((w) => w.key);
+          const count = keys.filter((k) => allowed.includes(k)).length;
+          return (
+            <div key={g} className="flex flex-col gap-2" role="group" aria-label={g}>
+              <div className="flex items-center justify-between gap-3">
+                <div className="fz-small font-semibold" style={{ color: S.strong }}>{g} <span style={{ color: S.dim, fontWeight: 400 }}>· {count}/{keys.length}</span></div>
+                {isAdmin ? (
+                  <div className="flex gap-2">
+                    <button type="button" className={btn} style={btnStyle} onClick={() => void toggleGroup(keys, true)}>{t('All on')}</button>
+                    <button type="button" className={btn} style={btnStyle} onClick={() => void toggleGroup(keys, false)}>{t('All off')}</button>
+                  </div>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {list.map((w) => {
+                  const on = allowed.includes(w.key);
+                  return (
+                    <button key={w.key} type="button" aria-pressed={on} disabled={!isAdmin} onClick={() => void toggleWindow(w.key, !on)}
+                      className="px-3.5 py-2 rounded-full fz-small font-semibold" style={{ background: on ? `${accent}22` : inner, color: on ? S.green : S.text, border: `1px solid ${on ? accent : S.border}`, opacity: isAdmin ? 1 : 0.75, cursor: isAdmin ? 'pointer' : 'default' }}>
+                      {on ? '✓ ' : ''}{w.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       <section className={card} style={{ background: S.fill }}>
         {head2(t('For me'))}
         {onShowButton ? row(t('AI Assistant button'), t('Show the assistant button in the corner of the screen.'), <Switch on={!!showButton} onChange={onShowButton} accent={accent} label={t('AI Assistant button')} />) : null}
-        {KOVA_ASK_CAPABLE.map((w) => row(
-          `${w.label} ${t('Ask button')}`, allowed.includes(w.key) ? t('Show the Ask button in this window for me') : t('The administrator has not switched this window on'),
-          <Switch on={!hiddenForMe.includes(w.key)} onChange={(v) => { setKovaAskHidden(w.key, !v); readMine(); }} accent={accent} label={`${w.label} ${t('for me')}`} disabled={!allowed.includes(w.key)} />,
-        ))}
+        {row(t('Ask button in windows'), t('Show the Ask button in the window headers. Turn it off to hide it everywhere for you.'),
+          <Switch on={!hiddenAll} onChange={(v) => { setKovaAskHiddenAll(!v); readMine(); }} accent={accent} label={t('Ask button in windows')} />)}
+        {!hiddenAll ? (
+          <details className="rounded-xl" style={{ background: inner }}>
+            <summary className="px-3.5 py-3 fz-body font-semibold cursor-pointer" style={{ color: S.strong }}>{t('Choose windows')}</summary>
+            <div className="flex flex-col gap-3 px-3.5 pb-3.5">
+              {groups.map((g) => (
+                <div key={g} className="flex flex-col gap-1.5">
+                  <div className="fz-small font-semibold" style={{ color: S.dim }}>{g}</div>
+                  {inGroup(g).map((w) => (
+                    <div key={w.key} className="flex items-center justify-between gap-4">
+                      <div className="fz-small" style={{ color: S.text }}>{w.label}{allowed.includes(w.key) ? '' : ` · ${t('not switched on by the administrator')}`}</div>
+                      <Switch on={!hiddenForMe.includes(w.key)} onChange={(v) => { setKovaAskHidden(w.key, !v); readMine(); }} accent={accent} label={`${w.label} ${t('for me')}`} disabled={!allowed.includes(w.key)} />
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </details>
+        ) : null}
       </section>
 
       <section className={card} style={{ background: S.fill }}>

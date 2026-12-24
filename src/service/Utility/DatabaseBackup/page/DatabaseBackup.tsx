@@ -11,6 +11,7 @@ import {
   ageText, countBySource, filterList, healthOf, isEncrypted, newestOf, sizeSeries, sourceOf, totalSize,
   type BackupSource, type SourceFilter,
 } from '../lib/backupInsights';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 const showConfirm = async (title: string, detail: string): Promise<boolean> => {
   if ((window as any).electronAPI?.showMessageBox) {
@@ -192,6 +193,7 @@ const DatabaseBackup: React.FC = () => {
           </span></p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DATABASE_BACKUP" />
           <button type="button" onClick={initialise} disabled={isLoading} className="aw-btn aw-btn-ghost aw-btn-sm" data-tip={t('Check the connection and the list again')}>
             <RefreshCw size={14} strokeWidth={1.5} className={isLoading ? 'aw-spin' : undefined} /> {t('Refresh')}
           </button>

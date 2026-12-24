@@ -6,6 +6,7 @@ import { Upload, Save, RotateCcw, X, FileSpreadsheet, CheckCircle2, AlertCircle 
 import { ImportDemandListHookReturn } from '../interface/ImportDemandListInterfaces';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const YEARS = Array.from({ length: 30 }, (_, i) => (2020 + i).toString());
@@ -37,6 +38,7 @@ const ImportDemandListForm: React.FC<ImportDemandListHookReturn> = ({
                     <p className="aw-desc">{t('Demand & Recovery List')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_IMPORT_DEMAND_LIST" />
                     <button type="button" onClick={handleSave} disabled={isSaving || previewData.length === 0 || !!saveBlockedReason} title={saveBlockedReason || undefined} className="aw-btn aw-btn-primary">
                         {isSaving ? <RotateCcw size={13} className="aw-spin" /> : <Save size={13} />} {isSaving ? t('Saving...') : t('Save')}
                     </button>

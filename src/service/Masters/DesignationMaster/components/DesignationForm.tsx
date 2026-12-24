@@ -6,6 +6,7 @@ import type { DesignationHookReturn } from '../interfaces/interface';
 import { filterDesignations, CODE_MAX, NAME_MAX } from '../utils/designationRules';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const DesignationForm: React.FC<DesignationHookReturn> = ({
     formData, designations, isExisting, loading, saving, notice, dismissNotice, query, setQuery,
@@ -28,6 +29,7 @@ const DesignationForm: React.FC<DesignationHookReturn> = ({
                     <h1 className="aw-title">{t('Designation Master')}</h1>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DESIGNATION_MASTER" />
                     <span className="dm-mode"><span className="dm-mode-dot" aria-hidden="true" />{isExisting ? t('Editing {{1}}', { 1: formData.code }) : t('New designation')}</span>
                     <button type="button" onClick={handleCancel} className="aw-btn aw-btn-secondary" data-tip={t('Clear the form for a new entry')} data-tip-pos="bottom-end">
                         <RotateCcw size={13} /> {t('Reset')}

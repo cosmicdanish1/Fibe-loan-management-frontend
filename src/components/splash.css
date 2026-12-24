@@ -1,0 +1,104 @@
+/* Start-up intro (SplashScreen.tsx). Everything starts hidden here so nothing flashes before the timeline runs. */
+.sp-shutter {
+  --sp-bg: #f7f9fc;
+  --sp-ink: #14213d;
+  --sp-muted: #5b6579;
+  --sp-line: rgba(20, 33, 61, 0.09);
+  --sp-word: #002d79;
+  --sp-art: clamp(150px, 29vh, 290px);
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: var(--sp-bg);
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.22);
+  color: var(--sp-ink);
+  cursor: default;
+  user-select: none;
+  will-change: transform;
+}
+.sp-shutter.sp-dark {
+  --sp-bg: #0d131c;
+  --sp-ink: #f1f5fb;
+  --sp-muted: #a3afc2;
+  --sp-line: rgba(196, 212, 240, 0.09);
+  --sp-word: #f1f5fb;
+}
+/* Covers the strip that would open above the shutter when it presses down before lifting. */
+.sp-shutter::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 60px;
+  background: var(--sp-bg);
+}
+/* Brand edge along the bottom, seen as the shutter lifts. */
+.sp-shutter::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #003a94, #0096ff 55%, #45a53a);
+}
+
+.sp-scene { position: absolute; inset: 0; overflow: hidden; }
+
+/* Two large line-drawn gears turning in the corners */
+.sp-cog {
+  position: absolute;
+  width: min(72vh, 62vw);
+  aspect-ratio: 1;
+  opacity: 0;
+  fill: none;
+  stroke: var(--sp-line);
+  stroke-width: 0.6;
+}
+.sp-cog-a { left: 0; bottom: 0; margin: 0 0 max(-30vh, -26vw) max(-30vh, -26vw); }
+.sp-cog-b { right: 0; top: 0; margin: max(-34vh, -29vw) max(-26vh, -22vw) 0 0; }
+
+/* Both lockups share one geometry, so the Fibe mark opens exactly where the gear was. */
+.sp-lockup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  text-align: center;
+}
+.sp-art { position: relative; flex: none; height: var(--sp-art); margin-bottom: clamp(18px, 3.6vh, 36px); }
+.sp-copy { min-height: clamp(116px, 18vh, 168px); }
+
+.sp-logo { position: relative; height: 100%; }
+.sp-logo img { display: block; height: 100%; width: auto; max-width: none; }
+.sp-ring, .sp-disc { opacity: 0; transform-origin: 48.85% 50.3%; will-change: transform, opacity; }
+.sp-disc { position: absolute; inset: 0; }
+/* The society logo is a gear around a disc: the same picture is split so only the gear turns. */
+.sp-split .sp-ring img {
+  -webkit-mask-image: radial-gradient(ellipse 33.9% 36.5% at 48.85% 50.3%, transparent 99.6%, #000 100%);
+  mask-image: radial-gradient(ellipse 33.9% 36.5% at 48.85% 50.3%, transparent 99.6%, #000 100%);
+}
+.sp-split .sp-disc { clip-path: ellipse(34.4% 37% at 48.85% 50.3%); }
+
+.sp-fibe { display: block; height: 100%; width: auto; overflow: visible; }
+.sp-draw { fill: none; stroke: #fff; stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+.sp-word { fill: var(--sp-word); }
+.sp-letter, .sp-dot { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+.sp-dot { fill: #45a53a; transform-origin: 50% 50%; }
+
+/* Each line rises out of its own mask */
+.sp-line { display: block; overflow: hidden; padding: 0.06em 0.1em 0.16em; }
+.sp-line > span { display: block; opacity: 0; text-wrap: balance; }
+.sp-title { font-weight: 700; font-size: clamp(21px, 3.9vh, 38px); line-height: 1.16; letter-spacing: -0.02em; }
+.sp-title-app { font-size: clamp(18px, 3.1vh, 30px); }
+.sp-sub {
+  margin-top: clamp(8px, 1.5vh, 16px);
+  font-size: clamp(13px, 1.75vh, 17px);
+  line-height: 1.5;
+  color: var(--sp-muted);
+  opacity: 0;
+}

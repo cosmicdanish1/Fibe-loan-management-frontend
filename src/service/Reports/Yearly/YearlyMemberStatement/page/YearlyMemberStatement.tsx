@@ -292,7 +292,7 @@ const YearlyMemberStatement: React.FC = () => {
     const lastPage = Math.max(1, Math.ceil(statementData.length / pageSize));
 
     return (
-        <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+        <ReportShell askKey="REPORT_YEARLY_MEMBER_STATEMENT" error={failure} onRetry={() => handleGenerate()} retrying={loading}
             className="yearly-mstmt-page aw-calm"
             title="Yearly Member Statement"
             desc="Annual summary of shares, deposits and loans"

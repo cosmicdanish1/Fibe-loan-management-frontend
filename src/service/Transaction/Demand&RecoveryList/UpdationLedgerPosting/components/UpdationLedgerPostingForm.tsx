@@ -6,6 +6,7 @@ import { BookOpenCheck, RotateCcw, X, Send, CheckCircle2, XCircle } from 'lucide
 import { UpdationLedgerPostingHookReturn } from '../interface/UpdationLedgerPostingInterfaces';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const YEARS = Array.from({ length: 30 }, (_, i) => (2020 + i).toString());
@@ -34,6 +35,7 @@ const UpdationLedgerPostingForm: React.FC<UpdationLedgerPostingHookReturn> = ({
                     <p className="aw-desc">{t('Passing (Ledger Posting)')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_UPDATION_LEDGER_POSTING" />
                     <button type="button" onClick={handlePosting} disabled={isPosting || !totalsMatch} className="aw-btn aw-btn-primary">
                         {isPosting ? <RotateCcw size={13} className="aw-spin" /> : <Send size={13} />} {isPosting ? t('Posting...') : t('Post')}
                     </button>

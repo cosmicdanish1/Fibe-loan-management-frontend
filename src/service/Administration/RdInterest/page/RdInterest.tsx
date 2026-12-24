@@ -5,6 +5,7 @@ import MemberField from '../../../../components/shared/kit/MemberField';
 import { useAuth } from '../../../../auth/context/AuthContext';
 import { useRdInterest, RdDecisionChoice } from '../hooks/useRdInterest';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const shortDate = (s: string | null | undefined) => {
@@ -77,6 +78,7 @@ const RdInterest: React.FC = () => {
                     <p className="aw-desc">{t("One member's year-end interest, month by month, with the payment pattern and your decision")}</p>
                 </div>
                 {yearLabel && <span className="aw-pill" style={{ gap: 8 }}><Calendar size={12} /> {yearLabel}</span>}
+                <div className="aw-actions"><KovaAsk windowKey="WIN_RD_INTEREST" /></div>
             </div>
 
             <div className="aw-bar-strip">

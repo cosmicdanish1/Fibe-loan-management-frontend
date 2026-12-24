@@ -12,6 +12,7 @@ import { fmt, type CashBook2Summary } from '../views/cashBookModel';
 import '../../../../../components/reports/views/proViews.css';
 import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { csvCell } from '@/utils/csv';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const REPORT_ID = 'daily.cash-book';
 
@@ -70,6 +71,7 @@ const CashBook2: React.FC = () => {
           <p className="aw-desc">Daily summary by head · cash and transfer</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CASH_BOOK2" />
           <ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!hasData}><Printer size={14} /> Print</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handleExportCSV} disabled={!hasData}><FileDown size={14} /> CSV</button>

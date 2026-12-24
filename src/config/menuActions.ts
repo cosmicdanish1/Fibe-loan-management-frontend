@@ -45,6 +45,7 @@ export const ACTION_ROUTE_MAP: Record<string, { route: string; electronMethod: s
   'LOGOUT_USER': { route: '/logout-user', electronMethod: 'openNewWindow' },
   'TWOFA_SETTINGS': { route: '/two-factor-settings', electronMethod: 'openNewWindow' },
   'MOBILE_CONTROL_CENTER': { route: '/mobile-control-center', electronMethod: 'openNewWindow' },
+  'STAFF_PHONES': { route: '/staff-phones', electronMethod: 'openNewWindow' },
 
   // Financial Year
   'FIN_YEAR_TRANSFER': { route: '/financial-year/transfer-entries', electronMethod: 'openNewWindow' },

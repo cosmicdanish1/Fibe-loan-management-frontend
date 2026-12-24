@@ -190,7 +190,7 @@ const MemberLoanDetail: React.FC = () => {
   const lastPage = Math.max(1, Math.ceil(tableData.length / pageSize));
 
   return (
-    <ReportShell error={failure} onRetry={handleLoad} retrying={loading}
+    <ReportShell askKey="REPORT_MEMBER_LOAN_DETAIL" error={failure} onRetry={handleLoad} retrying={loading}
       className="member-loan-detail-page aw-calm"
       title="Member Loan Detail"
       desc="Loan register by member range and loan type"

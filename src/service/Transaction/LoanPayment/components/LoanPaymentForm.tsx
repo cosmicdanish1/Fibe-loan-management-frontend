@@ -14,6 +14,7 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { AmountInput, LimitedText } from '@/components/shared/kit/ValidatedInputs';
 import { amountError, businessDateBounds } from '@/utils/fieldLimits';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
     reagreement, formData, modalData, loanCases, isLoadingCases, isSaving,
@@ -67,6 +68,7 @@ const LoanPaymentForm: React.FC<LoanPaymentHookReturn> = ({
                     </p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_LOAN_PAYMENT" />
                     <button type="button" onClick={handleReset} className="aw-btn aw-btn-secondary">
                         <RotateCcw size={13} /> {t('Reset')}
                     </button>

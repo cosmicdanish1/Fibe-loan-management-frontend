@@ -140,7 +140,7 @@ const PLBalanceSheet: React.FC = () => {
   const asOn = toDate?.format('DD MMMM YYYY') ?? '';
 
   return (
-    <ReportShell error={failure} onRetry={handleShow} retrying={loading}
+    <ReportShell askKey="REPORT_PLBALANCE_SHEET" error={failure} onRetry={handleShow} retrying={loading}
       className="plbs-page aw-calm"
       title={report === 'pl' ? 'Profit & Loss' : 'Balance Sheet'}
       desc="Espat Karmchari Co-Operative Credit Society Limited."

@@ -20,6 +20,7 @@ import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { localISODate } from '../../../../utils/dates';
 import { useTranslation } from 'react-i18next';
 import DateInput from '../../../../components/shared/kit/DateInput';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const MetricCard: React.FC<DayendDisplayProps & { icon: React.ReactNode; tone?: string }> = ({
   label,
@@ -176,6 +177,7 @@ const DayEnd: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DAY_END" />
           <button
             type="button"
             onClick={refreshData}

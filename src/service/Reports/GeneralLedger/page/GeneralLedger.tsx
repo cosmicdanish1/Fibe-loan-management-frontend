@@ -351,7 +351,7 @@ const GeneralLedger: React.FC = () => {
   };
 
   return (
-    <ReportShell error={failure} onRetry={generateReport} retrying={isLoading}
+    <ReportShell askKey="REPORT_GENERAL_LEDGER" error={failure} onRetry={generateReport} retrying={isLoading}
       className="gl-page aw-calm"
       title="General Ledger"
       desc="Head-wise account statement"

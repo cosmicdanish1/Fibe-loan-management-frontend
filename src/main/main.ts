@@ -762,6 +762,7 @@ const WINDOW_CONFIGS: Record<string, {
   '/logout-user': { title: 'LogOut User', frameless: false, width: 600, height: 450, modal: true },
   '/two-factor-settings': { title: 'Two-Factor & Approvals', frameless: false, width: 1000, height: 760, modal: true, singleton: true },
   '/mobile-control-center': { title: 'Mobile Control Center', frameless: false, width: 1240, height: 820, resizable: true, singleton: true },
+  '/staff-phones': { title: 'Staff Phones', frameless: false, width: 1100, height: 760, resizable: true, singleton: true },
 
   // Financial Year Management
   '/financial-year/transfer-entries': { title: 'Transfer Entries For Closing', frameless: false, width: 1100, height: 800 },
@@ -1213,6 +1214,17 @@ ipcMain.on('motion-preference', (_event, mode: string) => {
   try { fs.writeFileSync(motionFile(), JSON.stringify({ mode })); } catch { /* ignore */ }
 });
 
+// Member Lookup "frameless" option (Settings > Appearance). Off = normal Windows title bar (default).
+// On = no OS frame; the page draws its own slim drag bar with a close button. Kept in a small file so it survives restarts.
+let memberLookupFrameless = false;
+const memberLookupFile = () => path.join(app.getPath('userData'), 'member-lookup.json');
+try { memberLookupFrameless = JSON.parse(fs.readFileSync(memberLookupFile(), 'utf8')).frameless === true; } catch { /* first start */ }
+ipcMain.handle('get-member-lookup-frameless', () => memberLookupFrameless);
+ipcMain.on('set-member-lookup-frameless', (_event, value: boolean) => {
+  memberLookupFrameless = value === true;
+  try { fs.writeFileSync(memberLookupFile(), JSON.stringify({ frameless: memberLookupFrameless })); } catch { /* ignore */ }
+});
+
 const attachFadeClose = (window: BrowserWindow) => {
   if (process.platform === 'linux') return;
   let closing = false;
@@ -1388,6 +1400,9 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
     windowY = Math.round((screenHeight - windowHeight) / 2);
     if (DEBUG_LOGGING) console.log(`[DEBUG] Centering modal window at: ${windowX}, ${windowY}`);
   }
+
+  // Member Lookup follows the Settings switch instead of the fixed config value
+  if (route.includes('member-lookup')) config = { ...config, frameless: memberLookupFrameless };
 
   const windowOptions: Electron.BrowserWindowConstructorOptions = {
     // Use saved dimensions or default config

@@ -256,7 +256,7 @@ const MemberLedger: React.FC = () => {
   const range = `${fromDate.format('DD-MMM-YYYY')} to ${toDate.format('DD-MMM-YYYY')}`;
 
   return (
-    <ReportShell error={failure} onRetry={() => generateReport()} retrying={loading}
+    <ReportShell askKey="REPORT_MEMBER_LEDGER" error={failure} onRetry={() => generateReport()} retrying={loading}
       className="member-ledger-page aw-calm"
       title="Member Ledger"
       desc="Member detail ledger: shares, loans and compulsory deposit"

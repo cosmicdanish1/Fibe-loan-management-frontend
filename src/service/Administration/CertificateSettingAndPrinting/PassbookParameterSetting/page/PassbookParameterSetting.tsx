@@ -5,6 +5,7 @@ import AwDialog from '@/components/shared/kit/AwDialog';
 import apiService from '../../../../../services/api';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface BankPassbookSettings { formatName: string; accountType: string; }
 interface PageSettings { bankFormat: string; totalPages: string; linesPerPage: string; lineStartNumber: string; incrementLevel: string; }
@@ -191,6 +192,7 @@ const PassbookParameterSetting: React.FC = () => {
           <p className="aw-desc">{t('Configure passbook layout, page settings and field positions')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_PASSBOOK_PARAMETER_SETTING" />
           <button type="button" onClick={handleFind} disabled={loading} className="aw-btn aw-btn-secondary">
             <Search size={13} /> {t('Find')}
           </button>

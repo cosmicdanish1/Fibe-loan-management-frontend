@@ -6,6 +6,7 @@ import { X, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, S
 import { ModifyShortRecoveryHookReturn } from '../interface/ModifyShortRecoveryInterfaces';
 import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const ModifyShortRecoveryForm: React.FC<ModifyShortRecoveryHookReturn> = ({
     formData, updateField, shortRecoveryList, selectedRecord,
@@ -28,6 +29,7 @@ const ModifyShortRecoveryForm: React.FC<ModifyShortRecoveryHookReturn> = ({
                     <p className="aw-desc">{t('Demand & Recovery')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_MODIFY_SHORT_RECOVERY" />
                     <button type="button" onClick={handleRefresh} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Refresh')}</button>
                     <button type="button" onClick={handleSaveAdjustment} className="aw-btn aw-btn-primary"><Save size={13} /> {t('Save')}</button>
                     <button type="button" onClick={handleExit} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Exit')}</button>

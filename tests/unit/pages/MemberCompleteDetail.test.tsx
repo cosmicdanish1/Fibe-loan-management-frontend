@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (s: string) => s }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (s: string) => s }), initReactI18next: { type: '3rdParty', init: () => undefined } }));
 vi.mock('../../../src/services/apiVersionConfig', () => ({
   API_ROUTES: { members: { completeDetail: (no: string) => `/members/${no}/complete-detail` } },
   getApiBaseUrl: async () => 'http://x',

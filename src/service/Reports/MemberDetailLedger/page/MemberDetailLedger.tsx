@@ -274,7 +274,7 @@ const MemberDetailLedger: React.FC = () => {
   const hasEntries = !!detail && detail.entries.length > 0;
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
+    <ReportShell askKey="REPORT_MEMBER_DETAIL_LEDGER" error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
       className="mdl-page aw-calm"
       title="Member Detail Ledger"
       desc="Per-account transaction ledger for a member"

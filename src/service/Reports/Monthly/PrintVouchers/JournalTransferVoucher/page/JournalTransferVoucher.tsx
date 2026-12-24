@@ -280,7 +280,7 @@ const JournalTransferVoucher: React.FC = () => {
   const balanced = Math.abs(totalDebit - totalCredit) < 0.01;
 
   return (
-    <ReportShell error={failure} onRetry={() => handleVoucherSelect(selectVoucher)} retrying={isLoading}
+    <ReportShell askKey="REPORT_JOURNAL_TRANSFER_VOUCHER" error={failure} onRetry={() => handleVoucherSelect(selectVoucher)} retrying={isLoading}
       className="jtv-page aw-calm"
       title="Journal / Transfer Voucher"
       desc="Find a saved journal voucher and print it"

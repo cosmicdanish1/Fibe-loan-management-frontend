@@ -15,6 +15,9 @@ declare global {
       openNewWindow: (route: string) => void;
       signalContentReady?: () => void;
       setMotionPreference?: (mode: string) => void;
+      // Member Lookup window without the Windows title bar (Settings > Appearance)
+      getMemberLookupFrameless?: () => Promise<boolean>;
+      setMemberLookupFrameless?: (value: boolean) => void;
       openSettingsWindow: () => void;
       openWindow?: (options: {
         url: string;

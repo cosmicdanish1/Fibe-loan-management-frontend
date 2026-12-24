@@ -182,7 +182,7 @@ const LoanContributionsRegister: React.FC = () => {
   const hasData = Boolean(data && data.loanContributions?.length);
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_LOAN_CONTRIBUTIONS_REGISTER" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="loan-contrib-page aw-calm"
       title="Loan Contributions Register"
       desc="Loan transactions"

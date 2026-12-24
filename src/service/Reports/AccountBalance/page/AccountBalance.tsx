@@ -222,7 +222,7 @@ const AccountBalance: React.FC = () => {
   const rangeLabel = fromNo && toNo ? `${fromNo} – ${toNo}` : '';
 
   return (
-    <ReportShell error={failure} onRetry={handleGenerate} retrying={isLoading}
+    <ReportShell askKey="REPORT_ACCOUNT_BALANCE" error={failure} onRetry={handleGenerate} retrying={isLoading}
       className="account-balance-page aw-calm"
       title="Account Balance"
       desc="Member balance report"

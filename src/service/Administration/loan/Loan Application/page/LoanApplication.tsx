@@ -10,6 +10,8 @@ import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import { localISODate } from '../../../../../utils/dates';
 import { apiService } from '../../../../../services/api';
 import { useTranslation } from 'react-i18next';
+import { defaultLoanAmountFromEligibility } from '../utils/utilsloanApplication';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface LoanEligibilityStatus {
   isEligible: boolean;
@@ -72,6 +74,9 @@ const LoanApplication: React.FC = () => {
     { mbNo: '', name: '', netSalary: '', dateOfRetire: '', officeName: '', address: '' },
   ]);
 
+  const latestLoanAmountRef = React.useRef<string>('');
+  latestLoanAmountRef.current = state.loanDetails.loanAmount;
+
   // --- Loan Eligibility State ---
   const [eligibilityStatus, setEligibilityStatus] = React.useState<LoanEligibilityStatus | null>(null);
   const [isCheckingEligibility, setIsCheckingEligibility] = React.useState(false);
@@ -92,6 +97,41 @@ const LoanApplication: React.FC = () => {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ES-1243: choosing Emergency / Regular pre-fills the Loan Amount with the room left under the type's Max Amount
+  // (Business Rules card). Once per member + type: an amount the user typed, or cleared, is never overwritten.
+  const prefilledKeyRef = React.useRef<string>('');
+  React.useEffect(() => {
+    const memberNo = state.loanDetails.memberNo;
+    const typeCode = (state.loanDetails.loanType || '').toUpperCase();
+    if (!memberNo || !['RLN', 'ALN'].includes(typeCode)) {
+      prefilledKeyRef.current = '';
+      return;
+    }
+    const key = `${memberNo}|${typeCode}`;
+    if (prefilledKeyRef.current === key) return;
+    let stale = false;
+    (async () => {
+      try {
+        const base = await getApiBaseUrl();
+        const token = localStorage.getItem('accessToken');
+        const resp = await fetch(`${base}/loans/eligibility/${memberNo}?amount=0&loanType=${typeCode}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!resp.ok || stale) return;
+        const result = await resp.json();
+        const def = defaultLoanAmountFromEligibility(result.data || result);
+        prefilledKeyRef.current = key;
+        if (def && !stale && !(parseFloat(latestLoanAmountRef.current) > 0)) {
+          updateLoanDetails('loanAmount', def as any);
+        }
+      } catch (err) {
+        console.error('Failed to load the default loan amount:', err);
+      }
+    })();
+    return () => { stale = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.loanDetails.memberNo, state.loanDetails.loanType]);
 
   React.useEffect(() => {
     const amount = parseFloat(state.loanDetails.loanAmount) || 0;
@@ -824,6 +864,7 @@ const LoanApplication: React.FC = () => {
           <p className="aw-desc">{t('Enter a new loan application for a member')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_LOAN_APPLICATION" />
           <button
             type="button"
             onClick={() => {

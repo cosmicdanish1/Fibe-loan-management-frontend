@@ -12,6 +12,7 @@ import dayjs from 'dayjs';
 import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { csvCell } from '@/utils/csv';
 import { escapeHtml } from '@/utils/html';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const REPORT_ID = 'daily.day-book';
 
@@ -185,6 +186,7 @@ const DayBook: React.FC<{ filterType?: 'all' | 'cd' | 'sb' }> = ({ filterType = 
           <p className="aw-desc">Daily transaction journal</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DAY_BOOK" />
           <ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!hasData}><Printer size={14} /> Print</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handleExportCSV} disabled={!hasData}><FileDown size={14} /> CSV</button>

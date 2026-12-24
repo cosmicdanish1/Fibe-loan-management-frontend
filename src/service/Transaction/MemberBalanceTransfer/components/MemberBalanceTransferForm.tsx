@@ -10,6 +10,7 @@ import { amountError, businessDateBounds } from '@/utils/fieldLimits';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import type { MemberBalanceTransferHook } from '../hook/useMemberBalanceTransfer';
 import { filterEntries, isBalanced, money, MAX_ROWS } from '../utils/transferRules';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
   const { t } = useTranslation();
@@ -37,6 +38,7 @@ const MemberBalanceTransferForm: React.FC<MemberBalanceTransferHook> = (p) => {
           <h1 className="aw-title">{t('Member Balance Transfer')}</h1>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_MEMBER_BALANCE_TRANSFER" />
           <span className="mt-mode"><span className="mt-mode-dot" aria-hidden="true" />{ready ? t('{{1}} members ready', { 1: entries.length.toLocaleString('en-IN') }) : t('Nothing generated')}</span>
           <button type="button" onClick={reset} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Cancel')}</button>
           <button type="button" onClick={generate} disabled={generating} className="aw-btn aw-btn-secondary">

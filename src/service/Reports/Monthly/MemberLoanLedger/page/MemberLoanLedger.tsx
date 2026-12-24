@@ -297,7 +297,7 @@ const MemberLoanLedger: React.FC = () => {
   const spec = useLoanLedgerSpec(data, `${memberNo} ${memberName}`.trim(), openingBalance, closingBalance, totalDebits, totalCredits);
 
   return (
-    <ReportShell error={failure} onRetry={fetchLedgerData} retrying={loading}
+    <ReportShell askKey="REPORT_MEMBER_LOAN_LEDGER" error={failure} onRetry={fetchLedgerData} retrying={loading}
       className="mll-page aw-calm"
       title="Member Loan Ledger"
       desc="Loan ledger of one member and loan case"

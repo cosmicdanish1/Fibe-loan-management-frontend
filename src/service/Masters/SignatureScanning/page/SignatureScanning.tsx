@@ -22,6 +22,7 @@ import { strokeWidth, smoothWidth, ignoreTouch, scanMessage } from '../utils/dra
 import { base64ToBlob, scanToUploadFile } from '../utils/scanImage';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 type SigMode = 'draw' | 'upload' | 'scan';
 
@@ -235,6 +236,7 @@ const SignatureScanning: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_SIGNATURE_SCANNING" />
           <button
             type="button"
             onClick={() => { if (window.confirm(t('Delete the saved signature of this member? This cannot be undone.'))) clearSignature(); }}

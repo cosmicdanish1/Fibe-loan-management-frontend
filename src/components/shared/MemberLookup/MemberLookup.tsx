@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { message } from 'antd';
-import { Search, Users, RotateCcw } from 'lucide-react';
+import { Search, Users, RotateCcw, X } from 'lucide-react';
 import { API_ROUTES, getApiBaseUrl } from '../../../services/apiVersionConfig';
 import { useTranslation } from 'react-i18next';
 
@@ -40,6 +40,11 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose, isModal 
     const loadedTermRef = useRef('');
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const firstRun = useRef(true);
+    const [frameless, setFrameless] = useState(false);
+    useEffect(() => {
+        if (isModal) return;
+        window.electronAPI?.getMemberLookupFrameless?.().then(setFrameless).catch(() => { /* keep framed */ });
+    }, [isModal]);
 
     const fetchMembers = useCallback(async (search: string = ''): Promise<Member[] | null> => {
         abortRef.current?.abort();
@@ -219,15 +224,24 @@ const MemberLookup: React.FC<MemberLookupProps> = ({ onSelect, onClose, isModal 
         );
     }
 
+    // Frameless mode (Settings > Appearance): the OS title bar is gone, so the header is the drag area
+    // and carries its own close button. The buttons inside must opt out of dragging to stay clickable.
+    const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties;
     return (
         <div className="app-window">
-            <div className="aw-header aw-ambient">
+            <div className="aw-header aw-ambient" style={frameless ? ({ WebkitAppRegion: 'drag' } as React.CSSProperties) : undefined}>
                 <div className="min-w-0">
                     <h1 className="aw-title">{t('Member Directory')}</h1>
                     <p className="aw-desc">{t('Live Lookup System')}</p>
                 </div>
                 <div className="aw-actions">
                     <span className="aw-pill tone-info"><Users size={12} /> {members.length} {t('Members')}</span>
+                    {frameless && (
+                        <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" style={noDrag}
+                            aria-label={t('Close')} title={t('Close')} onClick={() => window.close()}>
+                            <X size={14} />
+                        </button>
+                    )}
                 </div>
             </div>
             <div className="aw-content" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--aw-gap)', overflow: 'hidden' }}>

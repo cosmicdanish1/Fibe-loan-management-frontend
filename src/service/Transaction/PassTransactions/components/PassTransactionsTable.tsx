@@ -8,6 +8,7 @@ import { fmtMoney, fmtMonth } from '../../../../services/reagreementApi';
 import { PassTransactionsHookReturn } from '../interface/PassTransactionsInterfaces';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
     transactionData,
@@ -102,6 +103,7 @@ const PassTransactionsTable: React.FC<PassTransactionsHookReturn> = ({
                     <p className="aw-desc">{t('Voucher Authorization Portal')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_PASS_TRANSACTIONS" />
                     <button type="button" onClick={handleRefresh} className="aw-btn aw-btn-secondary">
                         <RotateCcw size={13} className={isLoading ? 'aw-spin' : ''} /> {t('Refresh')}
                     </button>

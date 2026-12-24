@@ -7,6 +7,7 @@ import { SavingTransactionHookReturn, TransactionHistoryRow } from '../interface
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const SavingTransactionForm: React.FC<SavingTransactionHookReturn> = ({
     formData,
@@ -48,6 +49,7 @@ const SavingTransactionForm: React.FC<SavingTransactionHookReturn> = ({
                     <p className="aw-desc">{t('Deposit / Withdrawal')}{formData.accountNo ? ` · A/C ${formData.accountNo}` : ''}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_SAVING_VOUCHER" />
                     <button type="button" onClick={handleReset} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Reset')}</button>
                     <button type="button" onClick={handleSave} disabled={isLoading} className="aw-btn aw-btn-primary">
                         {isLoading ? <RotateCcw size={13} className="aw-spin" /> : <Save size={13} />}

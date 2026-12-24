@@ -4,6 +4,7 @@ import { Calculator, CheckCircle2, Camera, AlertCircle, AlertTriangle, RefreshCw
 import AwDialog from '@/components/shared/kit/AwDialog';
 import { useDividendCalculation } from '../hooks/useDividendCalculation';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -32,6 +33,7 @@ const DividendCalculation: React.FC = () => {
                     <p className="aw-desc">{t("Works out each member's dividend for a financial year from the monthly share balances. It only records the dividend; it does not pay it or change anyone's Share Value.")}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DIVIDEND_CALCULATION" />
                     <button type="button" onClick={() => loadPreview()} disabled={loading} className="aw-btn aw-btn-secondary">
                         {loading ? <RefreshCw size={13} className="aw-spin" /> : <Calculator size={13} />}
                         {loading ? t('Calculating…') : t('Preview')}

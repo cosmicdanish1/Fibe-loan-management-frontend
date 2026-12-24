@@ -9,6 +9,7 @@ import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
 import { showDialog4 as showDialog } from '@/utils/dialog';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 // ── Type definitions ──────────────────────────────────────────────────────────
 
@@ -313,6 +314,7 @@ const DepositLoanSlab: React.FC<{ onClose?: () => void }> = () => {
           <p className="aw-desc">{t('Interest rate bracket configuration')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DEPOSIT_LOAN_SLAB" />
           <div className="aw-seg" role="tablist" style={{ ['--seg-index' as any]: selectedType === 'RD' ? 0 : 1, ['--seg-count' as any]: 2 }}>
             {(['RD', 'LN'] as DepositType[]).map((type) => (
               <button

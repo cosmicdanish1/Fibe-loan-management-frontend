@@ -203,7 +203,7 @@ const SuretyRegisterReport: React.FC = () => {
   const range = `${memberFrom} – ${memberTo}`;
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_SURETY_REGISTER_REPORT" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="suretyreg-page aw-calm"
       title="Surety Register"
       desc="Guarantor report"

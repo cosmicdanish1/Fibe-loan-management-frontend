@@ -675,7 +675,7 @@ const PassBookPrinting: React.FC = () => {
   const balCell = (v: number) => <td className="is-right is-accent">{fmt(v)}</td>;
 
   return (
-    <ReportShell error={failure} onRetry={handleLoad} retrying={loading}
+    <ReportShell askKey="REPORT_PASS_BOOK_PRINTING" error={failure} onRetry={handleLoad} retrying={loading}
       className="pbp-page aw-calm"
       title="Pass Book Printing"
       desc="Enter a member number to load the passbook tracking details"

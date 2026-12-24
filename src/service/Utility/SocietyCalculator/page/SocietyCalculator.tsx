@@ -11,6 +11,7 @@ import ScratchPadTab from '../tabs/ScratchPadTab';
 import { DepositsTab, FundsTab, MemberMoneyTab, PenaltyTab } from '../tabs/FormTabs';
 import { dateLabel } from '../lib/format';
 import type { CalculatorRules } from '../lib/types';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 /**
  * Society Calculator (ES-525). One window for every what-if figure staff need. Nothing is saved or posted and no member is
@@ -80,6 +81,7 @@ const SocietyCalculator: React.FC = () => {
           <p className="aw-desc">{t('What-if figures with the society\'s own rules. Nothing is saved.')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_SOCIETY_CALCULATOR" />
           <button type="button" onClick={loadRules} className="aw-btn aw-btn-secondary aw-btn-sm" disabled={loadingRules} data-tip={t('Read the Business Rules again')}>
             <RefreshCw size={14} strokeWidth={1.5} className={loadingRules ? 'aw-spin' : undefined} /> {t('Refresh rules')}
           </button>

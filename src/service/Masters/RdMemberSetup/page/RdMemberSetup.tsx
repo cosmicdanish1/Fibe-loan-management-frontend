@@ -3,6 +3,7 @@ import { IndianRupee, Calendar, History, User, Wallet } from 'lucide-react';
 import MemberField from '../../../../components/shared/kit/MemberField';
 import { useRdMemberSetup } from '../hooks/useRdMemberSetup';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const fmt = (n: number) => Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -36,6 +37,7 @@ const RdMemberSetup: React.FC = () => {
                 {yearLabel && (
                     <span className="aw-pill" style={{ gap: 8 }}><Calendar size={12} /> {yearLabel}</span>
                 )}
+                <div className="aw-actions"><KovaAsk windowKey="WIN_RD_MEMBER_SETUP" /></div>
             </div>
 
             <div className="aw-content">

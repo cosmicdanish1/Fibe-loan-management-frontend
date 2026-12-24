@@ -238,7 +238,7 @@ const RDStatement: React.FC = () => {
   const range = `${fromDate.format('DD MMM YYYY')} to ${toDate.format('DD MMM YYYY')}`;
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
+    <ReportShell askKey="REPORT_RDSTATEMENT" error={failure} onRetry={() => handleGenerate()} retrying={isLoading}
       className="rdstmt-page aw-calm"
       title="RD Statement"
       desc="Recurring deposit statement"

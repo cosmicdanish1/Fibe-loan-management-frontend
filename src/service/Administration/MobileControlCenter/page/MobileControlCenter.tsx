@@ -6,6 +6,7 @@ import MemberAccessPanel from './MemberAccessPanel';
 import PhoneQualityPanel from './PhoneQualityPanel';
 import FeaturesPanel from './FeaturesPanel';
 import SecurityAuditPanel from './SecurityAuditPanel';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 type TabId = 'members' | 'requests' | 'phones' | 'dashboard' | 'broadcasts' | 'features' | 'content' | 'audit' | 'health';
 
@@ -46,6 +47,7 @@ const MobileControlCenter: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_MOBILE_CONTROL_CENTER" />
           <button type="button" onClick={closeWindow} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Close')}</button>
         </div>
       </div>

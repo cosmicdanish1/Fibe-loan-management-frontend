@@ -6,6 +6,7 @@ import ReagreementDocumentActions from '@/components/shared/loan/ReagreementDocu
 import { fmtDate, fmtMoney, fmtMonth, ReagreementDto, STATUS_LABEL, STATUS_TONE } from '../../../../services/reagreementApi';
 import type { LoanReagreementHistoryHook } from '../hook/useLoanReagreementHistory';
 import { localISODate } from '../../../../utils/dates';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const TYPE_LABEL: Record<string, string> = { RLN: 'Regular Loan', ALN: 'Emergency Loan', ELN: 'Loan Against RD' };
 
@@ -91,6 +92,7 @@ const LoanReagreementHistoryView: React.FC<LoanReagreementHistoryHook> = ({
                     <p className="aw-desc">Every agreement of a loan — original, each re-agreement, and the saved printed agreements (view, print, PDF, image)</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_LOAN_REAGREEMENT_HISTORY" />
                     <button type="button" onClick={reset} className="aw-btn aw-btn-secondary"><RefreshCw size={13} /> Reset</button>
                     <button type="button" onClick={handleExit} className="aw-btn aw-btn-ghost"><X size={13} /> Exit</button>
                 </div>

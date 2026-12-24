@@ -6,6 +6,7 @@ import MemberField from '@/components/shared/kit/MemberField';
 import LoanPositionPanel from '@/components/shared/loan/LoanPositionPanel';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 type Props = ReturnType<typeof useLoanRepayment>;
 
@@ -96,6 +97,7 @@ const LoanRepaymentForm: React.FC<Props> = ({
                     <p className="aw-desc">{t("Collect the installments that are due now. The payment is posted when it is passed in Past Transaction.")}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_LOAN_REPAYMENT" />
                     <div className="aw-chips" role="radiogroup" aria-label={t('How much detail to show')}>
                         <button type="button" role="radio" aria-checked={!detailed} className="aw-chip" onClick={() => setView('simple')}
                             data-tip={t('Only what is needed to collect the dues')} data-tip-pos="bottom">{t('Simple')}</button>

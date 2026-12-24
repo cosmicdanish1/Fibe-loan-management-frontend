@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useReportHeadOrder, type HeadOrderRow } from '../hook/useReportHeadOrder';
 import { showDialog4 as showDialog } from '@/utils/dialog';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const ROW_H = 44;
 const SLIDE = 'transform 170ms cubic-bezier(.2,.8,.2,1)';
@@ -284,6 +285,7 @@ const ReportHeadOrder: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_REPORT_HEAD_ORDER" />
           <button type="button" onClick={handleRefresh} disabled={loading || saving} className="aw-icon-btn" aria-label="Reload" data-tip="Reload" data-tip-pos="bottom-end">
             <RefreshCw size={14} className={loading ? 'aw-spin' : ''} />
           </button>

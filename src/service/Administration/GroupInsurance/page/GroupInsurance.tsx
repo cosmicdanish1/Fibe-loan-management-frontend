@@ -14,6 +14,7 @@ import {
 } from '../hook/useGroupInsurance';
 import { useTranslation } from 'react-i18next';
 import DateInput from '../../../../components/shared/kit/DateInput';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const closeWindow = () => {
   const api = (window as any).electronAPI;
@@ -141,6 +142,7 @@ const GroupInsurance: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+          <KovaAsk windowKey="WIN_GROUP_INSURANCE" />
           <button type="button" onClick={g.reload} disabled={g.loadingCtx} className="aw-icon-btn" aria-label={t('Refresh')} data-tip={t('Refresh')} data-tip-pos="bottom-end">
             <RefreshCw size={14} className={g.loadingCtx ? 'aw-spin' : ''} />
           </button>

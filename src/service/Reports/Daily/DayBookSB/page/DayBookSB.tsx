@@ -193,7 +193,7 @@ const DayBookSB: React.FC<{ filterType?: 'sb' | 'cd' }> = ({ filterType = 'sb' }
   const hasData = Boolean(data && data.entries.length > 0);
 
   return (
-    <ReportShell error={failure} onRetry={loadData} retrying={loading}
+    <ReportShell askKey="REPORT_DAY_BOOK_SB" error={failure} onRetry={loadData} retrying={loading}
       className="dbsb-page aw-calm"
       title={`Day Book [${bookLabel}]`}
       desc={filterType === 'cd' ? 'Compulsory deposit ledger' : 'Savings bank ledger'}

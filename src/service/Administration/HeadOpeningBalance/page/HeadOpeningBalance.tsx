@@ -9,6 +9,7 @@ import { SECTION_NAMES } from '../../HeadAdditionModification/utils/headTree';
 import {
   OpeningEntry, FinancialYear, SECTION_ROOTS, toEntry, parseAmount, sidesOf, sectionSum, openingRows, money, toBalances, pickOpeningYear,
 } from '../utils/openingBalance';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const SOCIETY_NAME = 'Espat Karmchari Co-Operative Credit Society Limited';
 
@@ -266,6 +267,7 @@ const HeadOpeningBalance: React.FC = () => {
           <h1 className="aw-title">{t('Head Opening Balance')}</h1>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_HEAD_OPENING_BALANCE" />
           {activeYear && (
             <span className="hob-chip">
               {closed ? <Lock size={12} aria-hidden="true" /> : <span className="hob-dot" aria-hidden="true" />}

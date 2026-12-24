@@ -269,7 +269,7 @@ const ReceiptPaymentVoucher: React.FC = () => {
   const hasData = entries.length > 0;
 
   return (
-    <ReportShell error={failure} onRetry={() => handleVoucherSelect(voucherDateKey ? `${voucherNo}|${voucherDateKey}` : voucherNo)} retrying={isLoading}
+    <ReportShell askKey="REPORT_RECEIPT_PAYMENT_VOUCHER" error={failure} onRetry={() => handleVoucherSelect(voucherDateKey ? `${voucherNo}|${voucherDateKey}` : voucherNo)} retrying={isLoading}
       className="rpv-page aw-calm"
       title="Receipt / Payment Voucher"
       desc="Find a saved voucher and print it"

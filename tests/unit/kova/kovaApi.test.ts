@@ -36,7 +36,7 @@ describe('Kova AI CSV and storage', () => {
   });
 });
 
-import { parseAskWindows, KOVA_ASK_DEFAULT_WINDOWS, setKovaAskHidden, kovaAskHiddenForMe } from '../../../src/service/Utility/KovaAI/lib/kovaPrefs';
+import { parseAskWindows, KOVA_ASK_DEFAULT_WINDOWS, KOVA_ASK_CAPABLE, setKovaAskHidden, setKovaAskHiddenAll, kovaAskHiddenForMe } from '../../../src/service/Utility/KovaAI/lib/kovaPrefs';
 
 describe('Kova AI Ask-button preferences', () => {
   it('uses the default list when the setting is missing or broken', () => {
@@ -44,9 +44,27 @@ describe('Kova AI Ask-button preferences', () => {
     expect(parseAskWindows('not json')).toEqual(KOVA_ASK_DEFAULT_WINDOWS);
     expect(parseAskWindows('{"a":1}')).toEqual(KOVA_ASK_DEFAULT_WINDOWS);
   });
-  it('honours an empty list from the administrator (no window shows the button)', () => {
-    expect(parseAskWindows('[]')).toEqual([]);
-    expect(parseAskWindows('["MEMBER_LEDGER_REPORT",5]')).toEqual(['MEMBER_LEDGER_REPORT']);
+  it('the saved list holds the windows switched OFF, so every other window (including new ones) stays on', () => {
+    expect(parseAskWindows('[]')).toEqual(KOVA_ASK_DEFAULT_WINDOWS);
+    const off = parseAskWindows('["MEMBER_LEDGER_REPORT",5]');
+    expect(off).not.toContain('MEMBER_LEDGER_REPORT');
+    expect(off.length).toBe(KOVA_ASK_DEFAULT_WINDOWS.length - 1);
+  });
+  it('every window has a unique key, a label and a group, and the old Member Ledger key is kept', () => {
+    const keys = KOVA_ASK_CAPABLE.map((w) => w.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys.length).toBeGreaterThan(100);
+    expect(keys).toContain('MEMBER_LEDGER_REPORT');
+    expect(KOVA_ASK_CAPABLE.every((w) => w.label.trim() && w.group)).toBe(true);
+  });
+  it('a person can hide the button everywhere, and the single-window choice is kept', () => {
+    localStorage.clear();
+    setKovaAskHidden('WIN_DAY_BOOK', true);
+    setKovaAskHiddenAll(true);
+    expect(kovaAskHiddenForMe('REPORT_GENERAL_LEDGER')).toBe(true);
+    setKovaAskHiddenAll(false);
+    expect(kovaAskHiddenForMe('REPORT_GENERAL_LEDGER')).toBe(false);
+    expect(kovaAskHiddenForMe('WIN_DAY_BOOK')).toBe(true);
   });
   it('remembers that a person hid the button for themselves', () => {
     localStorage.clear();

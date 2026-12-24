@@ -12,6 +12,7 @@ import type { CashBookRoughData } from '../views/roughModel';
 import dayjs from 'dayjs';
 import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { csvCell } from '@/utils/csv';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const REPORT_ID = 'daily.cash-book-receiptwise';
 
@@ -188,6 +189,7 @@ const CashBookReceiptwiseRough: React.FC = () => {
           <p className="aw-desc">Voucher-wise daily report</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CASH_BOOK_RECEIPTWISE_ROUGH" />
           <ReportViewSwitcher enabled={enabled} value={view} onChange={setView} />
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handlePrint} disabled={!hasData}><Printer size={14} /> Print</button>
           <button type="button" className="aw-btn aw-btn-secondary" onClick={handleExportCSV} disabled={!hasData}><FileDown size={14} /> CSV</button>

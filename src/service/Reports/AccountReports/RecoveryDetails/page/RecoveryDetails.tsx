@@ -207,7 +207,7 @@ const RecoveryDetails: React.FC = () => {
   const hasData = Boolean(data);
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_RECOVERY_DETAILS" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="rd-page aw-calm"
       title="Recovery Details"
       desc="Monthly demand statement"

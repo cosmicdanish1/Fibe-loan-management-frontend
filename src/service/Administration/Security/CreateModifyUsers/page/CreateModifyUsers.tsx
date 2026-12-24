@@ -36,6 +36,7 @@ import PasswordInput from '../../../../../components/shared/PasswordInput';
 import UserLookup from '@/components/shared/UserLookup/UserLookup';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../../i18n';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 interface CreateModifyUsersProps {
   className?: string;
@@ -310,6 +311,7 @@ const CreateModifyUsers: React.FC<CreateModifyUsersProps> = ({ className = '' })
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_CREATE_MODIFY_USERS" />
           <button type="button" onClick={() => setIsLookupVisible(true)} className="aw-btn aw-btn-secondary">
             <Search size={13} /> {t('Search')}
           </button>

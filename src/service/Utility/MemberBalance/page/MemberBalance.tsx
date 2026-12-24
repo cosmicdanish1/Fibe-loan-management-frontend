@@ -8,6 +8,7 @@ import MemberField from '../../../../components/shared/kit/MemberField';
 import { fetchWorkingDay, workingDaySync } from '../../../../hooks/useWorkingDay';
 import '../../../../components/calc/calcModern.css';
 import { DataTable, Facts, Field, Group, Hero, Notice, Status, Waiting } from '../../../../components/calc/CalcKit';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 export interface BalanceItem {
   code: string;
@@ -131,6 +132,7 @@ const MemberBalance: React.FC = () => {
           <p className="aw-desc">{t('What a member holds and owes today')}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_MEMBER_BALANCE" />
           {balances.length > 0 ? (
             <button type="button" onClick={() => window.print()} className="aw-btn aw-btn-secondary aw-btn-sm"><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button>
           ) : null}

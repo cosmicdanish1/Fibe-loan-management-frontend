@@ -147,7 +147,7 @@ const LienAccountInformation: React.FC = () => {
   const total = items.reduce((s, r) => s + (Number(r.lienAmount) || 0), 0);
 
   return (
-    <ReportShell error={failure} onRetry={handleGenerate} retrying={loading}
+    <ReportShell askKey="REPORT_LIEN_ACCOUNT_INFORMATION" error={failure} onRetry={handleGenerate} retrying={loading}
       className="lai-page aw-calm"
       title="Lien Account Information"
       desc="Secured accounts"

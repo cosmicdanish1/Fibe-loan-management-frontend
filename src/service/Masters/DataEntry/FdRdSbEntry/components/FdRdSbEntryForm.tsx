@@ -9,6 +9,7 @@ import { usePageToolbarActions } from '../../../../../utils/pageToolbarActions';
 import MemberField from '@/components/shared/kit/MemberField';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../../i18n';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const ENTRY_TYPES = [
     { id: 'RD', label: tLabel('Monthly Deposit (MD)'),    accType: 'MD', code: 'L1002' },
@@ -66,6 +67,7 @@ const FdRdSbEntryForm: React.FC<FdRdSbEntryHookReturn> = ({
                     <p className="aw-desc">{t('Writes to ledger')}{formData.memberName ? ` · ${formData.memberName}` : ''}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_FD_RD_SB_ENTRY" />
                     <div className="aw-seg" role="tablist" style={{ ['--seg-index' as any]: typeIndex, ['--seg-count' as any]: ENTRY_TYPES.length }}>
                         {ENTRY_TYPES.map(tab => (
                             <button key={tab.id} type="button" role="tab" aria-selected={formData.entryType === tab.id} onClick={() => updateField('entryType', tab.id)}>

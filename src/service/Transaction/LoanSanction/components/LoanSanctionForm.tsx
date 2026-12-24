@@ -20,6 +20,7 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { AmountInput, PercentInput, WholeNumberInput, LimitedText } from '@/components/shared/kit/ValidatedInputs';
 import { amountError, percentError, wholeError } from '@/utils/fieldLimits';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const Fact: React.FC<{ label: string; tone?: string; span2?: boolean; children: React.ReactNode }> = ({ label, tone, span2, children }) => (
     <div style={span2 ? { gridColumn: 'span 2' } : undefined}>
@@ -118,6 +119,7 @@ const LoanSanctionForm: React.FC<LoanSanctionHookReturn & { embedded?: boolean }
                     </p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_LOAN_SANCTION" />
                     <span className="aw-pill">{t('{{1}} pending', { 1: loanCases.length })}</span>
                     <button type="button" onClick={handleSanctionSave} disabled={!canSanction} className="aw-btn aw-btn-primary">
                         {isSaving ? <RefreshCw size={13} className="aw-spin" /> : <CheckCircle size={13} />}

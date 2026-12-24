@@ -6,6 +6,7 @@ import { Printer, FileOutput, RotateCcw, X } from 'lucide-react';
 import { PrintMembersDemandListHookReturn } from '../interface/PrintMembersDemandListInterfaces';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../../i18n';
+import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const YEARS = ['2024','2025','2026'];
@@ -29,6 +30,7 @@ const PrintMembersDemandListForm: React.FC<PrintMembersDemandListHookReturn> = (
                     <p className="aw-desc">{t('Demand & Recovery')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_PRINT_MEMBERS_DEMAND_LIST" />
                     <button type="button" onClick={handleReset} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Reset')}</button>
                     <button type="button" onClick={handleExport} className="aw-btn aw-btn-primary"><FileOutput size={13} /> {t('Export to details')}</button>
                     <button type="button" onClick={handleExit} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Exit')}</button>

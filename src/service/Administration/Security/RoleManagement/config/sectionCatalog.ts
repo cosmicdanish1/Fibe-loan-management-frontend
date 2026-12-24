@@ -15,7 +15,7 @@ const SECTION_CATALOG: [string, string[]][] = [
     'Database BackUp', 'BackUp Database', 'DayEnd', '2 Financial Year Closing', 'Financial Year Closing',
     'Transfer Entries For Closing', 'Financial Year Balance Transfer', '4 P and L Year End Process',
     'P and L Year End Process', 'Modify Business Rules',
-    'Signature Scanning',
+    'Signature Scanning', 'Staff Mobile App', 'Staff Phones',
   ]],
   ['Masters', [
     'Member Master', 'Member Status (Retired / Inactive)', 'Wing / Office Master', 'Wing / Office List', 'Head Addition / Modification',

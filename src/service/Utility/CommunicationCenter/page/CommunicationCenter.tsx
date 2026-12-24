@@ -7,6 +7,7 @@ import MemberLookup from '../../../../components/shared/MemberLookup/MemberLooku
 import { useTranslation } from 'react-i18next';
 import { Facts, Field, Group, Hero, Notice, Seg, TabSeg, Waiting } from '../../../../components/calc/CalcKit';
 import '../../../../components/calc/calc.css';
+import KovaAsk from '../../KovaAI/components/KovaAsk';
 
 export interface NotificationLog {
   id: number;
@@ -226,6 +227,7 @@ const CommunicationCenter: React.FC = () => {
           </p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_COMMUNICATION_CENTER" />
           <button type="button" onClick={loadAll} className="aw-btn aw-btn-ghost aw-btn-sm" data-tip={t('Reload the queue now')}>
             <RefreshCw size={14} strokeWidth={1.5} className={loading ? 'aw-spin' : undefined} /> {t('Refresh')}
           </button>

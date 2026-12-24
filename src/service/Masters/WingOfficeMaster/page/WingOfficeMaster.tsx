@@ -16,6 +16,7 @@ import { useOfficeMaster } from '../hook/useOfficeMaster';
 import { useWingMaster } from '../hook/useWingMaster';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const WingOfficeMaster: React.FC = () => {
   const { t } = useTranslation();
@@ -77,6 +78,7 @@ const WingOfficeMaster: React.FC = () => {
         </div>
 
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_WING_OFFICE_MASTER" />
           <button type="button" onClick={handleReset} className="aw-btn aw-btn-secondary" data-tip={t('Clear the form')} data-tip-pos="bottom-end">
             <RotateCcw size={13} /> {t('Purge')}
           </button>

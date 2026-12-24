@@ -330,7 +330,7 @@ const DefaulterList: React.FC = () => {
   const subtitle = `Minimum balance ₹${fmt(minBalance)}`;
 
   return (
-    <ReportShell error={failure} onRetry={generateReport} retrying={loading}
+    <ReportShell askKey="REPORT_DEFAULTER_LIST" error={failure} onRetry={generateReport} retrying={loading}
       className="dfl-page aw-calm"
       title="Defaulter List"
       desc="Loans with an installment past its due month or grace day, risk view"

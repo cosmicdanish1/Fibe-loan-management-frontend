@@ -197,7 +197,7 @@ const RecurringDetails: React.FC = () => {
   const totalBalance = items.reduce((s, r) => s + (r.currentBalance || 0), 0);
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_RECURRING_DETAILS" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="recurring-details-page aw-calm"
       title="Recurring Details"
       desc="RD accounts statement"

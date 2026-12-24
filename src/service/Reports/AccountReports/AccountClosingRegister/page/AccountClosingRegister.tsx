@@ -191,7 +191,7 @@ const AccountClosingRegister: React.FC = () => {
   const hasData = items.length > 0;
 
   return (
-    <ReportShell error={failure} onRetry={handleGenerate} retrying={loading}
+    <ReportShell askKey="REPORT_ACCOUNT_CLOSING_REGISTER" error={failure} onRetry={handleGenerate} retrying={loading}
       className="acr-page aw-calm"
       title="Account Closing Register"
       desc="Closed accounts report"

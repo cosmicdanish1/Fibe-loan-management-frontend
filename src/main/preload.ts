@@ -38,6 +38,7 @@ const validSendChannels = [
   'update-license-cache',
   'window-content-ready',
   'motion-preference',
+  'set-member-lookup-frameless',
   'renderer-logs',
   'toolbar-register-state',
   'toolbar-trigger-save',
@@ -72,6 +73,7 @@ const validInvokeChannels = [
   'show-message-box',
   'scanner-acquire',
   'get-license-status',
+  'get-member-lookup-frameless',
   'get-machine-id',
   'get-server-url',
   'save-server-config',
@@ -153,6 +155,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Window management
   signalContentReady: () => secureIpcRenderer.send('window-content-ready'),
   setMotionPreference: (mode: string) => { if (['off', 'fade', 'slide', 'zoom'].includes(mode)) secureIpcRenderer.send('motion-preference', mode); },
+  getMemberLookupFrameless: (): Promise<boolean> => secureIpcRenderer.invoke('get-member-lookup-frameless').then(v => v === true),
+  setMemberLookupFrameless: (value: boolean) => secureIpcRenderer.send('set-member-lookup-frameless', value === true),
   openLoanAppWindow: () => secureIpcRenderer.send('open-loan-app-window'),
   openNewWindow: (route: string) => {
     if (typeof route === 'string') {

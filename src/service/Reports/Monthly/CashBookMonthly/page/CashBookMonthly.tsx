@@ -235,7 +235,7 @@ const CashBookMonthly: React.FC = () => {
   const monthLabel = selectedMonth?.format('MMMM YYYY') || '';
 
   return (
-    <ReportShell error={failure} onRetry={fetchCashBookData} retrying={loading}
+    <ReportShell askKey="REPORT_CASH_BOOK_MONTHLY" error={failure} onRetry={fetchCashBookData} retrying={loading}
       className="cbm-page aw-calm"
       title="Cash Book Monthly"
       desc="Monthly summary by account head"

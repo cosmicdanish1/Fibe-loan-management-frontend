@@ -8,6 +8,7 @@ import LoanPositionPanel from '@/components/shared/loan/LoanPositionPanel';
 import { useTranslation } from 'react-i18next';
 import { businessDateBounds } from '@/utils/fieldLimits';
 import DateInput from '../../../../components/shared/kit/DateInput';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 type Props = ReturnType<typeof useLoanEarlyClosure>;
 
@@ -153,6 +154,7 @@ const LoanEarlyClosureForm: React.FC<Props> = ({
                         : t('Close a loan before its last instalment and collect what is owed')}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_LOAN_EARLY_CLOSURE" />
                     <div className="aw-chips" role="radiogroup" aria-label={t('How much detail to show')}>
                         <button type="button" role="radio" aria-checked={!detailed} className="aw-chip" onClick={() => setView('simple')}
                             data-tip={t('Only what is needed to close the loan')} data-tip-pos="bottom">{t('Simple')}</button>

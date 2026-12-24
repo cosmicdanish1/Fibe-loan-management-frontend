@@ -287,7 +287,7 @@ const VotersWithdrawalList: React.FC = () => {
   };
 
   return (
-    <ReportShell
+    <ReportShell askKey="REPORT_VOTERS_WITHDRAWAL_LIST"
       className="voters-withdrawal-page aw-calm"
       title="Voters / Withdrawal List"
       desc="Member registry: active and withdrawn members"

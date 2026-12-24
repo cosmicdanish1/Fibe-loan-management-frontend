@@ -311,7 +311,7 @@ const ConsolidationOfDailyAccount: React.FC = () => {
   };
 
   return (
-    <ReportShell
+    <ReportShell askKey="REPORT_CONSOLIDATION_OF_DAILY_ACCOUNT"
       className="cda-page aw-calm"
       title="Consolidation Of Daily A/c"
       desc="Account head summary"

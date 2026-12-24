@@ -93,7 +93,7 @@ const LoanNilCertificate: React.FC = () => {
   }, [certificateData]);
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_LOAN_NIL_CERTIFICATE" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="loannil-page aw-calm"
       title="Loan Nil Certificate"
       desc="No-objection certificate: no outstanding loan"

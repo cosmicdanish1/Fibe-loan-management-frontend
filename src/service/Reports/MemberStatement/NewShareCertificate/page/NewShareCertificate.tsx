@@ -156,7 +156,7 @@ const NewShareCertificate: React.FC = () => {
   }, []);
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_NEW_SHARE_CERTIFICATE" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="newshare-page aw-calm"
       title="Share Certificate"
       desc="New share certificate for a member"

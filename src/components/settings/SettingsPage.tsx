@@ -1969,6 +1969,12 @@ const SettingsPage: React.FC = () => {
   // Calm mode (no motion). Shown in Appearance → Animations and in Welcome Tour; both write the same setting.
   const [calmPref, setCalmPref] = useState(getCalmPreference);
 
+  // Member Lookup without the Windows title bar. Saved by the main process and used the next time the window opens.
+  const [lookupFrameless, setLookupFrameless] = useState(false);
+  useEffect(() => {
+    window.electronAPI?.getMemberLookupFrameless?.().then(setLookupFrameless).catch(() => { /* keep off */ });
+  }, []);
+
   const [activeTab, setActiveTab] = useState('appearance');
   const { user: authUser } = useAuth();
   const isAdmin = ['administrator', 'admin', 'system'].includes(String(authUser?.role || '').toLowerCase());
@@ -2799,6 +2805,27 @@ const SettingsPage: React.FC = () => {
             </div>
             <Toggle on={calmPref} accent={accent} label={t('Calm mode: no motion')}
               onChange={(v) => { setCalmPreference(v); setCalmPref(v); saveMotion({}); }} />
+          </div>
+        </Panel>
+
+        {/* ── Member Lookup window style ────────────────────────────── */}
+        <Panel
+          icon={<Zap size={16} />}
+          tint="#60a5fa"
+          className="mt-4"
+          title={t('Member Lookup Window')}
+          subtitle="How the member search window looks"
+          right={<Counter>{lookupFrameless ? t('Frameless') : t('Standard')}</Counter>}
+        >
+          <div className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl" style={{ background: C.fill }}>
+            <div className="min-w-0">
+              <span className="fz-body font-semibold" style={{ color: C.textStrong }}>{t('Frameless window')}</span>
+              <p className="fz-small" style={{ color: C.dim }}>
+                {t('Hides the Windows title bar on the Member Lookup window. Drag it by the header and close it with the X button or Esc. Applies the next time the window opens.')}
+              </p>
+            </div>
+            <Toggle on={lookupFrameless} accent={accent} label={t('Frameless window')}
+              onChange={(v) => { setLookupFrameless(v); window.electronAPI?.setMemberLookupFrameless?.(v); }} />
           </div>
         </Panel>
 

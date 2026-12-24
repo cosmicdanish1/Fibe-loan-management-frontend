@@ -3,6 +3,7 @@ import { RefreshCw, ArrowUp, Download, Activity, AlertCircle, Zap } from 'lucide
 import { useComponentAnalytics } from '../../../../hooks/useAnalytics';
 import { useTranslation } from 'react-i18next';
 import { tLabel } from '../../../../i18n';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 type Range = '7D' | '30D' | '90D';
 type Tab = 'pages' | 'features' | 'errors';
@@ -163,6 +164,7 @@ const AnalyticsDashboard: React.FC = () => {
           <p className="aw-desc">{t('{{1}} · updated a moment ago', { 1: rangeLabel })}</p>
         </div>
         <div className="aw-actions">
+            <KovaAsk windowKey="WIN_ANALYTICS_DASHBOARD" />
           <div className="aw-seg" role="tablist" style={{ ['--seg-index' as any]: ranges.indexOf(range), ['--seg-count' as any]: ranges.length }}>
             {ranges.map(r => (
               <button key={r} type="button" role="tab" aria-selected={range === r} onClick={() => setRange(r)}>{r}</button>

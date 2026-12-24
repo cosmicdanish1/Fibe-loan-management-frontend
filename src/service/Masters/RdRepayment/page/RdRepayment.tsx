@@ -8,6 +8,7 @@ import { useAuth } from '../../../../auth/context/AuthContext';
 import { useRdRepayment, RdPendingInstallmentRow } from '../hooks/useRdRepayment';
 import { useTranslation } from 'react-i18next';
 import DateInput from '../../../../components/shared/kit/DateInput';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const MONTH_NAMES = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -121,6 +122,7 @@ const RdRepayment: React.FC = () => {
                 {yearLabel && (
                     <span className="aw-pill" style={{ gap: 8 }}><Calendar size={12} /> {yearLabel}</span>
                 )}
+                <div className="aw-actions"><KovaAsk windowKey="WIN_RD_REPAYMENT" /></div>
             </div>
 
             <div className="aw-bar-strip">

@@ -191,7 +191,7 @@ const DepositDueDateRegister: React.FC = () => {
   const range = `${fromDate.format('DD-MMM-YYYY')} to ${toDate.format('DD-MMM-YYYY')}`;
 
   return (
-    <ReportShell error={failure} onRetry={() => handleGenerate()} retrying={loading}
+    <ReportShell askKey="REPORT_DEPOSIT_DUE_DATE_REGISTER" error={failure} onRetry={() => handleGenerate()} retrying={loading}
       className="ddr-page aw-calm"
       title="Deposit Due Date Register"
       desc="Deposits maturing in a date range"

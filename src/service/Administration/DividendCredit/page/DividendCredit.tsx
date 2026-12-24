@@ -5,6 +5,7 @@ import AwDialog from '@/components/shared/kit/AwDialog';
 import { useAuth } from '../../../../auth/context/AuthContext';
 import { useDividendCredit } from '../hooks/useDividendCredit';
 import { useTranslation } from 'react-i18next';
+import KovaAsk from '../../../Utility/KovaAI/components/KovaAsk';
 
 const fmt = (n: number) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -27,6 +28,7 @@ const DividendCredit: React.FC = () => {
                     <p className="aw-desc">{t("At the close of a financial year, adds the previous financial year's calculated dividend to each member's Share Value. Members whose dividend was paid in cash are skipped.")}</p>
                 </div>
                 <div className="aw-actions">
+            <KovaAsk windowKey="WIN_DIVIDEND_CREDIT" />
                     <button type="button" onClick={() => loadPreview()} disabled={loading} className="aw-btn aw-btn-secondary">
                         {loading ? <RefreshCw size={13} className="aw-spin" /> : <Search size={13} />}
                         {loading ? t('Loading…') : t('Preview')}
