@@ -2,6 +2,16 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.38.1",
+      "date": "2026-12-24",
+      "title": "Ask button in seven more windows",
+      "new": [],
+      "improved": [],
+      "fixed": [
+        "Ask button (Kova AI): it was missing in Group Insurance, Member Master, Member Status, RD/CD Interest, RD/CD Member Setup, RD/CD Repayment and RD/CD Withdrawal. It now appears in these seven windows, and they are listed with the other windows in Settings, AI Assistant tab."
+      ]
+    },
+    {
       "version": "1.38.0",
       "date": "2026-12-24",
       "title": "Staff Phones window, Ask button in many more windows, new opening animation, frameless Member Lookup",
