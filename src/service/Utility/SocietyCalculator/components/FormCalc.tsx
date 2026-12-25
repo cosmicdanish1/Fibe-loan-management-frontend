@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ClipboardCopy, Plus, RotateCcw, Trash2, Wallet } from 'lucide-react';
+import { Check, ClipboardCopy, Plus, Printer, RotateCcw, Trash2, Wallet } from 'lucide-react';
 import { Field, Group, More, Seg, Status, Waiting } from '../../../../components/calc/CalcKit';
 import DateInput from '../../../../components/shared/kit/DateInput';
 import { DateField, NumField } from './parts';
 import { GenericResultView, genericStatement } from './GenericResult';
-import { copyText, todayYmd, toNum } from '../lib/format';
+import { copyText, printText, todayYmd, toNum } from '../lib/format';
 import { useServerCalc } from '../lib/useServerCalc';
 import type { GenericResult } from '../lib/types';
 
@@ -170,6 +170,7 @@ const FormCalc: React.FC<{ kind: string; title: string; sections: SectionDef[]; 
             <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={copy} disabled={!data}>
               {copied ? <Check size={14} strokeWidth={1.5} /> : <ClipboardCopy size={14} strokeWidth={1.5} />} {copied ? t('Copied') : t('Copy')}
             </button>
+            <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={() => { if (data) printText(title, genericStatement(title, data)); }} disabled={!data}><Printer size={14} strokeWidth={1.5} /> {t('Print')}</button>
             <button type="button" className="aw-btn aw-btn-ghost aw-btn-sm" onClick={reset}><RotateCcw size={14} strokeWidth={1.5} /> {t('Reset')}</button>
           </div>
         </div>

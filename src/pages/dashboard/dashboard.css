@@ -2,9 +2,8 @@
    It builds on the shared kit (aw-* classes and tokens) and follows Settings: accent, Light / Dark,
    density, radius, shadows and the Animations choice.
 
-   Motion note: input.css switches every animation off with `* { animation-duration: .001ms !important }`.
-   Rules here opt back in with `!important`, and every duration comes from the variables below so that
-   "Animations: Off", the slow-PC mode and the system reduce-motion setting still win. */
+   Motion note: every duration comes from the variables below, so that "Animations: Off", the slow-PC mode
+   and the system reduce-motion setting win over the `!important` on the rules. */
 
 .app-window.dash {
   --dash-in: .5s;      /* cards arriving */
@@ -247,7 +246,7 @@ html[data-motion="off"] .app-window.dash { --dash-in: .001ms; --dash-fast: .001m
   animation: dashGrowW var(--dash-draw) var(--aw-ease) backwards !important;
   animation-duration: var(--dash-draw) !important;
 }
-@keyframes dashGrowW { from { width: 0; } }
+@keyframes dashGrowW { from { clip-path: inset(-6px 100% -6px -6px); } to { clip-path: inset(-6px -6px -6px -6px); } }
 .app-window.dash .dash-fy-fill::after {
   content: ''; position: absolute; right: -4px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; box-sizing: border-box;
   background: var(--aw-surface); border: 3px solid var(--aw-accent);

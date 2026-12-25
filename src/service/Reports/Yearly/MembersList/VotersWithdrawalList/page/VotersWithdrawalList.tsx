@@ -13,6 +13,7 @@ import { useReportViews } from '../../../../../../components/reports/views/repor
 import { useVotersSpec } from '../views/votersPro';
 import { branchLabel, divisionNames, branchesOf, pickDivision, pickBranch, type OfficeRef } from '../utils/officeModel';
 import { showDialog3 as showDialog } from '@/utils/dialog';
+import { useReportFailure } from '@/components/reports/views/useReportFailure';
 
 interface MemberData {
   memberNo: string;
@@ -32,6 +33,7 @@ const VotersWithdrawalList: React.FC = () => {
   const [selectedMemberList, setSelectedMemberList] = useState<string>('ACTIVE');
   const [sortBy, setSortBy] = useState<string>('MBNO');
   const [loading, setLoading] = useState<boolean>(false);
+  const { failure, reportFail } = useReportFailure(loading);
   const [data, setData] = useState<MemberData[]>([]);
   const [offices, setOffices] = useState<OfficeRef[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -133,11 +135,11 @@ const VotersWithdrawalList: React.FC = () => {
       } else {
         setData([]);
         setTotalRecords(0);
-        await showDialog('warning', 'Warning', 'No data found or API error');
+        reportFail('Failed to load the members list'); // ES-472: a failed load is not "no data"
       }
     } catch (error: any) {
       console.error('Error fetching data:', error);
-      await showDialog('error', 'Error', `Failed to load data: ${error.message || 'Unknown error'}`);
+      reportFail('Failed to load the members list');
       setData([]);
       setTotalRecords(0);
     } finally {
@@ -287,7 +289,7 @@ const VotersWithdrawalList: React.FC = () => {
   };
 
   return (
-    <ReportShell askKey="REPORT_VOTERS_WITHDRAWAL_LIST"
+    <ReportShell askKey="REPORT_VOTERS_WITHDRAWAL_LIST" error={failure} onRetry={() => fetchData(currentPage)} retrying={loading}
       className="voters-withdrawal-page aw-calm"
       title="Voters / Withdrawal List"
       desc="Member registry: active and withdrawn members"

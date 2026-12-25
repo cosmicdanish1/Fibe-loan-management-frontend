@@ -15,7 +15,8 @@ import {
   ArrowUpRight,
   X,
 } from 'lucide-react';
-import { DatePicker, Select } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { useInterestCalculator } from '../hook/useIntresterCal';

@@ -103,7 +103,7 @@ const Find: React.FC = () => {
         const response = await fetch(searchUrl, {
           headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         });
-        if (!response.ok) throw new Error(`Search failed: ${response.status}`);
+        if (!response.ok) throw new Error(response.status === 401 ? t('Your session has ended. Please sign in again.') : response.status === 403 ? t('You do not have the right to search.') : t('The server could not complete the search. Please try again.'));
         const body = await response.json();
         // Envelope is double-wrapped: { data: { success, data: [...] } }
         const inner = body?.data;
@@ -115,7 +115,9 @@ const Find: React.FC = () => {
       setSearched(term);
       if (found.length === 0) await showNotFoundDialog(term, SEARCH_TYPE_LABELS[searchType] || 'the selected search type');
     } catch (e: any) {
-      setError(`${t('Search failed')}: ${e.message || t('Unknown error')}`);
+      // ES-473: "Failed to fetch" is the browser's wording for an unreachable server
+      const offline = e instanceof TypeError || /failed to fetch|networkerror/i.test(String(e?.message));
+      setError(offline ? t('Cannot reach the server. Check the network connection and try again.') : (e.message || t('The search did not work. Please try again.')));
       setResults([]);
       setSearched('');
     } finally {

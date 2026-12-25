@@ -315,8 +315,8 @@ const MemberStatus: React.FC = () => {
       </div>
 
       {dialog && (
-        <div className="ms-overlay" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget && !busy) setDialog(null); }}>
-          <div className="ms-dialog">
+        <div className="ms-overlay pop-backdrop" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget && !busy) setDialog(null); }}>
+          <div className="ms-dialog pop-panel">
             <h2>{dialog.kind === 'inactive' ? t('Mark member inactive') : t('Make member active again')}</h2>
             <p className="is-muted" style={{ margin: '0 0 8px', fontSize: 'var(--type-body-size)' }}>{t('{{1}} ({{2}}) · retirement {{3}} · RD {{4}}', { 1: dialog.info.name || t('Member'), 2: dialog.info.memberNo, 3: fmtDate(dialog.info.retirementDate), 4: inr(dialog.info.rdBalance) })}</p>
             {dialog.kind === 'inactive' && dialog.info.warnings.length > 0 && (

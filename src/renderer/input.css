@@ -123,17 +123,27 @@
    with no internet, so a web font would silently fall back and the setting
    would appear broken. The fallback below is the previous hardcoded stack,
    so an unset value renders exactly as before.
-   The Kova Studio LMS
+   Kova LMS
    ============================================ */
 :root {
   --app-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
 }
 
 /* ============================================
-   DISABLE ALL ANIMATIONS & TRANSITIONS
-   Fast, snappy business application
+   MOTION SWITCH
+   This reset used to apply to everybody, so a transition written the normal way never played and the control
+   jumped. It now applies only when motion is switched off: Settings > Animations > Off, Calm mode, the system
+   reduce-motion setting, or a slow PC (html[data-motion="off"], set by config/motion.ts). Loading indicators keep
+   turning. New CSS needs no !important to animate; older rules that carry it still work.
+   :where() keeps the specificity at zero, as it was with the plain `*`.
+   House rules: .15-.3s, var(--aw-ease), and only transform / opacity / colours (never top, left, width, height).
    ============================================ */
-*, *::before, *::after {
+:where(html[data-motion="off"]) :where(*:not(.animate-spin, .animate-pulse, [class*="ant-spin"], .lx-s, .lx-s *, .aw-spin, .aw-skeleton, .kv-dot, .kv-shim, .kv-caret, .kv-spin, .dash-skel > span)),
+:where(html[data-motion="off"]) *::before,
+:where(html[data-motion="off"]) *::after,
+:where(html.theme-switching) *,
+:where(html.theme-switching) *::before,
+:where(html.theme-switching) *::after {
   animation-duration: 0.001ms !important;
   animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
@@ -385,9 +395,8 @@
 /* ── Buttons everywhere: soft state changes instead of hard snaps ─────────
    :where() keeps specificity at zero, so any component that already sets its
    own transition or transform still wins. */
-:where(button, [role="button"], .ant-btn) {
-  /* !important because the app-wide reset near the top of this file forces every
-     transition to ~0ms with !important. Same specificity, later in the file, wins. */
+:where(html:not([data-motion="off"]):not(.theme-switching)) :where(button, [role="button"], .ant-btn) {
+  /* !important so that every button in the app answers with the same feel, whatever utility classes it carries. */
   transition-property: background-color, border-color, color, box-shadow, opacity, transform !important;
   transition-duration: .22s !important;
   transition-timing-function: cubic-bezier(.32, .72, 0, 1) !important;
@@ -406,7 +415,7 @@
    density (--ui-density), corner radius (--corner-radius), font (inherited),
    and Light/Dark. Windows use these classes instead of one-off CSS.
    ============================================================ */
-.app-window, .aw-select-popup, .aw-dialog, .ob-dialog, .ob-tour-card, .ob-cl {
+.app-window, .app-nav, .qs-box, .aw-select-popup, .aw-dialog, .ob-dialog, .ob-tour-card, .ob-cl {
   --aw-bg: #f5f7fb;
   --aw-surface: #ffffff;
   --aw-surface-muted: #f8fafc;
@@ -429,7 +438,7 @@
   --aw-pad: calc(14px * var(--ui-density, 1));
   --aw-gap: calc(12px * var(--ui-density, 1));
 }
-html.dark .app-window, html.dark .aw-select-popup, html.dark .aw-dialog, html.dark .ob-dialog, html.dark .ob-tour-card, html.dark .ob-cl {
+html.dark .app-window, html.dark .app-nav, html.dark .qs-box, html.dark .aw-select-popup, html.dark .aw-dialog, html.dark .ob-dialog, html.dark .ob-tour-card, html.dark .ob-cl {
   --aw-bg: #0e1116;
   --aw-surface: #151a21;
   --aw-surface-muted: #1c2530;
@@ -510,6 +519,7 @@ html.dark .aw-select-popup.ant-select-dropdown { background-color: var(--aw-surf
 .app-window .aw-btn-ghost:hover:not(:disabled) { color: var(--aw-text); background: var(--aw-surface-muted); }
 
 .app-window .aw-alert { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; margin-bottom: var(--aw-gap); border-radius: var(--aw-radius); border: 1px solid color-mix(in srgb, var(--aw-tone) 20%, transparent); background: color-mix(in srgb, var(--aw-tone) 10%, var(--aw-surface)); color: var(--aw-tone); font-size: var(--type-body-size); font-weight: 600; line-height: 1.4; }
+.app-window .aw-alert { animation: awFadeIn .24s var(--aw-ease) backwards; }
 .app-window .aw-alert > svg { flex: none; margin-top: 2px; }
 .app-window .aw-alert-danger { --aw-tone: var(--aw-danger); }
 .app-window .aw-alert-warning { --aw-tone: var(--aw-warning); }
@@ -557,15 +567,22 @@ html.dark .aw-select-popup.ant-select-dropdown { background-color: var(--aw-surf
    Calm mode / the system reduce-motion setting turn it off. */
 /* Chosen in Settings > Animations (src/config/motion.ts). The desktop shell adds html.aw-entering at the moment the window is
    shown, so the animation is actually seen. data-motion = fade | slide | zoom | off. */
-html.aw-entering[data-motion="fade"]  .app-window:not(.aw-embed) { animation: awWinFade  .14s var(--aw-ease) both !important; animation-duration: .14s !important; animation-iteration-count: 1 !important; }
-html.aw-entering[data-motion="slide"] .app-window:not(.aw-embed) { animation: awWinSlide .22s var(--aw-ease) both !important; animation-duration: .22s !important; animation-iteration-count: 1 !important; }
-html.aw-entering[data-motion="zoom"]  .app-window:not(.aw-embed) { animation: awWinZoom  .22s var(--aw-ease) both !important; animation-duration: .22s !important; animation-iteration-count: 1 !important; }
+html.aw-entering[data-motion="fade"]  .app-window:not(.aw-embed) { animation: awWinFade  .18s ease-out backwards !important; animation-duration: .18s !important; animation-iteration-count: 1 !important; }
+html.aw-entering[data-motion="slide"] .app-window:not(.aw-embed) { animation: awWinSlide .3s var(--aw-ease) backwards !important; animation-duration: .3s !important; animation-iteration-count: 1 !important; }
+html.aw-entering[data-motion="zoom"]  .app-window:not(.aw-embed) { animation: awWinZoom  .3s var(--aw-ease) backwards !important; animation-duration: .3s !important; animation-iteration-count: 1 !important; }
+/* A full-height window that starts a few pixels lower makes the page taller for a moment: without this a scrollbar
+   flashes in and the whole window jumps sideways. Set for the length of the entry only (config/motion.ts). */
+html.aw-enter-clip, html.aw-enter-clip body { overflow: hidden !important; }
 @keyframes awWinFade  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes awWinSlide { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes awWinZoom  { from { opacity: 0; transform: scale(.955); } to { opacity: 1; transform: none; } }
+@keyframes awWinZoom  { from { opacity: 0; transform: scale(.975); } to { opacity: 1; transform: none; } }
 @keyframes awWindowIn { from { opacity: 0; transform: translateY(6px) scale(.995); } to { opacity: 1; transform: none; } }
 /* Slow-ish PC (detected): every animation inside windows and pop-ups is kept very short. */
 html[data-motion-lite="1"] :where(.app-window, .app-window *, .ant-select-dropdown, .ant-select-dropdown *, .ant-dropdown, .ant-dropdown *, .ant-modal-root *, .ant-message *, .ant-notification *, .ant-popover *, .ant-tooltip *) { animation-duration: .1s !important; transition-duration: .1s !important; }
+/* ... but loading indicators keep their own speed: at .1s they would flicker. */
+html[data-motion-lite="1"] :where(.app-window, .ant-modal-root, .ant-message, .ant-notification) :is(.animate-spin, .lx-s, .lx-s *) { animation-duration: 1.4s !important; }
+html[data-motion-lite="1"] :where(.app-window, .ant-modal-root, .ant-message, .ant-notification) [class*="ant-spin"] { animation-duration: 1.2s !important; }
+html[data-motion-lite="1"] :where(.app-window) :is(.animate-pulse, .kv-dot, .kv-shim, .kv-caret, .dash-trend-dot > i) { animation-duration: 1.8s !important; }
 /* Off: no motion anywhere except loading indicators, which must keep turning. */
 html[data-motion="off"] :where(.app-window, .app-window *, .app-window *::before, .app-window *::after, .aw-select-popup, .aw-select-popup *, .ant-select-dropdown, .ant-select-dropdown *, .ant-dropdown, .ant-dropdown *, .ant-modal-root, .ant-modal-root *, .ant-message, .ant-message *, .ant-notification, .ant-notification *, .ant-popover, .ant-popover *, .ant-tooltip, .ant-tooltip *):not(.ant-spin):not(.ant-spin *):not([class*="load"]):not([class*="load"] *) { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; transition-delay: 0s !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -760,15 +777,26 @@ html.dark .app-window { --aw-tip-bg: rgba(230, 233, 239, .96); --aw-tip-text: #1
 .app-window .aw-choice:active { transform: scale(.99); }
 .app-window .aw-icon-btn:active, .app-window .aw-input-action:active { transform: scale(.92); }
 
+/* Rows, clickable fields and bars ease between states instead of snapping. */
+.app-window .aw-table tbody tr td { transition: background-color .15s var(--aw-ease); }
+.app-window :is(.aw-suggest-item, .aw-right-head, .aw-cell) { transition: background-color .15s var(--aw-ease), color .15s var(--aw-ease); }
+
+/* Menus and pop-ups outside the kit (top menu bar, profile menu, exit question). */
+.menu-drop { transform-origin: top left; animation: awDropdownIn .18s var(--aw-ease) backwards; }
+.menu-drop.is-right { transform-origin: top right; }
+.menu-drop li > a, .menu-drop button { transition: background-color .12s ease-out, color .12s ease-out; }
+.pop-backdrop { animation: awBackdropIn .2s ease-out backwards; }
+.pop-panel { animation: awModalIn .28s var(--aw-ease) backwards; }
+
 /* Dialogs: the backdrop fades and the panel rises gently into place. */
-.app-window .aw-modal-backdrop { animation: awBackdropIn .3s var(--aw-ease) both !important; animation-duration: .3s !important; }
-.app-window .aw-modal { animation: awModalIn .34s var(--aw-ease) both !important; animation-duration: .34s !important; }
+.app-window .aw-modal-backdrop { animation: awBackdropIn .22s ease-out both !important; animation-duration: .22s !important; }
+.app-window .aw-modal { animation: awModalIn .28s var(--aw-ease) both !important; animation-duration: .28s !important; }
 @keyframes awBackdropIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes awModalIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes awModalIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 /* Shadows off (Settings → Appearance → Soft shadows). Faster on older PCs; borders take over the separation. */
-html.no-shadows .app-window, html.no-shadows .aw-select-popup { --aw-shadow: none; --aw-shadow-pop: none; --aw-shadow-btn: none; --aw-border: #e3e7ef; --aw-border-strong: #d3d9e4; }
-html.dark.no-shadows .app-window, html.dark.no-shadows .aw-select-popup { --aw-border: rgba(255, 255, 255, .11); --aw-border-strong: rgba(255, 255, 255, .16); }
+html.no-shadows .app-window, html.no-shadows .app-nav, html.no-shadows .qs-box, html.no-shadows .aw-select-popup { --aw-shadow: none; --aw-shadow-pop: none; --aw-shadow-btn: none; --aw-border: #e3e7ef; --aw-border-strong: #d3d9e4; }
+html.dark.no-shadows .app-window, html.dark.no-shadows .app-nav, html.dark.no-shadows .qs-box, html.dark.no-shadows .aw-select-popup { --aw-border: rgba(255, 255, 255, .11); --aw-border-strong: rgba(255, 255, 255, .16); }
 html.no-shadows .app-window .aw-switch::after { box-shadow: none; }
 html.no-shadows .shadow, html.no-shadows .shadow-sm, html.no-shadows .shadow-md, html.no-shadows .shadow-lg, html.no-shadows .shadow-xl, html.no-shadows .shadow-2xl,
 html.no-shadows .ant-select-dropdown, html.no-shadows .ant-modal-content, html.no-shadows .ant-dropdown-menu, html.no-shadows .ant-popover-inner { box-shadow: none !important; }
@@ -911,7 +939,7 @@ html.dark .aw-select-popup.ant-picker-dropdown .ant-picker-panel-container { bac
 
 /* Signature pad frame (the canvas itself stays white: you sign in dark ink) and a file drop zone. */
 .app-window .aw-canvas-wrap { position: relative; overflow: hidden; border: 1px solid var(--aw-border-strong); border-radius: calc(var(--aw-radius) * 1.4); background: #ffffff; }
-.app-window .aw-dropzone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 34px 16px; border: 1.5px dashed var(--aw-border-strong); border-radius: calc(var(--aw-radius) * 1.6); color: var(--aw-muted); text-align: center; cursor: pointer; transition: border-color .26s var(--aw-ease) !important, background-color .26s var(--aw-ease) !important; }
+.app-window .aw-dropzone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 34px 16px; border: 1.5px dashed var(--aw-border-strong); border-radius: calc(var(--aw-radius) * 1.6); color: var(--aw-muted); text-align: center; cursor: pointer; transition: border-color .26s var(--aw-ease), background-color .26s var(--aw-ease); }
 .app-window .aw-dropzone:hover:not(.is-disabled) { border-color: var(--aw-accent); background: var(--aw-accent-soft); }
 .app-window .aw-dropzone.is-disabled { opacity: .55; cursor: not-allowed; }
 .app-window .ant-upload-wrapper, .app-window .ant-upload { display: block; width: 100%; }
@@ -1022,7 +1050,7 @@ html[data-header-style="mesh"] .app-window .aw-ambient::after {
 }
 
 /* Loading placeholder bar */
-.app-window .aw-skeleton { border-radius: 6px; background: var(--aw-border); animation: awPulse 1.4s ease-in-out infinite !important; animation-duration: 1.4s !important; }
+.app-window .aw-skeleton { border-radius: 6px; background: var(--aw-border); animation: awPulse 1.4s ease-in-out infinite !important; animation-duration: 1.4s !important; animation-iteration-count: infinite !important; }
 @keyframes awPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
 /* ── Login screen (LoginForm.tsx) ───────────────────────────────────────────

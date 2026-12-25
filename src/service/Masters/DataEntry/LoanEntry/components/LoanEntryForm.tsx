@@ -1,7 +1,8 @@
 // components/LoanEntryForm.tsx
 
 import React from 'react';
-import { DatePicker, Select } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { IndianRupee, Save, RotateCcw, X, ShieldCheck, Users } from 'lucide-react';
 import dayjs from 'dayjs';
 import { LoanEntryHookReturn } from '../interface/LoanEntryInterfaces';

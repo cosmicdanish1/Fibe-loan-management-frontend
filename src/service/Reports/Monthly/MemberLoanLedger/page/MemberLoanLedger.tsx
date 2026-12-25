@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { DatePicker, Select } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { Printer, FileDown, Settings, RefreshCw, FileText, Search } from 'lucide-react';
 import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
@@ -197,7 +198,8 @@ const MemberLoanLedger: React.FC = () => {
         }
       } else {
         setData([]);
-        await showDialog('warning', 'No Data', 'No loan ledger data found');
+        if (!response.success) reportFail('Failed to load loan ledger data'); // ES-472
+        else await showDialog('warning', 'No Data', 'No loan ledger data found');
       }
     } catch (error) {
       console.error('Error fetching loan ledger data:', error);

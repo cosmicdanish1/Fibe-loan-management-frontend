@@ -1,0 +1,56 @@
+/* Quick Search, the Ctrl+Space box (ES-1259).
+   Colours, corner radius, density and text size come from the shared --aw-* / --type-* tokens (renderer/input.css).
+   The liquid style only makes the surface see-through; everything else is the same in all three styles. */
+
+.qs-box { --qs-muted: var(--aw-muted); display: flex; flex-direction: column; overflow: hidden; background: var(--aw-surface); color: var(--aw-text); font-size: var(--type-body-size); }
+.qs-box.is-panel { position: relative; }
+.qs-box.is-screen, .qs-box.is-liquid { position: absolute; left: 50%; border: 1px solid var(--aw-border-strong); border-radius: calc(var(--aw-radius) * 1.6); }
+.qs-box.is-screen { box-shadow: var(--aw-shadow-pop); }
+/* Text sits on a picture here, so the quiet text is a step stronger than usual. */
+.qs-box.is-liquid {
+  --qs-muted: color-mix(in srgb, var(--aw-text) 72%, transparent);
+  background: color-mix(in srgb, var(--aw-surface) 34%, transparent); border-color: rgba(255, 255, 255, .5); border-radius: calc(var(--aw-radius) * 2.2);
+}
+html.dark .qs-box.is-liquid { background: color-mix(in srgb, var(--aw-surface) 44%, transparent); border-color: rgba(255, 255, 255, .15); }
+
+/* ── Search line ── */
+.qs-head { display: flex; align-items: center; gap: 12px; padding: calc(12px * var(--ui-density, 1)) 16px; border-bottom: 1px solid var(--aw-border-strong); }
+.qs-head > svg { flex: none; color: var(--aw-accent); }
+.qs-field { position: relative; flex: 1; min-width: 0; font-size: calc(var(--type-field-size) + 3px); }
+.qs-input { position: relative; width: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--aw-text); font: inherit; }
+.qs-input::placeholder { color: var(--qs-muted); opacity: 1; }
+.qs-ghost { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; white-space: pre; pointer-events: none; color: var(--qs-muted); }
+.qs-ghost > :first-child { visibility: hidden; }
+.qs-key { padding: 2px 6px; border: 1px solid var(--aw-border-strong); border-radius: calc(var(--aw-radius) * .6); color: var(--qs-muted); font-size: calc(var(--type-body-size) - 2px); }
+
+/* ── Results ── */
+.qs-list { max-height: 360px; padding: 0 6px 8px; overflow-y: auto; }
+.qs-empty { padding: 24px 10px; color: var(--qs-muted); }
+.qs-group { padding: 10px 10px 4px; color: var(--qs-muted); font-size: calc(var(--type-body-size) - 2px); font-weight: 700; }
+.qs-row { display: flex; align-items: center; gap: 12px; padding: calc(7px * var(--ui-density, 1)) 10px; border-radius: var(--aw-radius); cursor: pointer; }
+.qs-row > svg, .qs-icon { flex: none; color: var(--qs-muted); }
+.qs-row[data-active="true"] { background: var(--aw-accent-soft); }
+.qs-row[data-active="true"] > svg, .qs-row[data-active="true"] .qs-icon { color: var(--aw-accent); }
+.qs-box.is-liquid .qs-row[data-active="true"] { background: color-mix(in srgb, var(--aw-accent) 20%, transparent); }
+.qs-text { flex: 1; min-width: 0; }
+.qs-title, .qs-hint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qs-title { font-weight: 500; }
+.qs-title mark { background: none; color: var(--aw-accent); font-weight: 700; }
+.qs-hint { color: var(--qs-muted); font-size: calc(var(--type-body-size) - 1px); }
+.qs-jump { flex: none; color: var(--qs-muted); font-size: calc(var(--type-body-size) - 3px); }
+.qs-acts { display: flex; flex: none; align-items: center; gap: 4px; }
+.qs-act { padding: 2px 7px; border: 1px solid var(--aw-border-strong); border-radius: calc(var(--aw-radius) * .7); background: transparent; color: var(--qs-muted); font-size: calc(var(--type-body-size) - 2px); cursor: pointer; }
+.qs-act:hover { color: var(--aw-text); }
+.qs-act.is-on { border-color: var(--aw-accent); background: var(--aw-surface); color: var(--aw-accent); font-weight: 600; }
+.qs-pin { padding: 4px; border: 0; background: transparent; color: var(--qs-muted); line-height: 0; cursor: pointer; opacity: 0; }
+.qs-row[data-active="true"] .qs-pin, .qs-pin.is-pinned, .qs-pin:focus-visible { opacity: 1; }
+.qs-pin.is-pinned { color: var(--aw-warning); }
+
+/* ── Kova answer and foot ── */
+.qs-kova { max-height: 220px; padding: 12px 16px; overflow-y: auto; border-top: 1px solid var(--aw-border-strong); }
+.qs-kova-row { overflow: hidden; color: var(--qs-muted); font-size: calc(var(--type-body-size) - 1px); text-overflow: ellipsis; white-space: nowrap; }
+.qs-link { margin-top: 4px; padding: 0; border: 0; background: transparent; color: var(--aw-accent); font-size: calc(var(--type-body-size) - 1px); font-weight: 600; cursor: pointer; }
+.qs-foot { padding: 8px 16px; border-top: 1px solid var(--aw-border-strong); color: var(--qs-muted); font-size: calc(var(--type-body-size) - 2px); line-height: 1.4; }
+.qs-note { color: var(--aw-success); font-weight: 600; }
+.qs-quiet { color: var(--qs-muted); }
+.qs-box button:focus-visible { outline: 3px solid var(--aw-focus); }

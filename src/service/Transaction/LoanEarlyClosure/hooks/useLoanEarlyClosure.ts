@@ -300,10 +300,11 @@ export const useLoanEarlyClosure = () => {
         setForm(prev => ({ ...prev, [key]: value }));
     };
 
-    const fetchMemberLoans = useCallback(async (mbno: string) => {
+    // keepMessage: the list is only refreshed after a closing, so the success message must stay on screen (ES-815)
+    const fetchMemberLoans = useCallback(async (mbno: string, keepMessage: boolean = false) => {
         if (!mbno) return;
         setLoading(true);
-        setMessage(null);
+        if (!keepMessage) setMessage(null);
         try {
             const base = await getApiBaseUrl();
             const token = localStorage.getItem('accessToken');
@@ -318,10 +319,11 @@ export const useLoanEarlyClosure = () => {
             // lets an operator SELECT an open (balance > 0) case to close.
             const loans: ActiveLoan[] = data.data || data || [];
             setActiveLoans(loans);
-            if (loans.filter(l => parseFloat(String(l.balance || 0)) > 0).length === 0) {
+            if (!keepMessage && loans.filter(l => parseFloat(String(l.balance || 0)) > 0).length === 0) {
                 setMessage({ type: 'error', text: 'No active loans found for this member.' });
             }
         } catch (err: any) {
+            if (keepMessage) return; // the closing itself went through; the old list stays
             setActiveLoans([]);
             setMessage({ type: 'error', text: err.message });
         } finally {
@@ -526,7 +528,7 @@ export const useLoanEarlyClosure = () => {
             setMessage({ type: 'success', text: p.message ?? data.message ?? 'Early closure voucher raised.' });
             setHoldInfo({ voucherNo: p.voucherNo ?? data.voucherNo, nextMonth: Boolean(p.nextMonth ?? data.nextMonth), expectedMonth: p.expectedMonth ?? data.expectedMonth ?? null });
             setClosed(true);
-            await fetchMemberLoans(form.mbno);
+            await fetchMemberLoans(form.mbno, true);
         } catch (err: any) {
             setMessage({ type: 'error', text: err.message });
         } finally {

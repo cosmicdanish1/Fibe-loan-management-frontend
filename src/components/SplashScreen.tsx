@@ -1,8 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import { createTimeline, stagger, type Timeline } from 'animejs';
 import type { RootState } from '../store';
 import { currentResolved } from '../config/motion';
+import { onStartupChange, startupState } from '../services/startupGate';
 import './splash.css';
 
 interface Props {
@@ -18,7 +20,7 @@ const SOCIETY = {
   address: ['Sarkari Sadan Avenue A, Sector 6', 'Bhilai Nagar, Chhattisgarh (CG)'],
   gearLogo: true,
 };
-const PRODUCT = { name: 'Powered by Fibe Loan Management System', maker: 'Kova Studio' };
+const PRODUCT = { name: 'FIBE Loan Management System', maker: 'Powered by Kova' };
 
 // Drop the society's logo at src/assets/society-logo.(png|jpg|jpeg|svg|webp).
 // If no file is there, the intro starts with the Fibe logo.
@@ -28,10 +30,14 @@ const societyLogos = import.meta.glob('../assets/society-logo.{png,jpg,jpeg,svg,
 const societyLogo: string | undefined = Object.values(societyLogos)[0];
 
 // Timings (ms). The dashboard mounts behind the shutter from the first frame and loads while this plays.
+// The shutter lifts when BOTH are done: the intro has played and every dashboard card has its first answer.
 const SOCIETY_MS = 2700; // arrive and hold, long enough to read the name
 const HANDOVER_MS = 320; // gear starts opening before the Fibe mark is drawn inside it
 const FIBE_MS = 2300;
 const LOGO_WAIT_MS = 800; // never hold the intro longer than this for the logo file
+const SETTLE_MS = 300; // let the last card draw its numbers before the shutter moves
+const MAX_HOLD_MS = 15000; // after the intro: a slow report or a stopped server must not lock the user out
+const LIFT_MS = 1000;
 
 // Outline of a 12-tooth gear (same tooth count as the society logo) in a 100×100 box
 const COG_PATH = (() => {
@@ -103,6 +109,7 @@ const Lines: React.FC<{ text: string[] }> = ({ text }) => (
 
 const SplashScreen: React.FC<Props> = ({ onDone }) => {
   const dark = useSelector((s: RootState) => s.theme.interfaceMode === 'dark');
+  const { t } = useTranslation();
   const shutterRef = useRef<HTMLDivElement>(null);
   // Kept in a ref so a re-render of the parent can never restart the intro
   const onDoneRef = useRef(onDone);
@@ -118,18 +125,20 @@ const SplashScreen: React.FC<Props> = ({ onDone }) => {
     };
 
     // Settings > Animations, calm mode and the system "reduce motion" switch all apply here.
-    // Those are choices, so the intro is skipped. A slow PC is not a choice: it still gets the intro, as plain fades.
+    // Those are choices, so nothing moves: a still picture covers the dashboard until it has loaded.
+    // A slow PC is not a choice: it still gets the intro, as plain fades.
     const motion = currentResolved();
     const lite = motion.reason === 'slow-pc';
-    if (motion.mode === 'off' && !lite) {
-      finish();
-      return;
-    }
+    const still = motion.mode === 'off' && !lite;
 
     let cancelled = false;
     let leaving = false;
     let intro: Timeline | null = null;
-    let exit: Timeline | null = null;
+    let exit: Animation | null = null;
+    let introDone = false;
+    let skipped = false;
+    let settleTimer = 0;
+    let holdTimer = 0;
     const $ = (selector: string) => shutter.querySelectorAll<HTMLElement>(selector);
 
     // The shutter presses down a little, then lifts away and uncovers the dashboard.
@@ -137,16 +146,39 @@ const SplashScreen: React.FC<Props> = ({ onDone }) => {
       if (leaving || cancelled) return;
       leaving = true;
       intro?.pause();
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(holdTimer);
       shutter.style.pointerEvents = 'none'; // the dashboard is usable while the shutter is still lifting
-      exit = createTimeline({ onComplete: finish });
-      if (lite) {
-        exit.add(shutter, { opacity: [1, 0], duration: 300, ease: 'outQuad' });
-        return;
-      }
-      exit
-        .add(shutter, { translateY: ['0px', '22px'], duration: 240, ease: 'outQuad' })
-        .add(shutter, { translateY: ['22px', `${-(window.innerHeight + 80)}px`], duration: 820, ease: 'inOutQuart' });
+      if (still || !shutter.animate) { finish(); return; }
+      // Browser-native animation: it runs off the main thread, so work on the dashboard cannot make it stutter.
+      exit = lite
+        ? shutter.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out', fill: 'forwards' })
+        : shutter.animate([
+          { transform: 'translateY(0)', easing: 'cubic-bezier(.33, 1, .68, 1)' },
+          { transform: 'translateY(16px)', offset: 0.2, easing: 'cubic-bezier(.76, 0, .24, 1)' },
+          { transform: `translateY(${-(window.innerHeight + 80)}px)` },
+        ], { duration: LIFT_MS, fill: 'forwards' });
+      exit.onfinish = finish;
     };
+
+    // Lift only onto a finished dashboard. After a skip, a dashboard that is on screen is enough (its cards may
+    // still be loading), but never an empty page.
+    const check = () => {
+      const s = startupState();
+      const fill = shutter.querySelector<HTMLElement>('.sp-wait-fill');
+      if (fill) fill.style.transform = `scaleX(${s.ready ? 1 : Math.max(0.06, s.total ? (s.done / s.total) * 0.96 : 0)})`;
+      if (leaving || cancelled) return;
+      if (skipped && s.mounted) { leave(); return; }
+      if (!introDone) return;
+      if (s.ready) {
+        if (!settleTimer) settleTimer = window.setTimeout(leave, SETTLE_MS);
+      } else {
+        shutter.classList.add('is-waiting');
+        if (!holdTimer) holdTimer = window.setTimeout(leave, MAX_HOLD_MS);
+      }
+    };
+    const introFinished = () => { introDone = true; check(); };
+    const skip = () => { skipped = true; introFinished(); };
 
     // Slower PCs: the same story told with plain fades only.
     const playLite = (tl: Timeline) => {
@@ -162,7 +194,7 @@ const SplashScreen: React.FC<Props> = ({ onDone }) => {
       }
       fade('.sp-app', t);
       fade('.sp-letter, .sp-dot, .sp-app .sp-line > span, .sp-app .sp-sub', t);
-      tl.call(leave, t + FIBE_MS - 500);
+      tl.call(introFinished, t + FIBE_MS - 500);
     };
 
     const playFull = (tl: Timeline) => {
@@ -219,39 +251,45 @@ const SplashScreen: React.FC<Props> = ({ onDone }) => {
       tl.add($('.sp-dot'), { opacity: [0, 1], translateY: ['-160%', '0%'], duration: 420, ease: 'outBounce' }, t + 900);
       linesIn('.sp-app', t + 760);
 
-      tl.call(leave, t + FIBE_MS);
+      tl.call(introFinished, t + FIBE_MS);
     };
 
     const start = () => {
       if (cancelled || leaving) return;
+      if (still) { shutter.classList.add('is-still'); introFinished(); return; }
       intro = createTimeline();
       if (lite) playLite(intro); else playFull(intro);
     };
 
     // Start once the logo can actually be drawn, so the gear never turns as an empty space.
     const logos = Array.from(shutter.querySelectorAll('img')).map(img => img.decode().catch(() => undefined));
-    const waitLimit = window.setTimeout(start, LOGO_WAIT_MS);
-    void Promise.all(logos).then(() => {
-      if (!intro) { window.clearTimeout(waitLimit); start(); }
-    });
+    let started = false;
+    const startOnce = () => { if (!started) { started = true; window.clearTimeout(waitLimit); start(); } };
+    const waitLimit = window.setTimeout(startOnce, still ? 0 : LOGO_WAIT_MS);
+    void Promise.all(logos).then(startOnce);
+    const stopListening = onStartupChange(check);
 
-    // A click, Esc, Enter or Space goes straight to the dashboard
+    // A click, Esc, Enter or Space goes straight to the dashboard, as soon as there is one to show
     const onKey = (e: KeyboardEvent) => {
       if (leaving || !['Escape', 'Enter', ' '].includes(e.key)) return;
       e.preventDefault();
       e.stopPropagation(); // must not press something on the dashboard underneath
-      leave();
+      skip();
     };
     window.addEventListener('keydown', onKey, true);
-    shutter.addEventListener('click', leave);
+    shutter.addEventListener('click', skip);
 
     return () => {
       cancelled = true;
       window.clearTimeout(waitLimit);
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(holdTimer);
+      stopListening();
+      shutter.classList.remove('is-waiting', 'is-still');
       window.removeEventListener('keydown', onKey, true);
-      shutter.removeEventListener('click', leave);
+      shutter.removeEventListener('click', skip);
       shutter.style.pointerEvents = '';
-      exit?.revert();
+      if (exit) { exit.onfinish = null; exit.cancel(); }
       intro?.revert();
     };
   }, []);
@@ -283,6 +321,12 @@ const SplashScreen: React.FC<Props> = ({ onDone }) => {
             <div className="sp-title sp-title-app"><Lines text={[PRODUCT.name]} /></div>
             <div className="sp-sub">{PRODUCT.maker}</div>
           </div>
+        </div>
+
+        {/* Shown only when the intro has finished and the dashboard has not */}
+        <div className="sp-wait" role="status">
+          <div className="sp-wait-track"><div className="sp-wait-fill" /></div>
+          <div>{t('Loading your dashboard')}</div>
         </div>
       </div>
     </div>

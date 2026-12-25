@@ -142,7 +142,8 @@ const LogoutUser: React.FC<LogoutUserProps> = ({ className = '' }) => {
         <div className="flex items-center gap-2.5 flex-wrap">
           <span className="lu-mode" data-testid="lu-live-chip">
             <span className="lu-mode-dot" aria-hidden="true" />
-            {t('{{n}} live now', { n: liveCount })}
+            {/* ES-473: a list that could not be read is not "0 live" */}
+            {failed ? t('Live count not available') : t('{{n}} live now', { n: liveCount })}
           </span>
           <button type="button" onClick={closeWindow} className="aw-btn aw-btn-ghost">
             <X size={13} /> {t('Close')}

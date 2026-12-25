@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Settings, RefreshCw, Printer, FileDown, Search, Layers, Calendar } from 'lucide-react';
-import { DatePicker } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { apiService } from '../../../../../services/api';
 import { CrDrIndicator } from '../../../../../components/shared/CrDrIndicator';
 import { ReportShell } from '../../../../../components/reports/views/ReportShell';

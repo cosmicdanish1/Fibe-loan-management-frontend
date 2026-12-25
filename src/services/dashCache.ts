@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { trackStartupLoad } from './startupGate';
 
 /**
  * Dashboard data cache (stale-while-revalidate).
@@ -115,11 +116,13 @@ export function useDashLoad<T>(
 
   useEffect(() => {
     aliveRef.current = true;
-    void run(false);
+    // The intro stays up until every card has its first answer (services/startupGate.ts).
+    const settled = trackStartupLoad(key);
+    void run(false).finally(settled);
     const wake = () => { void run(false); };
     wakers.add(wake);
     return () => { aliveRef.current = false; wakers.delete(wake); };
-  }, [run]);
+  }, [run, key]);
 
   return useCallback(() => run(true), [run]);
 }

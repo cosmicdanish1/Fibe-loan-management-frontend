@@ -102,3 +102,35 @@
   color: var(--sp-muted);
   opacity: 0;
 }
+
+/* Intro finished, dashboard still loading: a quiet progress line under the mark. */
+.sp-wait {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(28px, 7vh, 76px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--sp-muted);
+  font-size: clamp(12px, 1.6vh, 15px);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.4s cubic-bezier(0.32, 0.72, 0, 1), transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sp-shutter.is-waiting .sp-wait { opacity: 1; transform: none; }
+.sp-wait-track { width: min(220px, 40vw); height: 3px; border-radius: 3px; overflow: hidden; background: var(--sp-line); }
+.sp-wait-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #0065cc, #0096ff);
+  transform: scaleX(0.06);
+  transform-origin: left center;
+  transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Animations off: the finished Fibe picture, without any movement. */
+.sp-shutter.is-still .sp-society { display: none; }
+.sp-shutter.is-still .sp-draw { stroke-dashoffset: 0; }
+.sp-shutter.is-still :is(.sp-letter, .sp-dot, .sp-sub, .sp-line > span) { opacity: 1; }

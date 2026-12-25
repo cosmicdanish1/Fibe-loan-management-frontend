@@ -303,7 +303,7 @@ const AnalyticsDashboard: React.FC = () => {
                   return (
                     <div key={p.feature} style={{ display: 'grid', gridTemplateColumns: '170px minmax(0, 1fr) 56px', alignItems: 'center', gap: 16 }}>
                       <span>{p.feature}</span>
-                      <div className="aw-bar" style={{ height: 8 }}><span style={{ width: `${width.toFixed(0)}%`, background: tone, transition: 'width .7s cubic-bezier(.2,.8,.2,1)' }} /></div>
+                      <div className="aw-bar" style={{ height: 8 }}><span style={{ width: `${width.toFixed(0)}%`, background: tone, transition: 'width .45s var(--aw-ease)' }} /></div>
                       <strong style={{ textAlign: 'right', color: tone, fontVariantNumeric: 'tabular-nums' }}>{p.avgTime.toFixed(1)}s</strong>
                     </div>
                   );

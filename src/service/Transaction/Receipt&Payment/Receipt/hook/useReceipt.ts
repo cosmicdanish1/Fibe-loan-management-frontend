@@ -28,6 +28,9 @@ const emptyForm = (): ReceiptData => ({
   rows: [],
 });
 
+/** ES-1007: the demand month offered first is the month of the working date, not of the computer clock */
+const monthOf = (day: string) => ({ month: dayjs(day).format('MMM').toUpperCase(), year: day.slice(0, 4) });
+
 const newRow = (): ReceiptRow => ({
   id: Date.now().toString() + Math.random().toString(36).slice(2),
   code: '', accType: '', description: '', amount: '', rdSrNo: '',
@@ -39,12 +42,13 @@ export const useReceipt = (): ReceiptHookReturn => {
   // The voucher is dated by this window's Date setting (Day End > Date settings: the working date by default), which this
   // window can not change: the date shown is the one the server will use (the server ignores any date sent).
   const workingDateRef = useRef<string | null>(null);
-  const withWorkingDate = <T extends { transDate: string }>(form: T): T => (workingDateRef.current ? { ...form, transDate: workingDateRef.current } : form);
+  const withWorkingDate = <T extends { transDate: string }>(form: T): T => (workingDateRef.current ? { ...form, transDate: workingDateRef.current, ...monthOf(workingDateRef.current) } : form);
   useEffect(() => {
     let alive = true;
+    const opened = { month: formData.month, year: formData.year };
     apiService.getPostingDate('RECEIPT_PAYMENT').then(res => {
       const d = (res as any)?.data?.date ?? (res as any)?.data?.data?.date;
-      if (alive && res.success && typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) { workingDateRef.current = d; setFormData(prev => ({ ...prev, transDate: d })); }
+      if (alive && res.success && typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) { workingDateRef.current = d; setFormData(prev => ({ ...prev, transDate: d, ...(prev.month === opened.month && prev.year === opened.year ? monthOf(d) : {}) })); }
     }).catch(() => undefined);
     return () => { alive = false; };
   }, []);

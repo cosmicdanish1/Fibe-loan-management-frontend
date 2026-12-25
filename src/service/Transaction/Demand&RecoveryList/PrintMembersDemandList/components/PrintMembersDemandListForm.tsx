@@ -9,7 +9,7 @@ import { tLabel } from '../../../../../i18n';
 import KovaAsk from '../../../../Utility/KovaAI/components/KovaAsk';
 
 const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-const YEARS = ['2024','2025','2026'];
+const YEARS = Array.from({ length: new Date().getFullYear() + 2 - 2024 }, (_, i) => String(2024 + i));
 const SORTS = ['Member No.', 'Name', 'Account No.'];
 const OUTPUTS = ['Screen', 'Printer'] as const;
 const OPTIONS = [
@@ -19,7 +19,7 @@ const OPTIONS = [
 ];
 
 const PrintMembersDemandListForm: React.FC<PrintMembersDemandListHookReturn> = ({
-    formData, updateField, handleExport, handleReset, handleExit, divisions, branches,
+    formData, updateField, handlePrint, handleExport, busy, preview, handleReset, handleExit, divisions, branches,
 }) => {
   const { t } = useTranslation();
     return (
@@ -32,7 +32,8 @@ const PrintMembersDemandListForm: React.FC<PrintMembersDemandListHookReturn> = (
                 <div className="aw-actions">
             <KovaAsk windowKey="WIN_PRINT_MEMBERS_DEMAND_LIST" />
                     <button type="button" onClick={handleReset} className="aw-btn aw-btn-secondary"><RotateCcw size={13} /> {t('Reset')}</button>
-                    <button type="button" onClick={handleExport} className="aw-btn aw-btn-primary"><FileOutput size={13} /> {t('Export to details')}</button>
+                    <button type="button" onClick={handleExport} disabled={!!busy} className="aw-btn aw-btn-secondary"><FileOutput size={13} /> {busy === 'export' ? t('Exporting...') : t('Export to details')}</button>
+                    <button type="button" onClick={handlePrint} disabled={!!busy} className="aw-btn aw-btn-primary"><Printer size={13} /> {busy === 'print' ? t('Loading...') : formData.outputType === 'Printer' ? t('Print') : t('Show list')}</button>
                     <button type="button" onClick={handleExit} className="aw-btn aw-btn-ghost"><X size={13} /> {t('Exit')}</button>
                 </div>
             </div>
@@ -109,11 +110,15 @@ const PrintMembersDemandListForm: React.FC<PrintMembersDemandListHookReturn> = (
                             <span className="aw-card-icon"><Printer size={14} /></span>
                             <h2 className="aw-card-title">{t('Report Preview')}</h2>
                         </div>
-                        <div className="aw-empty" style={{ padding: 40 }}>
-                            <Printer size={40} />
-                            <p className="aw-strong">{t('Report Preview')}</p>
-                            <span className="aw-meta">{t('Select parameters and click Export to details')}</span>
-                        </div>
+                        {preview && !busy ? (
+                            <pre className="font-mono" style={{ margin: 0, padding: 12, overflow: 'auto', maxHeight: 460, fontSize: 12, whiteSpace: 'pre' }}>{preview}</pre>
+                        ) : (
+                            <div className="aw-empty" style={{ padding: 40 }} role="status">
+                                <Printer size={40} />
+                                <p className="aw-strong">{busy ? t('Reading the demand list...') : t('Report Preview')}</p>
+                                <span className="aw-meta">{busy ? t('A large division can take about half a minute.') : t('Choose the division and month, then Show list or Print')}</span>
+                            </div>
+                        )}
                     </section>
                 </div>
             </div>

@@ -6,8 +6,9 @@ import { setTheme } from '../../store/slices/themeSlice';
 import { useAuth } from '../../auth/context/AuthContext';
 import { apiService } from '../../services/api';
 import { configureNotificationEffects } from '../../utils/notificationEffects';
-import { applyTypographyOffsets, fzBaseForScale, normalizeTypographyOffsets, readTypographyOffsets, TYPOGRAPHY_STORAGE_KEY, TYPOGRAPHY_SYNC_CHANNEL } from '../../config/typographyPreferences';
-import { FONT_OPTIONS, applyAppFont } from '../../config/fontOptions';
+import { applyTypographyOffsets, normalizeTypographyOffsets, readTypographyOffsets, TYPOGRAPHY_STORAGE_KEY, TYPOGRAPHY_SYNC_CHANNEL } from '../../config/typographyPreferences';
+import { FONT_OPTIONS } from '../../config/fontOptions';
+import { applyThemeVars } from '../../utils/applyThemeVars';
 import { useMotion } from '../../config/motion';
 
 // The fields the server stores per person (the preferences endpoint rejects anything else).
@@ -69,9 +70,12 @@ const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
                 const prefRes = await apiService.getUserPreferences();
                 if (cancelled) return;
                 if (prefRes.success && prefRes.data) {
+                    // ES-668: the preferences are one level deeper when the server wraps its answer twice; read whichever holds them.
+                    const body = prefRes.data as Record<string, any>;
+                    const prefs: Record<string, unknown> = body.data && typeof body.data === 'object' ? body.data : body;
                     // Null columns are skipped so they cannot wipe a value.
                     const remote = Object.fromEntries(
-                        Object.entries(prefRes.data as Record<string, unknown>).filter(([, v]) => v !== null && v !== undefined)
+                        Object.entries(prefs).filter(([, v]) => v !== null && v !== undefined)
                     );
                     // What the server now holds = its values over what is on screen (a null column keeps the screen value).
                     lastSaved.current = { ...pickSynced(themeRef.current as unknown as Record<string, unknown>), ...pickSynced(remote) };
@@ -108,26 +112,8 @@ const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
         const root = document.documentElement;
         console.log('[ThemeProvider] Theme state updated, applying CSS variables:', theme.accentColor, theme.cornerRadius);
 
-        // Interface Mode (Dark/Light)
-        if (isDark) {
-            root.classList.add('dark');
-        } else {
-            root.classList.remove('dark');
-        }
-
-        // Soft shadows (Settings → Appearance). Off removes them app-wide for speed.
-        root.classList.toggle('no-shadows', theme.shadows === false);
-
-        // Decorative header background style (Settings → Appearance).
-        root.dataset.headerStyle = theme.headerStyle ?? 'waves';
-
-        // Custom Properties for Density, Scale, Accent, and Radius
-        root.style.setProperty('--accent-color', theme.accentColor);
-        root.style.setProperty('--font-scale', theme.fontScale.toString());
-        root.style.setProperty('--fz-base', `${fzBaseForScale(theme.fontScale)}px`);
-        if (theme.fontFamily && FONT_OPTIONS.some(f => f.value === theme.fontFamily)) applyAppFont(theme.fontFamily);
-        root.style.setProperty('--ui-density', theme.density.toString());
-        root.style.setProperty('--corner-radius', `${theme.cornerRadius}px`);
+        // Dark mode, accent, text size, density, radius, shadows, font (shared with the license screens)
+        applyThemeVars(theme);
 
         // Apply Extended Preferences
         if (theme.fontFamily) root.style.setProperty('--font-family', theme.fontFamily);

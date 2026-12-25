@@ -124,10 +124,10 @@ const GuestSupportDialog: React.FC<DialogProps> = ({ defaultSituation, onClose }
   };
 
   return (
-    <div className="aw-dialog" role="dialog" aria-modal="true" aria-label={t('Contact support')}
+    <div className="aw-dialog pop-backdrop" role="dialog" aria-modal="true" aria-label={t('Contact support')}
       style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 12, background: 'rgba(8,12,20,.6)', WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <div style={{ width: '100%', maxWidth: 480, maxHeight: '100%', overflowY: 'auto', background: 'var(--aw-surface)', color: 'var(--aw-text)', border: '1px solid var(--aw-border-strong)', borderRadius: 14, boxShadow: 'var(--aw-shadow-pop)', padding: 18, textAlign: 'left' }}>
+      <div className="pop-panel" style={{ width: '100%', maxWidth: 480, maxHeight: '100%', overflowY: 'auto', background: 'var(--aw-surface)', color: 'var(--aw-text)', border: '1px solid var(--aw-border-strong)', borderRadius: 14, boxShadow: 'var(--aw-shadow-pop)', padding: 18, textAlign: 'left' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
           <LifeBuoy size={18} />
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, flex: 1 }}>{t('Contact support')}</h2>

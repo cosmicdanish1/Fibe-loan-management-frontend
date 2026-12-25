@@ -3,7 +3,8 @@
 // Sign (as in the legacy window) only shows the member's signature for checking.
 
 import React from 'react';
-import { Select, DatePicker } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import AwDialog from '@/components/shared/kit/AwDialog';
 import { PenLine, Save, RotateCcw, X, FileText, Banknote, User, Trash2, RefreshCw } from 'lucide-react';
 import dayjs from 'dayjs';

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Button, Input, message, Spin } from 'antd';
-import { KeyRound, ShieldCheck, AlertCircle, Copy } from 'lucide-react';
+import { message } from 'antd';
+import { KeyRound, ShieldCheck, AlertCircle, Copy, Loader2 } from 'lucide-react';
 import { apiService } from '../../services/api';
 import { useTranslation } from 'react-i18next';
 import { useLicense } from './LicenseContext';
+import LicenseShell from './LicenseShell';
 import { GuestSupportButton } from '../../features/guestSupport/GuestSupport';
 
 interface Props {
@@ -89,108 +90,68 @@ const LicenseActivation: React.FC<Props> = ({ onActivated }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-900 flex items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        {/* Logo / Header */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-indigo-600/20 border border-indigo-500/30 rounded-2xl mb-6">
-            <ShieldCheck size={40} className="text-indigo-400" />
-          </div>
-          <h1 className="text-3xl font-black text-white tracking-tight">{t('Activate Software')}</h1>
-          <p className="text-slate-400 mt-2 text-sm">
-          {t('Enter your license key to activate Fibe Loan Management by The Kova Studio')}
-          </p>
-        </div>
-
-        {/* Card */}
-        <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-8 shadow-2xl">
-          <div className="space-y-6">
-            {/* Key Input */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-300 uppercase tracking-widest">
-                {t('License Key')}
-              </label>
-              <div className="relative">
-                <KeyRound
-                  size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10"
-                />
-                <Input
-                  value={key}
-                  onChange={handleChange}
-                  placeholder="FLM1-XXXX-XXXX-..."
-                  maxLength={170}
-                  className="pl-9 font-mono text-base tracking-widest bg-white/10 border-white/20 text-white placeholder:text-slate-500"
-                  style={{
-                    background: 'rgba(255,255,255,0.08)',
-                    borderColor: error ? '#ef4444' : 'rgba(255,255,255,0.15)',
-                    color: 'white',
-                    fontSize: '16px',
-                    letterSpacing: '0.1em',
-                    height: '48px',
-                  }}
-                  onPressEnter={handleActivate}
-                  disabled={loading}
-                />
-              </div>
-
-              {/* Error */}
-              {error && (
-                <div className="flex items-center gap-2 text-red-400 text-xs mt-1">
-                  <AlertCircle size={14} />
-                  <span>{error}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Activate Button */}
-            <Button
-              type="primary"
-              size="large"
-              block
-              onClick={handleActivate}
-              disabled={loading || !isValidFormat(key)}
-              className="h-12 font-bold text-sm tracking-wide"
-              style={{
-                background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
-                border: 'none',
-                borderRadius: '10px',
-              }}
-            >
-              {loading ? (
-                <span className="flex items-center gap-2 justify-center">
-                  <Spin size="small" />
-                  {t('Activating...')}
-                </span>
-              ) : (
-                t('Activate Software')
-              )}
-            </Button>
-
-            {/* Server ID: the vendor binds the license key to this */}
-            {serverId && (
-              <div className="border-t border-white/10 pt-4 space-y-2">
-                <p className="text-slate-400 text-xs text-center">
-                  {t('Send this Server ID to your software vendor to get a license key for this server')}
-                </p>
-                <div className="flex items-center justify-center gap-2">
-                  <span className="font-mono text-white text-lg tracking-widest">{serverId}</span>
-                  <Button size="small" icon={<Copy size={14} />} onClick={copyServerId}>{t('Copy')}</Button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <p className="text-center text-slate-600 text-xs mt-6">
-          {t("Contact your administrator if you don't have a license key")}
-        </p>
-        <div className="text-center mt-3">
-          <GuestSupportButton defaultSituation="LICENSE" className="text-indigo-300 hover:text-indigo-200 text-sm underline bg-transparent border-0 cursor-pointer inline-flex items-center gap-1.5" />
+    <LicenseShell>
+      <div className="login-brand aw-fade-in">
+        <span className="aw-card-icon" style={{ width: 64, height: 64, borderRadius: 20 }}><ShieldCheck size={30} /></span>
+        <div style={{ maxWidth: 400 }}>
+          <h1 className="login-name">{t('Activate Software')}</h1>
+          <p className="login-tag" style={{ marginTop: 6 }}>{t('Enter your license key to activate Fibe Loan Management by Kova')}</p>
         </div>
       </div>
-    </div>
+
+      <form className="aw-card login-card aw-fade-in" noValidate
+        onSubmit={e => { e.preventDefault(); if (!loading) void handleActivate(); }}>
+        <div>
+          <label className="aw-label" htmlFor="license-key">{t('License Key')}</label>
+          <div className="aw-input-wrap has-icon">
+            <KeyRound size={15} />
+            <input
+              id="license-key"
+              className="aw-input font-mono"
+              value={key}
+              onChange={handleChange}
+              placeholder="FLM1-XXXX-XXXX-..."
+              maxLength={170}
+              disabled={loading}
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={!!error}
+              aria-describedby={error ? 'license-error' : undefined}
+              style={{ minHeight: 44, letterSpacing: '.06em', borderColor: error ? 'var(--aw-danger)' : undefined }}
+            />
+          </div>
+        </div>
+
+        {error && (
+          <div id="license-error" className="aw-alert aw-alert-danger" role="alert" style={{ marginBottom: 0 }}>
+            <AlertCircle size={14} /><div>{error}</div>
+          </div>
+        )}
+
+        <button type="submit" className="aw-btn aw-btn-primary login-submit" disabled={loading || !isValidFormat(key)}>
+          {loading ? <><Loader2 size={15} className="aw-spin" /> {t('Activating...')}</> : t('Activate Software')}
+        </button>
+
+        {/* Server ID: the vendor binds the license key to this */}
+        {serverId && (
+          <div className="aw-panel" style={{ textAlign: 'center' }}>
+            <p className="aw-meta" style={{ margin: '0 0 8px' }}>
+              {t('Send this Server ID to your software vendor to get a license key for this server')}
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+              <span className="font-mono aw-strong" style={{ fontSize: 'calc(var(--type-body-size) + 4px)', letterSpacing: '.08em' }}>{serverId}</span>
+              <button type="button" className="aw-btn aw-btn-secondary aw-btn-sm" onClick={copyServerId}><Copy size={13} /> {t('Copy')}</button>
+            </div>
+          </div>
+        )}
+      </form>
+
+      <div style={{ textAlign: 'center' }}>
+        <p className="aw-meta" style={{ margin: '0 0 6px' }}>{t("Contact your administrator if you don't have a license key")}</p>
+        <GuestSupportButton defaultSituation="LICENSE" className="aw-btn aw-btn-ghost aw-btn-sm" />
+      </div>
+    </LicenseShell>
   );
 };
 

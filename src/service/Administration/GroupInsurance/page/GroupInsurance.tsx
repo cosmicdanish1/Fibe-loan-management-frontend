@@ -309,8 +309,8 @@ const GroupInsurance: React.FC = () => {
       </div>
 
       {confirmOpen && p && s && (
-        <div className="gi-overlay" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget && !g.posting) setConfirmOpen(false); }}>
-          <div className="gi-dialog">
+        <div className="gi-overlay pop-backdrop" role="dialog" aria-modal="true" onMouseDown={e => { if (e.target === e.currentTarget && !g.posting) setConfirmOpen(false); }}>
+          <div className="gi-dialog pop-panel">
             <h2>{t('Post group insurance')} {p.fyLabel}</h2>
             <p className="is-muted" style={{ margin: 0, fontSize: 'var(--type-body-size)' }}>{t('This cannot be repeated for the same year.')}</p>
             <ul>

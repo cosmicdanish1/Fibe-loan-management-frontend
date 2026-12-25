@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FileText, RefreshCw, Printer, FileDown, Calendar, Search, Settings } from 'lucide-react';
-import { DatePicker, message } from 'antd';
+import { message } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { apiService } from '../../../../../services/api';
 import { CrDrIndicator } from '../../../../../components/shared/CrDrIndicator';
 import ReportViewSwitcher from '../../../../../components/reports/views/ReportViewSwitcher';

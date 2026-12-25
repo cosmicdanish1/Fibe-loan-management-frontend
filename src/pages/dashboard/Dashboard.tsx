@@ -31,6 +31,7 @@ import BentoGrid from './BentoGrid';
 import { loadArtConfig, saveArtConfig, resolveArt, resolveCardPicture, loadCustomArt, type ArtConfig } from './dashboardArt';
 import { useArtParallax } from './useArtParallax';
 import { wakeDashboard } from '../../services/dashCache';
+import { dashboardMounted } from '../../services/startupGate';
 import type { CardArtChoice } from './CardArtPicker';
 import { loadLayout, saveLayout, clearLayout, DEFAULT_ROWS, DEFAULT_WIDGET_CONFIG, CARD_IDS, CARD_LABELS, type RowLayout, type WidgetConfig, type WidgetKey } from './dashboardLayout';
 import {
@@ -262,6 +263,9 @@ const Dashboard: React.FC = () => {
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', wake); window.removeEventListener('focus', wake); };
   }, []);
   const summaryState = useDashboardSummary();
+
+  // Runs after the effects of every card above, so all of them have registered their first load by now.
+  useEffect(() => { dashboardMounted(); }, []);
 
   const userName = useMemo(() => getCurrentUserName(), []);
   const hour = new Date().getHours();

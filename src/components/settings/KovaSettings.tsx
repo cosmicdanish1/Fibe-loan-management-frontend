@@ -31,7 +31,7 @@ interface Health { providers?: { local?: boolean; localOnly?: boolean; localMode
 const Switch: React.FC<{ on: boolean; onChange: (v: boolean) => void; accent: string; label: string; disabled?: boolean }> = ({ on, onChange, accent, label, disabled }) => (
   <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}
     className="relative shrink-0 border-0" style={{ width: 42, height: 24, borderRadius: 12, background: on ? accent : S.border, opacity: disabled ? 0.5 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
-    <span style={{ position: 'absolute', top: 2, left: on ? 20 : 2, width: 20, height: 20, borderRadius: 10, background: '#fff', transition: 'left .15s' }} />
+    <span style={{ position: 'absolute', top: 2, left: 2, transform: on ? 'translateX(18px)' : 'none', width: 20, height: 20, borderRadius: 10, background: '#fff', transition: 'transform .22s var(--aw-ease)' }} />
   </button>
 );
 

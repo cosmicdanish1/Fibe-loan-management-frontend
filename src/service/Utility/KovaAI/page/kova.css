@@ -199,7 +199,7 @@
 @media (prefers-reduced-motion: reduce) { .kv-bubble, .kv-popup { animation: none; } .kv-bubble:hover { transform: none; } }
 
 /* ---- seamless expand: the popup grows in place into the full workspace (Apple-style ease-out, no jump) ---- */
-:root { --kv-ease: cubic-bezier(.32, .72, 0, 1); --kv-dur: .5s; }
+:root { --kv-ease: cubic-bezier(.32, .72, 0, 1); --kv-dur: .38s; }
 .kv-popup { flex-direction: row; will-change: left, top, width, height;
   transition: left var(--kv-dur) var(--kv-ease), top var(--kv-dur) var(--kv-ease), width var(--kv-dur) var(--kv-ease), height var(--kv-dur) var(--kv-ease), border-radius var(--kv-dur) var(--kv-ease), box-shadow var(--kv-dur) var(--kv-ease); }
 .kv-popup.kv-expanded { box-shadow: none; border-width: 0; }
@@ -218,16 +218,15 @@
 .kv-popup .kv-col { transition: max-width var(--kv-dur) var(--kv-ease), padding var(--kv-dur) var(--kv-ease); }
 @media (prefers-reduced-motion: reduce) { .kv-popup, .kv-x-side, .kv-scrim, .kv-bubble { transition: none; } }
 
-/* ---- The app switches every animation off globally with !important (renderer/input.css). Kova opts back in, element by element,
-        with its own !important durations. Reduced-motion users keep the global switch-off (block at the end). ---- */
-.kv-popup { transition-duration: .55s !important; transition-timing-function: cubic-bezier(.32,.72,0,1) !important; transition-property: left, top, width, height, border-radius, box-shadow !important; }
-.kv-popup:not(.kv-expanded) { animation-duration: .38s !important; }
-.kv-x-side { transition-duration: .55s, .4s !important; transition-delay: 0ms, .1s !important; transition-timing-function: cubic-bezier(.32,.72,0,1), ease !important; transition-property: width, opacity !important; }
-.kv-scrim { transition-duration: .55s !important; transition-timing-function: cubic-bezier(.32,.72,0,1) !important; }
+/* ---- Durations in one place. Reduced-motion users keep the switch-off (block at the end). ---- */
+.kv-popup { transition-duration: .38s !important; transition-timing-function: cubic-bezier(.32,.72,0,1) !important; transition-property: left, top, width, height, border-radius, box-shadow !important; }
+.kv-popup:not(.kv-expanded) { animation-duration: .3s !important; }
+.kv-x-side { transition-duration: .38s, .28s !important; transition-delay: 0ms, .08s !important; transition-timing-function: cubic-bezier(.32,.72,0,1), ease !important; transition-property: width, opacity !important; }
+.kv-scrim { transition-duration: .38s !important; transition-timing-function: cubic-bezier(.32,.72,0,1) !important; }
 .kv-bubble { transition-duration: .3s !important; transition-timing-function: cubic-bezier(.32,.72,0,1) !important; }
 .kv-bubble:not(.open) { animation-duration: 3.2s !important; animation-iteration-count: infinite !important; }
-.kv-up { animation-duration: .42s !important; animation-timing-function: cubic-bezier(.2,.8,.2,1) !important; }
-.kv-drawer { animation-duration: .45s !important; }
+.kv-up { animation-duration: .32s !important; animation-timing-function: cubic-bezier(.2,.8,.2,1) !important; }
+.kv-drawer { animation-duration: .36s !important; }
 .kv-menu { animation-duration: .16s !important; }
 .kv-dot { animation-duration: 1.3s !important; animation-iteration-count: infinite !important; }
 .kv-dot:nth-child(2) { animation-delay: .16s !important; } .kv-dot:nth-child(3) { animation-delay: .32s !important; }
@@ -235,7 +234,8 @@
 .kv-caret { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
 .kv-btn, .kv-ib, .kv-new, .kv-chip, .kv-send, .kv-chat, .kv-more, .kv-menu button, .kv-composer { transition-duration: .2s !important; transition-timing-function: cubic-bezier(.32,.72,0,1) !important; }
 .kv-chip:active, .kv-send:active, .kv-btn:active, .kv-ib:active, .kv-new:active { transform: scale(.96); }
-.kv-popup .kv-col { transition-duration: .55s !important; }
+.kv-popup .kv-col { transition-duration: .38s !important; }
+html[data-motion="off"] :is(.kv-popup, .kv-x-side, .kv-scrim, .kv-bubble, .kv-up, .kv-drawer, .kv-menu, .kv-popup .kv-col) { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0ms !important; }
 @media (prefers-reduced-motion: reduce) {
   .kv-popup, .kv-x-side, .kv-scrim, .kv-bubble, .kv-up, .kv-drawer, .kv-menu, .kv-dot, .kv-shim, .kv-caret { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
@@ -267,7 +267,7 @@
 .kv-btn.kv-primary:hover:not(:disabled) { background: var(--aw-accent, #6366f1); filter: brightness(1.08); }
 .kv-pull { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; width: 100%; max-width: 420px; }
 .kv-bar { width: 100%; height: 8px; border-radius: 99px; background: var(--aw-accent-soft, #eef0ff); overflow: hidden; }
-.kv-bar-fill { height: 100%; border-radius: 99px; background: var(--aw-accent, #6366f1); transition: width .6s cubic-bezier(.32, .72, 0, 1) !important; }
+.kv-bar-fill { height: 100%; border-radius: 99px; background: var(--aw-accent, #6366f1); transition: width .45s cubic-bezier(.32, .72, 0, 1) !important; }
 .kv-pull-line { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--aw-muted, #667085); }
 .kv-pull-note { margin: 0; font-size: 12.5px; color: var(--aw-muted, #667085); }
 .kv-pull-error { margin: 0; font-size: 12.5px; color: var(--aw-danger, #b42330); overflow-wrap: anywhere; }

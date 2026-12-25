@@ -14,6 +14,7 @@ import { askKova, type KovaAnswer } from '../service/Utility/KovaAI/lib/kovaApi'
 import { setTheme } from '../store/slices/themeSlice';
 import type { RootState } from '../store';
 import { tLabel } from '../i18n';
+import './quickSearch.css';
 
 // Quick Search (ES-734): the Ctrl+Space box. Lives in its own window opened by the main process,
 // only while a user is logged in. Windows come from the same menu + rights as the top bar, so a user
@@ -99,7 +100,7 @@ const Highlight: React.FC<{ text: string; term: string }> = ({ text, term }) => 
   let at = 0;
   merged.forEach(([s, e], k) => {
     if (s > at) out.push(text.slice(at, s));
-    out.push(<span key={k} className="font-semibold text-emerald-600 dark:text-emerald-400">{text.slice(s, e)}</span>);
+    out.push(<mark key={k}>{text.slice(s, e)}</mark>);
     at = e;
   });
   if (at < text.length) out.push(text.slice(at));
@@ -677,11 +678,7 @@ const QuickSearch: React.FC = () => {
 
       <div
         ref={wrapRef}
-        className={screenMode
-          ? liquid
-            ? "absolute left-1/2 flex flex-col overflow-hidden rounded-3xl border border-white/50 bg-white/30 dark:border-white/15 dark:bg-[#14141a]/40"
-            : "absolute left-1/2 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-[#1c1c1e]"
-          : "relative flex flex-col overflow-hidden bg-white dark:bg-[#1c1c1e]"}
+        className={`qs-box ${!screenMode ? 'is-panel' : liquid ? 'is-liquid' : 'is-screen'}`}
         style={screenMode ? {
           top: `${BOX_TOP_PCT}%`, width: 640, maxWidth: "calc(100% - 32px)", maxHeight: "70%", marginLeft: -320,
           ...(liquid ? {
@@ -693,13 +690,13 @@ const QuickSearch: React.FC = () => {
         } : undefined}
       >
         <div className="relative flex flex-col">
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-zinc-700">
-          <Search size={18} className="text-slate-400" />
-          <div className="relative flex-1 min-w-0">
+        <div className="qs-head">
+          <Search size={18} />
+          <div className="qs-field">
             {ghost && (
-              <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-base">
-                <span className="invisible">{query}</span>
-                <span className="text-slate-400 dark:text-zinc-500">{ghost}</span>
+              <div aria-hidden className="qs-ghost">
+                <span>{query}</span>
+                <span>{ghost}</span>
               </div>
             )}
             <input
@@ -707,22 +704,22 @@ const QuickSearch: React.FC = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('Search windows, members, commands…')}
-              className="relative w-full bg-transparent outline-none text-base text-slate-800 placeholder:text-slate-400 dark:text-zinc-100"
+              className="qs-input"
               spellCheck={false}
               autoFocus
             />
           </div>
-          <kbd className="text-[11px] text-slate-400 border border-slate-200 rounded px-1.5 py-0.5 dark:border-zinc-600">Esc</kbd>
+          <kbd className="qs-key">Esc</kbd>
         </div>
 
-        <div ref={listRef} className="overflow-y-auto pb-2" style={{ maxHeight: 360 }}>
+        <div ref={listRef} className="qs-list">
           {flat.length === 0 ? (
-            <div className="px-4 py-6 text-sm text-slate-500 dark:text-zinc-400">
+            <div className="qs-empty">
               {membersLoading || accountsLoading ? t('Searching…') : t('Nothing found')}
             </div>
           ) : groups.map((g) => (
             <div key={g.label}>
-              <div className="px-4 pt-2 pb-1 text-[11px] uppercase tracking-wide text-slate-400">{g.label}</div>
+              <div className="qs-group">{g.label}</div>
               {g.list.map((r) => {
                 rowIndex += 1;
                 const i = rowIndex;
@@ -734,43 +731,40 @@ const QuickSearch: React.FC = () => {
                     data-active={i === active}
                     onMouseMove={() => { if (activeRow?.id !== r.id) setActiveId(r.id); }}
                     onClick={() => choose(r)}
-                    className={`flex w-full cursor-pointer items-center gap-3 px-4 py-2 text-left ${i === active ? 'bg-indigo-50 dark:bg-zinc-800' : ''}`}
+                    className="qs-row"
                   >
-                    <span className="text-slate-500 dark:text-zinc-400">{r.icon}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-slate-800 dark:text-zinc-100">
+                    <span className="qs-icon">{r.icon}</span>
+                    <span className="qs-text">
+                      <span className="qs-title">
                         {r.kind === 'calc' ? r.title : <Highlight text={r.title} term={q} />}
                       </span>
-                      <span className="block truncate text-xs text-slate-400">{r.hint}</span>
+                      <span className="qs-hint">{r.hint}</span>
                     </span>
                     {i === active && (r.kind === 'member' || r.kind === 'account') && (
-                      <span className="flex shrink-0 items-center gap-1">
+                      <span className="qs-acts">
                         {actionsFor(r).map((a, k) => (
                           <button
                             key={a.label}
                             type="button"
                             onClick={(e) => { e.stopPropagation(); choose(r, k); }}
-                            className={`rounded border px-1.5 py-0.5 text-[11px] cursor-pointer ${k === actIdx
-                              ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-                              : 'border-slate-200 bg-transparent text-slate-500 dark:border-zinc-600 dark:text-zinc-400'}`}
+                            className={`qs-act${k === actIdx ? ' is-on' : ''}`}
                           >{a.label}</button>
                         ))}
                       </span>
                     )}
-                    {i !== active && i < 9 && <span className="shrink-0 text-[10px] text-slate-300 dark:text-zinc-600">Ctrl+{i + 1}</span>}
+                    {i !== active && i < 9 && <span className="qs-jump">Ctrl+{i + 1}</span>}
                     {r.kind !== 'calc' && (
                       <button
                         type="button"
                         title={r.pinned ? t('Unpin (Ctrl+D)') : t('Pin to favourites (Ctrl+D)')}
                         aria-label={r.pinned ? t('Unpin') : t('Pin to favourites')}
                         onClick={(e) => { e.stopPropagation(); togglePin(r); }}
-                        className="border-0 bg-transparent p-1 cursor-pointer"
-                        style={{ opacity: r.pinned || i === active ? 1 : 0 }}
+                        className={`qs-pin${r.pinned ? ' is-pinned' : ''}`}
                       >
-                        <Star size={14} className={r.pinned ? 'text-amber-500' : 'text-slate-400'} fill={r.pinned ? 'currentColor' : 'none'} />
+                        <Star size={14} fill={r.pinned ? 'currentColor' : 'none'} />
                       </button>
                     )}
-                    {i === active && <CornerDownLeft size={14} className="text-slate-400" />}
+                    {i === active && <CornerDownLeft size={14} />}
                   </div>
                 );
               })}
@@ -779,15 +773,15 @@ const QuickSearch: React.FC = () => {
         </div>
 
         {kova ? (
-          <div className="px-4 py-3 border-t border-slate-100 text-sm text-slate-700 dark:border-zinc-700 dark:text-zinc-200" style={{ maxHeight: 220, overflowY: 'auto' }}>
-            {!kova.answer ? <span className="text-slate-400">{t('Kova AI is thinking…')}</span>
+          <div className="qs-kova">
+            {!kova.answer ? <span className="qs-quiet">{t('Kova AI is thinking…')}</span>
               : kova.answer.kind === 'message' ? kova.answer.text
               : kova.answer.kind === 'guide' ? kova.answer.text.replace(/```mermaid[\s\S]*?```/g, '').replace(/\*\*/g, '').trim()
               : kova.answer.result.status === 'ok' ? (
                 <div>
                   <div className="font-medium">{kova.answer.result.title} · {kova.answer.result.totalRows} {t('row(s)')}</div>
-                  {kova.answer.result.rows.slice(0, 5).map((r, i) => <div key={i} className="truncate text-xs text-slate-500">{kova.answer && kova.answer.kind === 'result' && kova.answer.result.status === 'ok' ? kova.answer.result.columns.slice(0, 4).map((c) => String(r[c.key] ?? '')).join(' · ') : ''}</div>)}
-                  <button type="button" className="mt-1 text-xs text-emerald-600 cursor-pointer border-0 bg-transparent p-0" onClick={() => { try { localStorage.setItem('kova-pending-question', JSON.stringify({ q: kova.question, ts: Date.now() })); } catch { /* storage unavailable */ } openRoute('KOVA_AI'); }}>{t('Open the full result in Kova AI')}</button>
+                  {kova.answer.result.rows.slice(0, 5).map((r, i) => <div key={i} className="qs-kova-row">{kova.answer && kova.answer.kind === 'result' && kova.answer.result.status === 'ok' ? kova.answer.result.columns.slice(0, 4).map((c) => String(r[c.key] ?? '')).join(' · ') : ''}</div>)}
+                  <button type="button" className="qs-link" onClick={() => { try { localStorage.setItem('kova-pending-question', JSON.stringify({ q: kova.question, ts: Date.now() })); } catch { /* storage unavailable */ } openRoute('KOVA_AI'); }}>{t('Open the full result in Kova AI')}</button>
                 </div>
               )
               : kova.answer.result.status === 'needs_input' ? kova.answer.result.missing.map((m) => <div key={m.param}>{m.question}</div>)
@@ -795,8 +789,8 @@ const QuickSearch: React.FC = () => {
           </div>
         ) : null}
 
-        <div className="px-4 py-2 border-t border-slate-100 text-[11px] leading-snug text-slate-400 dark:border-zinc-700">
-          {note ? <div className="text-emerald-600 dark:text-emerald-400">{note}</div> : null}
+        <div className="qs-foot">
+          {note ? <div className="qs-note">{note}</div> : null}
           <div>{rowHint(activeRow)}</div>
           <div>{t('Tab completes · Ctrl+1–9 jumps · m: members · a: accounts · > commands · w: windows')}</div>
         </div>

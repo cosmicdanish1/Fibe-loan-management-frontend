@@ -1,8 +1,10 @@
-import React from 'react';
-import { Spin } from 'antd';
+import React, { useEffect } from 'react';
 import { useLicense } from './LicenseContext';
 import LicenseActivation from './LicenseActivation';
 import LicenseExpired from './LicenseExpired';
+import LicenseShell from './LicenseShell';
+import LoadingAnimation from '../loaders/LoadingAnimation';
+import { releaseStartup } from '../../services/startupGate';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -19,14 +21,14 @@ const LicenseGate: React.FC<Props> = ({ children }) => {
   const { t } = useTranslation();
   const { status, refresh } = useLicense();
 
+  // These screens need the user, so the intro must not wait for a dashboard that is not coming.
+  useEffect(() => { if (status === 'not_activated' || status === 'expired') releaseStartup(); }, [status]);
+
   if (status === 'checking') {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <Spin size="large" />
-          <p className="text-slate-400 text-sm">{t('Verifying license...')}</p>
-        </div>
-      </div>
+      <LicenseShell>
+        <LoadingAnimation height={120} label={t('Verifying license...')} />
+      </LicenseShell>
     );
   }
 

@@ -79,7 +79,7 @@ const EggHuntHost: React.FC = () => {
             Your profile now carries a golden glow.
           </p>
           <p style={{ fontSize: 12, opacity: 0.7, margin: '0 0 16px' }}>
-            With love, MD Danish Qureshi &amp; Akshay Kumar - The Kova Studio
+            With love, MD Danish Qureshi &amp; Akshay Kumar - Kova
           </p>
           <button type="button" className="aw-btn aw-btn-primary" onClick={() => setOpen(false)}>Thank you</button>
         </div>

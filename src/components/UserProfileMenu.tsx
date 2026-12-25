@@ -4,6 +4,7 @@ import { useAuth } from '../auth/context/AuthContext';
 import { NotificationBell } from './topbar/NotificationBell';
 import { useTranslation } from 'react-i18next';
 import { GOLD_GLOW_STYLE, useEggHunt } from '../utils/eggHunt';
+import './navigation/navbar.css';
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -44,7 +45,7 @@ export const UserProfileMenu: React.FC = () => {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="flex items-center gap-3">
+    <div className="app-nav flex items-center gap-2">
 
       {/* ────── NOTIFICATIONS ────── */}
       <NotificationBell />
@@ -53,28 +54,31 @@ export const UserProfileMenu: React.FC = () => {
       <div className="relative" ref={profileRef} data-tour="profile-menu">
         <button
           onClick={() => setProfileOpen(v => !v)}
-          className="flex items-center gap-2 px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-all duration-200"
+          type="button"
+          className="nav-profile"
+          aria-haspopup="true"
+          aria-expanded={profileOpen}
         >
           <div
-            className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold text-sm shrink-0"
+            className="nav-avatar"
             style={eggs.completed ? GOLD_GLOW_STYLE : undefined}
             title={eggs.completed ? 'Easter-egg hunter' : undefined}
           >
             {user.username?.charAt(0).toUpperCase() ?? 'U'}
           </div>
-          <span className="font-medium text-sm hidden sm:block">{user.username}</span>
-          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${profileOpen ? 'rotate-180' : ''}`} />
+          <span className="hidden sm:block">{user.username}</span>
+          <ChevronDown size={16} aria-hidden />
         </button>
 
         {profileOpen && (
-          <div className="absolute right-0 mt-2 w-56 bg-white border border-gray-200 rounded-lg shadow-lg py-2 z-[200]">
-            <div className="px-4 py-3 border-b border-gray-100">
-              <p className="text-sm font-semibold text-gray-900">{user.username}</p>
-              <p className="text-xs text-gray-500 mt-0.5">{user.email ?? t('{{1}}@trust.in', { 1: user.username })}</p>
-              {user.role && <p className="text-xs text-blue-600 mt-1 font-medium">{t('Role:')} {user.role}</p>}
+          <div className="nav-drop nav-profile-drop menu-drop is-right">
+            <div className="nav-who">
+              <p className="nav-who-name">{user.username}</p>
+              <p>{user.email ?? t('{{1}}@trust.in', { 1: user.username })}</p>
+              {user.role && <p>{t('Role:')} {user.role}</p>}
             </div>
 
-            <div className="py-1">
+            <div>
               <button
                 onClick={() => {
                   setProfileOpen(false);
@@ -84,22 +88,23 @@ export const UserProfileMenu: React.FC = () => {
                     window.location.hash = '#/my-profile';
                   }
                 }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                type="button" className="nav-item"
               >
                 <User className="w-4 h-4" /> {t('My Profile')}
               </button>
               <button
                 onClick={() => { setProfileOpen(false); window.electronAPI?.openNewWindow?.('/change-password'); }}
-                className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                type="button" className="nav-item"
               >
                 <Settings className="w-4 h-4" /> {t('Change Password')}
               </button>
             </div>
 
-            <div className="border-t border-gray-100 pt-1">
+            <div className="nav-sep" />
+            <div>
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                type="button" className="nav-item is-danger"
               >
                 <LogOut className="w-4 h-4" /> {t('Logout')}
               </button>

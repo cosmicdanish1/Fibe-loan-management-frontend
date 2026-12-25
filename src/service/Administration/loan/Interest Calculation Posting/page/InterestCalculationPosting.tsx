@@ -1,5 +1,6 @@
 import React from 'react';
-import { Select, DatePicker } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import {
   Calculator, FileText, Send, RefreshCw, Search, RotateCcw, TrendingUp, Database, X,
 } from 'lucide-react';

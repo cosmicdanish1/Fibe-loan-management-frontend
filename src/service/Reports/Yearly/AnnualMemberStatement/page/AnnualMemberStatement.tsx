@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { isFailure, toastError } from '@/utils/dialog';
 import { FileText, Printer, Search, RotateCcw, Building } from 'lucide-react';
 import dayjs from 'dayjs';
-import { DatePicker } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { useWorkingReportDate } from '../../../../../hooks/useWorkingReportDate';
 import { branchLabel, divisionNames, branchesOf, pickDivision, pickBranch, type OfficeRef } from '../../MembersList/VotersWithdrawalList/utils/officeModel';
 import { apiService } from '../../../../../services/api';

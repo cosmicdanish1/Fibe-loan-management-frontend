@@ -41,4 +41,23 @@ describe('Loan Nil Certificate window', () => {
     expect(screen.queryByText(/has no outstanding loan balance/)).toBeNull();
     expect(screen.getByText('No Certificate')).toBeInTheDocument();
   });
+
+  // ES-1263: shared colours on screen, dark on white on paper
+  it('shows no fixed colours on screen', async () => {
+    api.get.mockResolvedValue({ success: true, data: { memberNo: '610031568', memberName: 'Mr KRISHNA RAO', isNil: true, outstandingLoans: [] } });
+    await generate('610031568');
+    await waitFor(() => expect(document.querySelector('.certificate-border')).not.toBeNull());
+    expect(document.querySelector('.certificate-border')!.outerHTML).not.toMatch(/(slate|emerald|red)-\d|bg-white/);
+  });
+
+  it('prints with its own plain styles: nothing from the screen theme goes with it', async () => {
+    api.get.mockResolvedValue({ success: true, data: { memberNo: '610031568', memberName: 'Mr KRISHNA RAO', isNil: true, outstandingLoans: [] } });
+    await generate('610031568');
+    await waitFor(() => expect(document.querySelector('.certificate-border')).not.toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: /Print/ }));
+    const paper = document.querySelector('iframe')!.contentDocument!;
+    expect(paper.body.textContent).toContain('Mr KRISHNA RAO');
+    expect(paper.documentElement.outerHTML).not.toContain('--aw-');
+    expect(paper.querySelector('[style]')).toBeNull();
+  });
 });

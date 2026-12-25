@@ -15,9 +15,11 @@ import { startReportTextSizeSync } from '../components/reports/views/reportTextS
 
 
 // Lazy load pages
+const loadDashboard = () => import('../pages/dashboard/Dashboard');
+const loadMainLayout = () => import('../components/layout/MainLayout');
 const LoginPage = lazy(() => import('../pages/LoginPage'));
-const Dashboard = lazy(() => import('../pages/dashboard/Dashboard'));
-const MainLayout = lazy(() => import('../components/layout/MainLayout'));
+const Dashboard = lazy(loadDashboard);
+const MainLayout = lazy(loadMainLayout);
 
 // Lazy load administration components
 const LoanApplication = lazy(() => import('../service/Administration/loan/Loan Application/page/LoanApplication'));
@@ -34,23 +36,19 @@ const HeadOpeningBalance = lazy(() => import('../service/Administration/HeadOpen
 
 const NotFound = lazy(() => import('../components/NotFound'));
 
-// Tells the desktop shell the screen's code has loaded and drawn, so the (hidden) window can be shown
-// at once with a very short fade instead of showing an empty frame with a loading bar.
-// It sits inside the same Suspense boundary as the routes, so its effect only runs after they resolve.
-const WindowReadySignal: React.FC = () => {
-  useEffect(() => {
-    // no requestAnimationFrame: a hidden window does not run animation frames
-    (window as any).electronAPI?.signalContentReady?.();
-  }, []);
-  return null;
-};
-
 // Loading component
 // The main window sits behind the intro shutter, so it shows no loader of its own.
 const isMainWindowHash = () => {
   const h = window.location.hash;
   return h === '' || h === '#/' || h === '#/dashboard';
 };
+
+// Fetch the dashboard's code straight away in the main window, while the license and the session are still being
+// checked, instead of one file after the other. A failure here is ignored: the lazy import above reports it.
+if (isMainWindowHash()) {
+  loadMainLayout().catch(() => undefined);
+  loadDashboard().catch(() => undefined);
+}
 
 const Loading = () => isMainWindowHash() ? null : (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
@@ -306,6 +304,11 @@ const App: React.FC = () => {
     }).catch(() => setConfigState('configured')); // fail-safe: let the app open
   }, []);
 
+  // index.html paints the intro's background colour until React has something of its own to show.
+  useEffect(() => {
+    if (configState !== 'checking') document.documentElement.style.removeProperty('background');
+  }, [configState]);
+
   if (configState === 'checking') return <Loading />;
   if (configState === 'unconfigured') return <ServerSetup />;
 
@@ -525,7 +528,6 @@ const App: React.FC = () => {
                   <Route path="*" element={<NotFound />} />
                 </Route>
               </Routes>
-              <WindowReadySignal />
             </Suspense>
           </Router>
             </ThemeProvider>

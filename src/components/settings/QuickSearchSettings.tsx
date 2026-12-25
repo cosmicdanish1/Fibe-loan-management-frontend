@@ -103,7 +103,7 @@ export const QuickSearchSettings: React.FC<{ accent: string }> = ({ accent }) =>
       className="relative shrink-0 border-0 cursor-pointer"
       style={{ width: 42, height: 24, borderRadius: 12, background: on ? accent : S.border, opacity: disabled ? 0.5 : 1 }}
     >
-      <span className="absolute block rounded-full" style={{ top: 3, left: on ? 21 : 3, width: 18, height: 18, background: '#fff', transition: 'left .15s' }} />
+      <span className="absolute block rounded-full" style={{ top: 3, left: 3, transform: on ? 'translateX(18px)' : 'none', width: 18, height: 18, background: '#fff', transition: 'transform .22s var(--aw-ease)' }} />
     </button>
   );
 
@@ -139,7 +139,7 @@ export const QuickSearchSettings: React.FC<{ accent: string }> = ({ accent }) =>
           className="relative shrink-0 border-0 cursor-pointer"
           style={{ width: 42, height: 24, borderRadius: 12, background: cfg.enabled ? accent : S.border }}
         >
-          <span className="absolute block rounded-full" style={{ top: 3, left: cfg.enabled ? 21 : 3, width: 18, height: 18, background: '#fff', transition: 'left .15s' }} />
+          <span className="absolute block rounded-full" style={{ top: 3, left: 3, transform: cfg.enabled ? 'translateX(18px)' : 'none', width: 18, height: 18, background: '#fff', transition: 'transform .22s var(--aw-ease)' }} />
         </button>
       </div>
 

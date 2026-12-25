@@ -61,3 +61,17 @@ export async function copyText(text: string): Promise<boolean> {
     }
   }
 }
+
+/** ES-530: print a plain-text statement on its own page, in the monospace letter style of the society's prints. */
+export function printText(title: string, text: string): void {
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none;';
+  document.body.appendChild(iframe);
+  const doc = iframe.contentDocument;
+  if (!doc) { document.body.removeChild(iframe); return; }
+  doc.open();
+  doc.write(`<!DOCTYPE html><html><head><title>${esc(title)}</title><style>@page{size:A4 portrait;margin:12mm}body{margin:0;background:#fff;color:#000}pre{font-family:'Courier New',Courier,monospace;font-size:9pt;white-space:pre-wrap;margin:0}</style></head><body><pre>${esc(text)}\n\nWhat-if figures only. Nothing was saved or posted.\nPrinted: ${esc(new Date().toLocaleString('en-IN'))}</pre></body></html>`);
+  doc.close();
+  setTimeout(() => { iframe.contentWindow?.focus(); iframe.contentWindow?.print(); setTimeout(() => iframe.remove(), 60000); }, 150);
+}

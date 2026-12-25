@@ -8,7 +8,8 @@ import {
   Calendar,
   BookOpen,
 } from 'lucide-react';
-import { DatePicker, Select, message } from 'antd';
+import { Select, message } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { apiService } from '../../../../services/api';
 import dayjs, { Dayjs } from 'dayjs';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';

@@ -1,7 +1,8 @@
 // components/LoanPaymentForm.tsx
 
 import React from 'react';
-import { Select, DatePicker } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import AwDialog from '@/components/shared/kit/AwDialog';
 import LoanSanctionPanel from '../../LoanSanction/components/LoanSanctionPanel';
 import {

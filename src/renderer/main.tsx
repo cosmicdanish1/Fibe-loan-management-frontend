@@ -45,7 +45,6 @@ analyticsMonitoring.initialize().catch(error => {
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 import { store, persistor } from '../store';
-import { Spin } from 'antd';
 import { languageReady } from '../i18n';
 
 // The saved language is loaded first, then the app code is imported, so text
@@ -56,14 +55,8 @@ void languageReady.then(async () => {
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <Provider store={store}>
-        <PersistGate
-          loading={
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-              <Spin size="large" />
-            </div>
-          }
-          persistor={persistor}
-        >
+        {/* Reading the saved look takes a few milliseconds: a spinner here would only flash. */}
+        <PersistGate loading={null} persistor={persistor}>
           <StyleProvider hashPriority="high">
             <App />
           </StyleProvider>

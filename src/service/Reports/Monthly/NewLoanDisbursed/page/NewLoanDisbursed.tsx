@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { DatePicker, Select } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { Printer, FileDown, Settings, RefreshCw, FileText, Search } from 'lucide-react';
 import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
 import dayjs from 'dayjs';
@@ -202,8 +203,9 @@ const NewLoanDisbursed: React.FC = () => {
         }));
         setData(formattedData);
       } else {
+        // ES-472: a failed load is not "no data"
         setData([]);
-        await showDialog('warning', 'No Data', 'No loan disbursement data found');
+        reportFail('Failed to load loan disbursement data');
       }
     } catch (error) {
       console.error('Error fetching loan data:', error);

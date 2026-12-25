@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { isFailure, notifyError } from '@/utils/dialog';
-import { DatePicker, message } from 'antd';
+import { message } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { Printer, Search, RotateCcw, Briefcase, User, Calendar } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';

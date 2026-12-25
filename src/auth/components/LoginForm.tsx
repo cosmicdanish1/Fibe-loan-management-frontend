@@ -253,7 +253,7 @@ const LoginForm: React.FC = () => {
       </div>
 
       <div className="aw-footer">
-        <span>{credits ? 'Made with love by MD Danish Qureshi & Akshay Kumar - The Kova Studio. Riddle: luck visits the day that closes, once in forty.' : specialDayGreeting() || (appVersion ? t('Version {{1}}', { 1: appVersion }) : '')}</span>
+        <span>{credits ? 'Made with love by MD Danish Qureshi & Akshay Kumar - Kova. Riddle: luck visits the day that closes, once in forty.' : specialDayGreeting() || (appVersion ? t('Version {{1}}', { 1: appVersion }) : '')}</span>
       </div>
 
       {success && (

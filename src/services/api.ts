@@ -1000,12 +1000,6 @@ class ApiService {
     return this.request('/utilities');
   }
 
-  async searchGlobal(query: string, entityType?: string): Promise<ApiResponse> {
-    const params = new URLSearchParams({ query });
-    if (entityType) params.append('entityType', entityType);
-    return this.request(`/utilities/search?${params.toString()}`);
-  }
-
   /** The date a window will put on its entries now: its Date setting (Day End > Date settings), the working date by default */
   async getPostingDate(windowKey: string): Promise<ApiResponse<{ date: string; mode: 'WORKING' | 'SYSTEM' }>> {
     return this.request<{ date: string; mode: 'WORKING' | 'SYSTEM' }>(`/utilities/posting-date?window=${encodeURIComponent(windowKey)}`);

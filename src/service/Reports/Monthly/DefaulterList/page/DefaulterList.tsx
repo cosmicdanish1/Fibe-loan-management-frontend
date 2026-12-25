@@ -10,7 +10,7 @@ import { useReportViews } from '../../../../../components/reports/views/reportVi
 import '../../../../../components/reports/views/proViews.css';
 import { useDefaulterSpec, ProBento, ProTerm, ProEd } from '../views/defaulterPro';
 import { useReportFailure } from '@/components/reports/views/useReportFailure';
-import { showDialog3 as showDialog, notifyError } from '@/utils/dialog';
+import { showDialog3 as showDialog } from '@/utils/dialog';
 
 interface DefaulterRecord {
   key: string;
@@ -192,7 +192,7 @@ const DefaulterList: React.FC = () => {
         setData([]);
         setTotalCount(0);
         // a failed load is not "no data": say why it failed (ES-467 / ES-472)
-        if (!response.success) await notifyError(response, 'load the defaulter list');
+        if (!response.success) reportFail('Failed to load defaulter list');
         else await showDialog('warning', 'No Data', 'No defaulter data found');
       }
     } catch (error) {

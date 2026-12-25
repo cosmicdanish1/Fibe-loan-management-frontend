@@ -83,6 +83,7 @@ export const useDayend = (): UseDayendReturn => {
         dayendFlag: raw.dayendFlag || 'N',
         noWorkingDateSet: Boolean(raw.noWorkingDateSet),
         reconciliation: raw.reconciliation || undefined,
+        pendingVouchers: { count: Number(raw.pendingVouchers?.count ?? 0), sample: (raw.pendingVouchers?.sample ?? []).map((v: any) => String(v?.voucherNumber ?? v?.voucherNo ?? v)) },
       };
 
       return data;
@@ -179,7 +180,7 @@ export const useDayend = (): UseDayendReturn => {
   }, []);
 
   // Process dayend
-  const processDayend = useCallback(async (nextWorkingDate?: string): Promise<void> => {
+  const processDayend = useCallback(async (nextWorkingDate?: string, confirmPendingVouchers?: boolean): Promise<void> => {
     try {
       setIsProcessing(true);
       setError(null);
@@ -189,6 +190,7 @@ export const useDayend = (): UseDayendReturn => {
       const response = await apiService.post('/admin/day-end/initiate', {
         processDate: dayendData.date,
         nextWorkingDate,
+        ...(confirmPendingVouchers ? { confirmPendingVouchers: true } : {}), // ES-1014
       });
 
       if (!response.success) {

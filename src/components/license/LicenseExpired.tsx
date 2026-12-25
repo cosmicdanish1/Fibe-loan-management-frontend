@@ -2,62 +2,46 @@ import React from 'react';
 import { ShieldOff, Phone, Mail } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLicense } from './LicenseContext';
+import LicenseShell from './LicenseShell';
 import { GuestSupportButton } from '../../features/guestSupport/GuestSupport';
 
 const LicenseExpired: React.FC = () => {
   const { t } = useTranslation();
   const { message, serverId } = useLicense();
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-950 via-slate-900 to-slate-900 flex items-center justify-center p-6">
-      <div className="w-full max-w-md text-center">
-        {/* Icon */}
-        <div className="inline-flex items-center justify-center w-24 h-24 bg-red-500/10 border border-red-500/30 rounded-full mb-8">
-          <ShieldOff size={48} className="text-red-400" />
-        </div>
-
-        {/* Title */}
-        <h1 className="text-3xl font-black text-white mb-3">{t('License Expired')}</h1>
-        <p className="text-red-300 text-base mb-2">
-          {t('Your software license has expired and the grace period has ended.')}
-        </p>
-        <p className="text-slate-400 text-sm mb-6">
-          {t('Access to Fibe Loan Management has been locked. Please contact your administrator to renew your license.')}
-        </p>
-        {message && <p className="text-amber-300 text-xs mb-4">{message}</p>}
-        {serverId && (
-          <p className="text-slate-400 text-xs mb-6">
-            {t('Server ID')}: <span className="font-mono text-white">{serverId}</span>
+    <LicenseShell>
+      <div className="login-brand aw-fade-in">
+        <span className="aw-card-icon" style={{ width: 64, height: 64, borderRadius: 20, color: 'var(--aw-danger)', background: 'color-mix(in srgb, var(--aw-danger) 10%, var(--aw-surface))' }}>
+          <ShieldOff size={30} />
+        </span>
+        <div style={{ maxWidth: 420 }}>
+          <h1 className="login-name">{t('License Expired')}</h1>
+          <p className="login-tag" style={{ marginTop: 8, color: 'var(--aw-danger)' }}>
+            {t('Your software license has expired and the grace period has ended.')}
           </p>
-        )}
-
-        {/* Contact Card */}
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-6 space-y-4">
-          <h3 className="text-white font-bold text-sm uppercase tracking-widest mb-4">
-            {t('Contact Support')}
-          </h3>
-          <div className="flex items-center gap-3 text-slate-300 text-sm">
-            <div className="w-8 h-8 bg-indigo-500/20 rounded-lg flex items-center justify-center">
-              <Phone size={14} className="text-indigo-400" />
-            </div>
-            <span>{t('Contact your software vendor')}</span>
-          </div>
-          <div className="flex items-center gap-3 text-slate-300 text-sm">
-            <div className="w-8 h-8 bg-indigo-500/20 rounded-lg flex items-center justify-center">
-              <Mail size={14} className="text-indigo-400" />
-            </div>
-            <span>{t('Request a new license key')}</span>
-          </div>
+          <p className="aw-desc" style={{ marginTop: 6 }}>
+            {t('Access to Fibe Loan Management has been locked. Please contact your administrator to renew your license.')}
+          </p>
         </div>
-
-        <div className="mt-5">
-          <GuestSupportButton defaultSituation="LICENSE" className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold border-0 cursor-pointer" />
-        </div>
-
-        <p className="text-slate-600 text-xs mt-8">
-          {t('The Kova Studio - LMS')}
-        </p>
       </div>
-    </div>
+
+      <section className="aw-card login-card aw-fade-in">
+        {message && <div className="aw-alert aw-alert-warning" role="status" style={{ marginBottom: 0 }}><div>{message}</div></div>}
+        <h2 className="aw-card-title">{t('Contact Support')}</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className="aw-card-icon"><Phone size={14} /></span>
+          <span>{t('Contact your software vendor')}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className="aw-card-icon"><Mail size={14} /></span>
+          <span>{t('Request a new license key')}</span>
+        </div>
+        {serverId && <p className="aw-meta" style={{ margin: 0 }}>{t('Server ID')}: <span className="font-mono aw-strong">{serverId}</span></p>}
+        <GuestSupportButton defaultSituation="LICENSE" className="aw-btn aw-btn-primary" />
+      </section>
+
+      <p className="aw-meta" style={{ margin: 0 }}>{t('Kova - LMS')}</p>
+    </LicenseShell>
   );
 };
 

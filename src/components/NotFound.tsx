@@ -1,8 +1,6 @@
-
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Result, Button, Typography } from 'antd';
-import { WarningOutlined } from '@ant-design/icons';
+import { MapPinOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { reportEgg } from '../utils/eggHunt';
 
@@ -20,30 +18,27 @@ const NotFound: React.FC = () => {
     }, [location]);
 
     return (
-        <div className="h-screen flex items-center justify-center bg-gray-50">
-            <Result
-                status="404"
-                icon={<WarningOutlined className="text-red-500" />}
-                title={t('Page Not Found')}
-                subTitle={
-                    <div className="text-left max-w-md mx-auto bg-gray-100 p-4 rounded mt-4">
-                        <Typography.Text type="danger" strong>{t('Routing Error Details:')}</Typography.Text>
-                        <div className="mt-2 text-xs font-mono text-gray-700">
-                            <p><strong>{t('Path:')}</strong> {location.pathname}</p>
-                            <p><strong>{t('Status:')}</strong> {t('Route not defined in App.tsx')}</p>
-                            <p className="mt-2">{t('Please check if the route exists in')} <code>{t('App.tsx')}</code> {t('and matches the menu configuration.')}</p>
-                            {/* Easter egg #4 */}
-                            <p className="mt-3 italic text-gray-500">Lost? We were too, once. Then we built this. - The Kova Studio</p>
-                            <p className="mt-1 italic text-gray-500">Riddle: hold everything at once where the company signs its name; the ink is hiding.</p>
-                        </div>
-                    </div>
-                }
-                extra={
-                    <Button type="primary" onClick={() => window.close()}>
+        <div className="app-window">
+            <div className="aw-content" style={{ display: 'flex', flex: 1, overflow: 'auto' }}>
+                <section className="aw-card aw-fade-in" style={{ width: '100%', maxWidth: 440, margin: 'auto', padding: 'calc(var(--aw-pad) * 1.7)', textAlign: 'center' }}>
+                    <span className="aw-card-icon" style={{ width: 52, height: 52, borderRadius: 16, margin: '0 auto' }}><MapPinOff size={24} /></span>
+                    <h1 className="aw-title" style={{ marginTop: 14 }}>{t('Page Not Found')}</h1>
+                    <p className="aw-desc" style={{ marginTop: 6 }}>
+                        {t('This window could not be opened. Close it and try again from the menu. If it happens again, contact support and give them the path below.')}
+                    </p>
+                    <p className="aw-panel aw-meta" style={{ margin: '14px 0 0', overflowWrap: 'anywhere' }}>
+                        {t('Path:')} <span className="font-mono aw-strong">{location.pathname}</span>
+                    </p>
+                    <button type="button" className="aw-btn aw-btn-primary" style={{ marginTop: 16 }} onClick={() => window.close()}>
                         {t('Close Window')}
-                    </Button>
-                }
-            />
+                    </button>
+                    {/* Easter egg #4 */}
+                    <div className="aw-meta" style={{ marginTop: 18, fontStyle: 'italic', fontWeight: 400 }}>
+                        <p style={{ margin: 0 }}>Lost? We were too, once. Then we built this. - Kova</p>
+                        <p style={{ margin: '4px 0 0' }}>Riddle: hold everything at once where the company signs its name; the ink is hiding.</p>
+                    </div>
+                </section>
+            </div>
         </div>
     );
 };

@@ -15,6 +15,8 @@ export interface CashFigures { opening: number; receipts: number; payments: numb
     journalVouchers?: number;
     dayendFlag?: string;
     noWorkingDateSet?: boolean;
+    /** ES-1014: vouchers of the open day that were never passed; closing leaves them unposted on the closed day */
+    pendingVouchers?: { count: number; sample: string[] };
   }
   
   export interface DayendDisplayProps {
@@ -38,7 +40,7 @@ export interface CashFigures { opening: number; receipts: number; payments: numb
     isProcessing: boolean;
     isLoading: boolean;
     error: string | null;
-    processDayend: (nextWorkingDate?: string) => Promise<void>;
+    processDayend: (nextWorkingDate?: string, confirmPendingVouchers?: boolean) => Promise<void>;
     refreshData: () => Promise<void>;
     formatAmount: (amount: number) => string;
     formatDate: (date: string) => string;

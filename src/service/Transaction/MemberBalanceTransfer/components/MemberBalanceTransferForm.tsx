@@ -1,7 +1,8 @@
 // Member Balance Transfer: header with crumb and status chip, the transfer parameters on the left, the result on the right.
 // Direction: exact, careful, calm. The one signature detail is the balance check: taken from members = to credit head + to excess head.
 import React from 'react';
-import { Select, DatePicker } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { RotateCcw, Zap, Send, X, Search, Check, TriangleAlert } from 'lucide-react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';

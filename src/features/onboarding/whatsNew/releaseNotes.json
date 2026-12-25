@@ -2,6 +2,45 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.39.0",
+      "date": "2026-12-25",
+      "title": "Smoother start-up, new look for more screens, safer Day-End",
+      "new": [
+        "Day End window: when vouchers of the day are not passed yet, they are now listed before closing, and the day closes only after you tick \"Close the day anyway\".",
+        "Print Members Demand List window: new \"Show list\" or \"Print\" button. The list can be read on screen before printing.",
+        "Society Calculator window: new Print button for the calculation statement, including Loan EMI and early closure."
+      ],
+      "improved": [
+        "Start-up: the opening animation now stays until the dashboard cards have loaded, so you no longer land on a half-empty screen. A click, Esc, Enter or Space still skips it.",
+        "All windows: opening, closing, menus and switches move more smoothly. Settings, Animations, Off still switches movement off.",
+        "Top menu, profile menu and Exit question: new look, same actions.",
+        "Quick Search (Ctrl+Space): new look.",
+        "License activation, license expired and license check screens: new look that follows your colour and dark mode settings.",
+        "User search in Create / Modify Users: new look, with the whole user list read from the server.",
+        "Loan Nil Certificate window: new certificate look, readable in dark mode and printed dark on white.",
+        "Page Not Found: new screen with plain wording.",
+        "Company name is now shown as Kova on the main screen, About, the Exit window, Communication Center, the license screens and the window title."
+      ],
+      "fixed": [
+        "Print Members Demand List, Updation Ledger Posting and Receipt windows: they now start on the month of the Day-End working date instead of a fixed month or the computer clock. (ES-972, ES-1007)",
+        "Print Members Demand List window: the year list stopped at 2026. It now follows the calendar, and a server failure shows an error message.",
+        "Defaulter List, Member Loan Ledger, New Loan Disbursed, Member Ledger, Voters and Withdrawal List, P&L and Balance Sheet, and Yearly Member Statement: a report that could not be loaded now says so instead of looking like there is no data. (ES-472)",
+        "Logout User and Find windows: when the server cannot be reached you now see a clear message, not \"0 live\" or \"Failed to fetch\". (ES-473)",
+        "Date boxes: a date before 1950 or after 2100 can no longer be picked or typed. (ES-474)",
+        "Loan Early Closure window: the success message stays on screen after a loan is closed. (ES-815)",
+        "Settings, Appearance: the look saved on the server is now read and applied correctly. (ES-668)",
+        "User search: pressing Enter while still typing could pick a user from an older list. It now searches what you typed first. (ES-1261)",
+        "Server, receipt voucher on a loan head: it now pays the loan itself, not only the member balance and ledger, and Reverse takes it back. (ES-551)",
+        "Server, loan repayment: the last passed repayment of a loan can now be reversed; it returns to Past Transaction. (ES-558)",
+        "Server, demand import: importing no longer marks the RD/CD instalment as paid; it is recorded when the month is posted or a demand receipt is passed. (ES-834)",
+        "Server, loan consolidation: an old EMI still deducted by payroll after consolidation is now kept as a credit. (ES-1048)",
+        "Server, loan case search: a case number used by more than one member now asks for the member instead of showing nothing or a guessed loan. (ES-906)",
+        "Server, member save: the Aadhaar, PAN and mobile duplicate check is repeated at the moment of saving. (ES-1293)",
+        "Server, bulk RD/CD charge: money locked for a Loan Against RD can no longer be taken. (ES-1105)",
+        "Server, RD/CD year closing: it is now allowed only once the financial year has ended."
+      ]
+    },
+    {
       "version": "1.38.1",
       "date": "2026-12-24",
       "title": "Ask button in seven more windows",
@@ -84,7 +123,7 @@
         "Dashboard: every card keeps its last answer and refreshes itself quietly when you return to the window or when its data gets old, so cards appear instantly; a saved change elsewhere in the app refreshes the matching cards.",
         "Dashboard cards (summary, analytics and more widgets, Notice Board, Society Calendar): colours and ring charts redesigned to use one accent in steps of strength; Notice Board checks for new notices every couple of minutes.",
         "Navigation menu: Demand Print Order, Certificate Parameter Setting and Passbook parameter setting are hidden for now until the printing windows use the saved layouts (ES-967).",
-        "Company name changed to The Kova Studio on the main screen, About, Exit, Communication Center, licence screens and the window title.",
+        "Company name changed to Kova on the main screen, About, Exit, Communication Center, licence screens and the window title.",
         "Logs: Kova AI questions and answers are no longer written to the log (only that a call happened), and bank account, card, phone and Authorization values are hidden in logs (ES-1155, ES-1202)."
       ],
       "fixed": []

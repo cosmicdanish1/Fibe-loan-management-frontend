@@ -10,6 +10,9 @@ import {
 } from '../interface/PrintMembersDemandListInterfaces';
 import { useTranslation } from 'react-i18next';
 import { showDialog4 as showDialog } from '@/utils/dialog';
+import { fetchWorkingDay, workingBaseDate } from '@/hooks/useWorkingDay';
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 // BUG FIX: removed 'message' from antd — silently fails in Electron renderer windows.
 // All notifications now use window.electronAPI?.showMessageBox (native OS dialog).
@@ -120,7 +123,22 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
             .catch(err => console.error('[PrintMembersDemandList] Failed to load branches:', err));
     }, []);
 
+    const [busy, setBusy] = useState<'print' | 'export' | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+
+    // ES-972: the window opens on the month of the Day-End working date, unless the person already chose one
+    useEffect(() => {
+        let alive = true;
+        fetchWorkingDay().then(day => {
+            if (!alive || !day) return;
+            const month = MONTHS[Number(day.slice(5, 7)) - 1] as string;
+            setFormData(prev => (prev.division ? prev : { ...prev, month, year: day.slice(0, 4) }));
+        });
+        return () => { alive = false; };
+    }, []);
+
     const updateField = useCallback((field: keyof DemandPrintFormData, value: any) => {
+        setPreview(null); // the list on screen belongs to the old choice
         setFormData(prev => ({ ...prev, [field]: value }));
     }, []);
 
@@ -141,27 +159,35 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
     const handlePrint = useCallback(async () => {
         if (!(await validateForm())) return;
 
+        setBusy('print');
         try {
             const response = await apiService.getMembersDemandList(formData);
+            if (!response.success) throw new Error(response.message || response.error || 'The server did not answer.');
 
-            if (response.success && response.data && response.data.length > 0) {
-                printText(buildDemandListText(response.data, formData));
+            if (response.data && response.data.length > 0) {
+                const text = buildDemandListText(response.data, formData);
+                setPreview(text);
+                if (formData.outputType === 'Printer') printText(text);
             } else {
                 await showDialog('info', 'electron-react-ts', t('No Records Found'), t('No demand records found for {{1}} — {{2}} {{3}}.', { 1: formData.division, 2: formData.month, 3: formData.year }));
             }
         } catch (error: any) {
             console.error(error);
             await showDialog('error', 'electron-react-ts', t('Report Generation Failed'), t('Could not generate the demand list. Technical: {{1}}', { 1: error.message }));
+        } finally {
+            setBusy(null);
         }
     }, [formData]);
 
     const handleExport = useCallback(async () => {
         if (!(await validateForm())) return;
 
+        setBusy('export');
         try {
             const response = await apiService.getMembersDemandList(formData);
+            if (!response.success) throw new Error(response.message || response.error || 'The server did not answer.');
 
-            if (response.success && response.data && response.data.length > 0) {
+            if (response.data && response.data.length > 0) {
                 downloadCsv(response.data, formData);
             } else {
                 await showDialog('info', 'electron-react-ts', t('No Data to Export'), t('No demand records found for {{1}} — {{2}} {{3}}.', { 1: formData.division, 2: formData.month, 3: formData.year }));
@@ -169,15 +195,19 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
         } catch (error: any) {
             console.error(error);
             await showDialog('error', 'electron-react-ts', t('Export Failed'), t('Could not export the demand list. Technical: {{1}}', { 1: error.message }));
+        } finally {
+            setBusy(null);
         }
     }, [formData]);
 
     const handleReset = useCallback(() => {
+        const day = workingBaseDate();
+        setPreview(null);
         setFormData({
             division: '',
             branch: '',
-            month: 'APR',
-            year: new Date().getFullYear().toString(),
+            month: MONTHS[day.getMonth()] as string,
+            year: String(day.getFullYear()),
             sortBy: 'Member No.',
             outputType: 'Screen',
             printBalance: false,
@@ -197,6 +227,8 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
         updateField,
         handlePrint,
         handleExport,
+        busy,
+        preview,
         handleReset,
         handleExit,
         divisions,

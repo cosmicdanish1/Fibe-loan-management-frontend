@@ -99,7 +99,7 @@ const FEATURES = [
 ];
 
 const COMPANY = [
-  { label: tLabel('Legal name'), value: 'The Kova Studio' },
+  { label: tLabel('Legal name'), value: 'Kova' },
   { label: tLabel('Established'), value: '2025' },
   { label: tLabel('Location'), value: 'India' },
   { label: tLabel('Industry'), value: 'Financial Technology' },
@@ -193,7 +193,7 @@ const About: React.FC = () => {
           <section className="aw-card">
             <div className="aw-card-head">
               <span className="aw-card-icon"><Info size={14} /></span>
-              <h2 className="aw-card-title">{t('The Kova Studio')}</h2>
+              <h2 className="aw-card-title">{t('Kova')}</h2>
               <span className="aw-meta" style={{ marginLeft: 'auto' }}>{t('Financial Technology · India')}</span>
             </div>
             <p className="aw-strong">{t('Lending infrastructure for cooperative societies — members, ledgers and compliance in one desktop workspace.')}</p>
@@ -294,13 +294,13 @@ const About: React.FC = () => {
       </div>
 
       <div className="aw-footer">
-        <span>© {new Date().getFullYear()} {t('The Kova Studio · All rights reserved')}</span>
+        <span>© {new Date().getFullYear()} {t('Kova · All rights reserved')}</span>
         <span>{t('About')}</span>
       </div>
       {/* Easter egg #5: invisible until the text is selected (Ctrl+A) */}
       <style>{'.kova-egg::selection{color:#fff;background:#0a84ff}'}</style>
       <div aria-hidden="true" style={{ padding: '2px 16px', fontSize: 11, color: 'transparent', userSelect: 'text' }}>
-        <span ref={eggRef} className="kova-egg" style={{ color: 'transparent' }}>This was our first application to reach production. Made with love by MD Danish Qureshi &amp; Akshay Kumar - The Kova Studio. Riddle: ask the box that knows every window for the ones who built them; say a name.</span>
+        <span ref={eggRef} className="kova-egg" style={{ color: 'transparent' }}>This was our first application to reach production. Made with love by MD Danish Qureshi &amp; Akshay Kumar - Kova. Riddle: ask the box that knows every window for the ones who built them; say a name.</span>
       </div>
 
       <AwDialog open={!!(modal && modalData)} title={modalData?.title ?? ''} onClose={() => setModal(null)} icon={<Info size={14} />} maxWidth="30rem" compact>

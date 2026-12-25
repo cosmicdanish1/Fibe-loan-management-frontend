@@ -9,7 +9,19 @@
     <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/png" href="/src/assets/fibe-logo.png" />
-    <title>The Kova Studio - LMS</title>
+    <title>Kova - LMS</title>
+    <!-- Main window only: paint the intro's own background from the very first frame, so the window never opens white.
+         Same colours as --sp-bg in components/splash.css. Removed by renderer/App.tsx once the intro is on screen. -->
+    <script>
+      (function () {
+        try {
+          var h = location.hash;
+          if (!(h === '' || h === '#/' || h === '#/dashboard') || sessionStorage.getItem('fibe_splash_shown')) return;
+          var theme = JSON.parse(localStorage.getItem('persist:pwt_theme') || '{}');
+          document.documentElement.style.background = theme.interfaceMode === '"dark"' ? '#0d131c' : '#f7f9fc';
+        } catch (e) { /* storage unavailable: keep the default background */ }
+      })();
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

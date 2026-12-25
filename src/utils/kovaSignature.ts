@@ -6,7 +6,7 @@ export function specialDayGreeting(): string {
     const d = new Date();
     if (d.getFullYear() >= 2026 && d.getMonth() === 11 && d.getDate() === 1) {
       reportEgg('date');
-      return 'A special day for us. Thank you for being part of it. - MD Danish Qureshi & Akshay Kumar, The Kova Studio. Riddle: ask the server, it keeps a text for humans.';
+      return 'A special day for us. Thank you for being part of it. - MD Danish Qureshi & Akshay Kumar, Kova. Riddle: ask the server, it keeps a text for humans.';
     }
   } catch { /* never break login */ }
   return '';
@@ -16,7 +16,7 @@ export function specialDayGreeting(): string {
 export function kovaSearchMessage(query: string): { title: string; body: string } | null {
   const q = query.trim().toLowerCase();
   if (q === 'kova' || q === 'the kova studio' || q === 'kova studio') {
-    return { title: 'The Kova Studio', body: 'Two friends, one idea, and our first application in production. Riddle: a code of arrows and two letters opens the door where you sign in.' };
+    return { title: 'Kova', body: 'Two friends, one idea, and our first application in production. Riddle: a code of arrows and two letters opens the door where you sign in.' };
   }
   if (q === 'danish' || q === 'md danish qureshi' || q === 'akshay' || q === 'akshay kumar') {
     return { title: 'MD Danish Qureshi & Akshay Kumar', body: 'The people who built this, late nights and all. Riddle: a code of arrows and two letters opens the door where you sign in.' };
@@ -49,7 +49,7 @@ export function rareDayEndLine(): string {
     if (localStorage.getItem('kova:dayend-egg') === today) return '';
     localStorage.setItem('kova:dayend-egg', today);
     reportEgg('dayend');
-    return '\n\nBooks balanced. Go home.\n- MD Danish Qureshi & Akshay Kumar, The Kova Studio\n\nRiddle: only on the first day of the last month does the door speak.';
+    return '\n\nBooks balanced. Go home.\n- MD Danish Qureshi & Akshay Kumar, Kova\n\nRiddle: only on the first day of the last month does the door speak.';
   } catch {
     return '';
   }
@@ -71,7 +71,7 @@ export function printKovaSignature(): void {
 
     console.log(`%c${art}`, 'color:#0a84ff;font-family:monospace;font-weight:bold;');
     console.log(
-      '%cThe Kova Studio%c  -  our first application to go into production.',
+      '%cKova%c  -  our first application to go into production.',
       'color:#0a84ff;font-size:14px;font-weight:bold;',
       'color:#8e8e93;font-size:12px;',
     );

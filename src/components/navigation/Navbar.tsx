@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { UserProfileMenu } from '../UserProfileMenu';
 import { ONBOARDING_CHECKLIST_EVENT, ONBOARDING_REPLAY_EVENT, ONBOARDING_SLIDES_EVENT, ONBOARDING_WHATSNEW_EVENT, markWindowOpened } from '../../features/onboarding/onboardingApi';
-import { AlertCircle, X, ShieldCheck, Users, ArrowLeftRight, FileText, Wrench, HelpCircle, Settings as SettingsIcon, User as UserIcon } from 'lucide-react';
+import { ChevronRight, ShieldCheck, Users, ArrowLeftRight, FileText, Wrench, HelpCircle, Settings as SettingsIcon, User as UserIcon } from 'lucide-react';
 import { GlobalSearch, type SearchItem } from '../topbar/GlobalSearch';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../auth/context/AuthContext';
@@ -10,69 +10,9 @@ import { useTranslation } from 'react-i18next';
 import i18n, { tLabel } from '../../i18n';
 
 import { navConfig, type MenuItem, type NavItem } from './navConfig';
+import ExitDialog from './ExitDialog';
+import './navbar.css';
 
-
-
-
-/* Exit Confirmation Modal Component */
-interface ExitConfirmationModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-}
-
-const ExitConfirmationModal: React.FC<ExitConfirmationModalProps> = ({ isOpen, onClose, onConfirm }) => {
-  const { t } = useTranslation();
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white rounded-lg shadow-2xl w-[400px] overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
-        {/* Header */}
-        <div className="bg-[#2d1b4e] px-4 py-2 flex justify-between items-center">
-          <span className="text-white font-medium text-sm flex items-center gap-2">
-            <div className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center">
-              <div className="w-2 h-2 rounded-full bg-cyan-400"></div>
-            </div>
-            {t('Exit Application')}
-          </span>
-          <div className="flex gap-2">
-            <button onClick={onClose} className="text-white/60 hover:text-white transition-colors">
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="p-8 flex flex-col items-center text-center">
-          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mb-4">
-            <AlertCircle size={32} className="text-red-500" />
-          </div>
-
-          <h3 className="text-xl font-bold text-gray-800 mb-2">{t('Exit Application')}</h3>
-          <p className="text-gray-600 text-sm mb-8 max-w-[80%] leading-relaxed">
-            {t('Are you sure you want to exit The Kova Studio - LMS?')}
-          </p>
-
-          <div className="flex gap-4 w-full justify-center">
-            <button
-              onClick={onClose}
-              className="px-6 py-2 rounded border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-medium text-sm transition-colors min-w-[100px]"
-            >
-              {t('Cancel')}
-            </button>
-            <button
-              onClick={onConfirm}
-              className="px-6 py-2 rounded bg-red-600 hover:bg-red-700 text-white font-medium text-sm shadow-md shadow-red-200 transition-all hover:shadow-lg min-w-[100px]"
-            >
-              {t('Exit')}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 // Keeps a menu item only if its own action is allowed, or (for a submenu) it
 // still has at least one allowed item underneath after filtering — so a role
@@ -315,20 +255,21 @@ const Navbar: React.FC = () => {
         return (
           <li
             key={item.title}
-            className="relative"
             onMouseEnter={() => handleSubmenuHover(item.title)}
             onMouseLeave={() => handleSubmenuLeave(item.title)}
           >
             <a
               href="#"
               onClick={(e) => handleSubmenuClick(e, item.title)}
-              className="flex justify-between items-center w-full px-4 py-2 text-gray-800 whitespace-nowrap hover:bg-gray-50 no-underline"
+              className={`nav-item${isSubmenuOpen ? ' is-open' : ''}`}
+              aria-haspopup="true"
+              aria-expanded={!!isSubmenuOpen}
             >
               {tLabel(item.title)}
-              <span className={`ml-4 transform transition-transform duration-200 ${isSubmenuOpen ? 'rotate-90' : ''}`}>›</span>
+              <ChevronRight size={14} className="nav-end" aria-hidden />
             </a>
             {isSubmenuOpen && (
-              <ul className="absolute left-full top-0 min-w-52 bg-white border border-gray-200 rounded shadow-lg py-1 m-0 list-none z-50">
+              <ul className="nav-drop menu-drop">
                 {renderMenuItems(item.submenu)}
               </ul>
             )}
@@ -343,10 +284,10 @@ const Navbar: React.FC = () => {
               e.preventDefault();
               if (item.action) handleMenuItemClick(item.action);
             }}
-            className="flex justify-between items-center w-full px-4 py-2 text-gray-800 whitespace-nowrap hover:bg-gray-50 no-underline"
+            className="nav-item"
           >
             {tLabel(item.title)}
-            {item.shortcut && <span className='ml-8 text-gray-500 text-sm opacity-80'>{item.shortcut}</span>}
+            {item.shortcut && <span className="nav-end">{item.shortcut}</span>}
           </a>
         </li>
       );
@@ -380,17 +321,19 @@ const Navbar: React.FC = () => {
       </p>
     </div>
 
-    <nav ref={navbarRef} className="bg-white border-b border-gray-200 shadow-sm relative z-50">
-      <div className="w-full mx-auto flex items-center h-11 relative px-3 gap-2">
+    <nav ref={navbarRef} className="app-nav nav-bar">
+      <div className="nav-row">
 
         {/* Menu items — NO overflow:auto here; it clips absolute dropdowns */}
         <div className="flex flex-1 min-w-0">
-          <ul className="list-none m-0 p-0 flex gap-0">
+          <ul className="nav-menus">
             {visibleNavConfig.map(navItem => (
-              <li key={navItem.id} className="relative" data-tour={`menu-${navItem.id}`}>
+              <li key={navItem.id} data-tour={`menu-${navItem.id}`}>
                 <a
                   href="#"
-                  className="no-underline text-gray-700 font-semibold px-3.5 py-2 fz-body transition-all duration-150 whitespace-nowrap flex items-center hover:text-blue-700 hover:bg-blue-50 rounded"
+                  className={`nav-top${menuState.activeMenu === navItem.id ? ' is-open' : ''}`}
+                  aria-haspopup={navItem.items.length > 0 ? 'true' : undefined}
+                  aria-expanded={navItem.items.length > 0 ? menuState.activeMenu === navItem.id : undefined}
                   onClick={(e) => {
                     e.preventDefault();
                     if (navItem.items.length === 0 && navItem.action) {
@@ -403,7 +346,7 @@ const Navbar: React.FC = () => {
                   {tLabel(navItem.title)}
                 </a>
                 {menuState.activeMenu === navItem.id && (
-                  <ul className="absolute top-full left-0 min-w-52 bg-white border border-gray-200 rounded shadow-lg py-1 m-0 list-none z-[9999]">
+                  <ul className="nav-drop menu-drop">
                     {renderMenuItems(navItem.items)}
                   </ul>
                 )}
@@ -416,29 +359,21 @@ const Navbar: React.FC = () => {
         <GlobalSearch items={searchItems} />
 
         {/* Right side — compact status dot + user profile */}
-        <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-gray-100">
+        <div className="nav-right">
           {/* Compact connection dot with tooltip-style label */}
           <div
             data-tour="connection"
             title={connStatus === 'connected' ? t('Backend: Connected') : connStatus === 'disconnected' ? t('Backend: Disconnected') : t('Checking connection…')}
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded-full border fz-tiny font-bold transition-all cursor-default select-none"
-            style={{
-              backgroundColor: connStatus === 'connected' ? '#f0fdf4' : connStatus === 'disconnected' ? '#fef2f2' : '#fefce8',
-              borderColor:     connStatus === 'connected' ? '#bbf7d0' : connStatus === 'disconnected' ? '#fecaca' : '#fef08a',
-              color:           connStatus === 'connected' ? '#16a34a' : connStatus === 'disconnected' ? '#dc2626' : '#ca8a04',
-            }}>
-            <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${connStatus === 'connected' ? 'bg-green-500 animate-pulse' : connStatus === 'disconnected' ? 'bg-red-500' : 'bg-yellow-400 animate-pulse'}`} />
+            className="nav-conn"
+            data-state={connStatus}>
+            <i className={connStatus === 'checking' ? 'animate-pulse' : undefined} />
             <span className="hidden sm:inline">{connStatus === 'connected' ? 'OK' : connStatus === 'disconnected' ? t('Off') : '…'}</span>
           </div>
           <UserProfileMenu />
         </div>
       </div>
-      <ExitConfirmationModal
-        isOpen={showExitModal}
-        onClose={() => setShowExitModal(false)}
-        onConfirm={confirmExit}
-      />
     </nav>
+    <ExitDialog isOpen={showExitModal} onClose={() => setShowExitModal(false)} onConfirm={confirmExit} />
     </>
   );
 };

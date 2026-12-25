@@ -170,8 +170,14 @@ export const initMotion = () => {
   window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', refresh);
   // The desktop shell tells a window when it has been shown: play the entry animation then, not while it is still hidden.
   const eApi = (window as any).electronAPI;
-  if (eApi?.on && eApi?.signalContentReady) eApi.on('window-revealed', () => document.documentElement.classList.add('aw-entering'));
-  else document.documentElement.classList.add('aw-entering'); // plain browser: play at once
+  const enter = () => {
+    const root = document.documentElement;
+    root.classList.add('aw-entering', 'aw-enter-clip');
+    // Longer than the longest entry in input.css. Both go: left on, every dialog opened later would replay the window's entry.
+    setTimeout(() => root.classList.remove('aw-entering', 'aw-enter-clip'), 450);
+  };
+  if (eApi?.on && eApi?.signalContentReady) eApi.on('window-revealed', enter);
+  else enter(); // plain browser: play at once
   // Wait until the window has finished loading and settled: measuring during start-up would blame the PC for the load.
   setTimeout(() => { void detectPc(); }, 6000);
 };

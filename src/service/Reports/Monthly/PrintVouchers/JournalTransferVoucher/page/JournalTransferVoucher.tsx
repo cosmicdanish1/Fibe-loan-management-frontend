@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { apiService } from '../../../../../../services/api';
 import { Printer, Download, BookOpen, RefreshCw } from 'lucide-react';
 import dayjs from 'dayjs';
-import { DatePicker } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { useWorkingReportDate } from '../../../../../../hooks/useWorkingReportDate';
 import { filterVoucherList, countVoucherList } from '../../shared/voucherList';
 import { CrDrIndicator } from '@/components/shared/CrDrIndicator';

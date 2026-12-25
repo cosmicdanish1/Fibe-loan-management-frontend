@@ -6,7 +6,8 @@ import {
 import { apiService } from '../../../../services/api';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';
 import dayjs from 'dayjs';
-import { DatePicker, Select } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { isFromAfterTo } from '@/utils/dates';
 import { useTranslation } from 'react-i18next';
 import { showDialog3 as showDialog, toastError, isFailure } from '@/utils/dialog';

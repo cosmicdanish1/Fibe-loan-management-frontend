@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Save, X, Trash2, RefreshCw, Printer, Search, LogOut, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import './navbar.css';
 
 interface RemoteToolbarState {
   saveLabel?: string;
@@ -131,8 +132,7 @@ const SubNavbar: React.FC<SubNavbarProps> = ({
   ];
 
   return (
-    <div className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 py-2 shadow-md">
-      <div className="flex items-center space-x-1">
+    <div className="app-nav nav-tools">
         {navItems.map((item, index) => {
           const IconComponent = item.icon;
           return (
@@ -141,17 +141,13 @@ const SubNavbar: React.FC<SubNavbarProps> = ({
               onClick={item.enabled ? item.onClick : undefined}
               disabled={!item.enabled}
               type="button"
-              className={`flex items-center space-x-2 px-3 py-2 text-sm rounded transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 ${item.enabled
-                ? 'text-gray-700 dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-slate-700 hover:text-gray-900 dark:hover:text-white cursor-pointer'
-                : 'text-gray-400 dark:text-slate-500 cursor-not-allowed'
-                }`}
+              className="nav-tool"
             >
               <IconComponent size={16} />
-              <span className="font-medium">{item.label}</span>
+              <span>{item.label}</span>
             </button>
           );
         })}
-      </div>
     </div>
   );
 };

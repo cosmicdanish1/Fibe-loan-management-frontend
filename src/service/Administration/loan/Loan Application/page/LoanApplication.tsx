@@ -885,8 +885,8 @@ const LoanApplication: React.FC = () => {
       </div>
 
       {retirePrompt && (
-        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div className="aw-card" style={{ maxWidth: 480, width: '92%', padding: 20 }}>
+        <div className="pop-backdrop" role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div className="aw-card pop-panel" style={{ maxWidth: 480, width: '92%', padding: 20 }}>
             <h2 className="aw-title" style={{ fontSize: 16 }}>{t('Retired member')}</h2>
             <p className="aw-desc" style={{ margin: '8px 0 12px' }}>{retirePrompt.message}</p>
             <label className="aw-label">{t('Reason for giving the loan')}</label>

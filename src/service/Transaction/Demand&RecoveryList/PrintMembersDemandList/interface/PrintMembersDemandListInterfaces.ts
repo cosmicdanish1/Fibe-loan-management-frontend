@@ -27,6 +27,10 @@ export interface PrintMembersDemandListHookReturn {
     updateField: (field: keyof DemandPrintFormData, value: any) => void;
     handlePrint: () => void;
     handleExport: () => void;
+    /** 'print' or 'export' while the list is being read from the server */
+    busy: 'print' | 'export' | null;
+    /** the list on screen (Output = Screen) */
+    preview: string | null;
     handleReset: () => void;
     handleExit: () => void;
     divisions: DivisionOption[];

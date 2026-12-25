@@ -543,8 +543,8 @@ function createWindow(): void {
 
   // Show window when ready
   mainWindow.once('ready-to-show', () => {
+    mainWindow?.maximize(); // Maximize first (this also shows it), so it never appears small and then jumps to full size
     mainWindow?.show();
-    mainWindow?.maximize(); // Maximize the dashboard window
     mainWindow?.focus(); // Ensure main window has focus
 
     // FIXED: Dashboard should be maximized but not always on top
@@ -1225,6 +1225,19 @@ ipcMain.on('set-member-lookup-frameless', (_event, value: boolean) => {
   try { fs.writeFileSync(memberLookupFile(), JSON.stringify({ frameless: memberLookupFrameless })); } catch { /* ignore */ }
 });
 
+// Native window fade. Driven by the clock, not by counting timer ticks: Windows timers fire unevenly (10-30 ms), and a
+// fixed number of equal steps then looks like a stutter. Late ticks simply land further along the curve.
+const fadeWindow = (window: BrowserWindow, from: number, to: number, ms: number, onDone?: () => void) => {
+  const startedAt = Date.now();
+  const timer = setInterval(() => {
+    if (window.isDestroyed()) { clearInterval(timer); return; }
+    const p = Math.min(1, (Date.now() - startedAt) / ms);
+    const eased = 1 - Math.pow(1 - p, 3);
+    try { window.setOpacity(from + (to - from) * eased); } catch { /* opacity not supported */ }
+    if (p >= 1) { clearInterval(timer); onDone?.(); }
+  }, 8);
+};
+
 const attachFadeClose = (window: BrowserWindow) => {
   if (process.platform === 'linux') return;
   let closing = false;
@@ -1232,24 +1245,16 @@ const attachFadeClose = (window: BrowserWindow) => {
     if (closing || event.defaultPrevented || window.isDestroyed() || motionMode === 'off') return;
     closing = true;
     event.preventDefault();
-    const steps = 6;
-    let step = 0;
-    const timer = setInterval(() => {
-      step++;
-      if (window.isDestroyed()) { clearInterval(timer); return; }
-      try { window.setOpacity(Math.max(0, 1 - step / steps)); } catch { /* opacity not supported: just close */ }
-      if (step >= steps) {
-        clearInterval(timer);
-        window.close();
-        setTimeout(() => {
-          if (!window.isDestroyed()) { try { window.setOpacity(1); } catch { /* ignore */ } closing = false; }
-        }, 80);
-      }
-    }, 16);
+    fadeWindow(window, 1, 0, 120, () => {
+      window.close();
+      setTimeout(() => {
+        if (!window.isDestroyed()) { try { window.setOpacity(1); } catch { /* ignore */ } closing = false; }
+      }, 80);
+    });
   });
 };
 
-const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
+const setupWindowEventHandlers = (window: BrowserWindow, route: string, startMaximized = false) => {
   // Handle external links
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (!isInAppUrl(url)) {
@@ -1277,21 +1282,15 @@ const setupWindowEventHandlers = (window: BrowserWindow, route: string) => {
     revealed = true;
     if (DEBUG_LOGGING) console.log(`[DEBUG] Window ready to show for route: ${route}`);
 
-    // Very fast fade-in (~80 ms); no per-window opacity on Linux, so it just appears.
+    // Short fade-in; no per-window opacity on Linux, so it just appears.
     const canFade = process.platform !== 'linux' && motionMode !== 'off';
     if (canFade) { try { window.setOpacity(0); } catch { /* ignore */ } }
+    // maximize() also shows the window, so it belongs here: done earlier, it revealed the window before its content.
+    if (startMaximized) window.maximize();
     window.show();
     window.focus();
     try { window.webContents.send('window-revealed'); } catch { /* page gone */ }
-    if (canFade) {
-      let step = 0;
-      const timer = setInterval(() => {
-        step++;
-        if (window.isDestroyed()) { clearInterval(timer); return; }
-        try { window.setOpacity(Math.min(1, step / 5)); } catch { /* ignore */ }
-        if (step >= 5) clearInterval(timer);
-      }, 16);
-    }
+    if (canFade) fadeWindow(window, 0, 1, 140);
 
     // z-index management for different window types
     const windowConfig = getWindowConfig(route);
@@ -1498,15 +1497,8 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
   // ADDED: Setup window state tracking
   setupWindowStateTracking(newWindow, route);
 
-  // Apply saved maximized state after window is ready
-  if (savedState?.isMaximized) {
-    newWindow.once('ready-to-show', () => {
-      newWindow.maximize();
-    });
-  }
-
-  // Setup event handlers
-  setupWindowEventHandlers(newWindow, route);
+  // Setup event handlers (a window that was maximized last time is maximized at the moment it is revealed)
+  setupWindowEventHandlers(newWindow, route, savedState?.isMaximized === true);
   attachFadeClose(newWindow);
 
   // Custom Closed Handler for Stack Management

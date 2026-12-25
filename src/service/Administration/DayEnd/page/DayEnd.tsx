@@ -74,6 +74,8 @@ const DayEnd: React.FC = () => {
   // "Select Next Working Date" modal state
   const [showNextDateModal, setShowNextDateModal] = React.useState(false);
   const [nextWorkingDate, setNextWorkingDate] = React.useState('');
+  const [pendingOk, setPendingOk] = React.useState(false); // ES-1014: the person saw the vouchers that are not passed
+  const pendingCount = dayendData.pendingVouchers?.count ?? 0;
 
   // Genesis "set initial working date" state — shown when getworkingdate has no rows yet
   const [initDate, setInitDate] = React.useState(() => localISODate());
@@ -91,12 +93,13 @@ const DayEnd: React.FC = () => {
 
   const handleCloseDayClick = () => {
     setNextWorkingDate(getDefaultNextDate() ?? '');
+    setPendingOk(false);
     setShowNextDateModal(true);
   };
 
   const handleConfirmNextDate = async () => {
     setShowNextDateModal(false);
-    await processDayend(nextWorkingDate);
+    await processDayend(nextWorkingDate, pendingCount > 0 && pendingOk);
   };
 
   // Real check derivations from backend data
@@ -399,9 +402,20 @@ const DayEnd: React.FC = () => {
               {getDayName(nextWorkingDate)}
             </div>
           </div>
+          {pendingCount > 0 && (
+            <div className="aw-alert aw-alert-warning" role="alert" style={{ marginBottom: 0 }}>
+              <div className="aw-stack">
+                <span>{t('{{count}} voucher(s) of this day are not passed yet: {{list}}. After closing they stay unposted on a closed day.', { count: pendingCount, list: `${dayendData.pendingVouchers?.sample.join(', ')}${pendingCount > (dayendData.pendingVouchers?.sample.length ?? 0) ? ', ...' : ''}` })}</span>
+                <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <input type="checkbox" checked={pendingOk} onChange={(e) => setPendingOk(e.target.checked)} />
+                  {t('Close the day anyway')}
+                </label>
+              </div>
+            </div>
+          )}
           <div className="aw-btn-row" style={{ justifyContent: 'flex-end' }}>
             <button type="button" onClick={() => setShowNextDateModal(false)} className="aw-btn aw-btn-secondary">{t('Exit')}</button>
-            <button type="button" onClick={handleConfirmNextDate} disabled={!nextWorkingDate} className="aw-btn aw-btn-primary">OK</button>
+            <button type="button" onClick={handleConfirmNextDate} disabled={!nextWorkingDate || (pendingCount > 0 && !pendingOk)} className="aw-btn aw-btn-primary">OK</button>
           </div>
         </div>
       </AwDialog>

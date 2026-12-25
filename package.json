@@ -1,6 +1,6 @@
 {
   "name": "electron-react-ts",
-  "version": "1.38.1",
+  "version": "1.39.0",
   "main": "dist/main/main.js",
   "scripts": {
     "predev": "node scripts/ensure-dist.js",
@@ -39,13 +39,13 @@
     "typescript",
     "vite"
   ],
-  "author": "The Kova Studio",
+  "author": "Kova",
   "license": "ISC",
   "description": "Fibe Loan Management",
   "build": {
     "appId": "com.paperwhite.fibeloan",
     "productName": "Fibe Loan Management",
-    "copyright": "Copyright © 2026 The Kova Studio",
+    "copyright": "Copyright © 2026 Kova",
     "directories": {
       "output": "release",
       "buildResources": "buildResources"
@@ -65,7 +65,7 @@
         }
       ],
       "icon": "buildResources/icon.ico",
-      "legalTrademarks": "Crafted by The Kova Studio - MD Danish Qureshi & Akshay Kumar"
+      "legalTrademarks": "Crafted by Kova - MD Danish Qureshi & Akshay Kumar"
     },
     "nsis": {
       "oneClick": false,

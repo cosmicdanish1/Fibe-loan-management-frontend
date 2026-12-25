@@ -1,7 +1,8 @@
 // components/SavingAccountForm.tsx
 
 import React, { useEffect } from 'react';
-import { Select, DatePicker } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import {
     User, Landmark, Calendar, IndianRupee, Users,
     Save, RotateCcw, Building2,

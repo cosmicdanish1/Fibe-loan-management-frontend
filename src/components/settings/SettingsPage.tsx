@@ -3569,7 +3569,7 @@ const SettingsPage: React.FC = () => {
             its own light surface and fights the dark chrome. */}
         {showPinDialog && (
           <div
-            className="fixed inset-0 flex items-center justify-center z-[100]"
+            className="pop-backdrop fixed inset-0 flex items-center justify-center z-[100]"
             style={{ background: 'rgba(0,0,0,.55)', backdropFilter: 'blur(4px)' }}
             onClick={() => setShowPinDialog(false)}
           >

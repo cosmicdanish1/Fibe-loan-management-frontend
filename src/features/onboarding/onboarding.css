@@ -54,7 +54,7 @@ html.dark .ob-dialog, html.dark .ob-tour-card, html.dark .ob-cl {
   border: 1px solid var(--ob-edge);
   border-radius: calc(var(--aw-radius, 10px) * 1.9);
   box-shadow: var(--ob-shadow), inset 0 1px 0 rgba(255, 255, 255, .35);
-  animation: obPop .55s var(--ob-spring) both !important; animation-duration: .55s !important;
+  animation: obPop .42s var(--ob-spring) both !important; animation-duration: .42s !important;
 }
 .ob-dialog.ob-wide { width: 720px; }
 @keyframes obPop { from { opacity: 0; transform: translateY(22px) scale(.94); } to { opacity: 1; transform: none; } }
@@ -91,7 +91,7 @@ html.dark .ob-dialog, html.dark .ob-tour-card, html.dark .ob-cl {
 .ob-step { animation: obStepIn .45s var(--ob-ease) both !important; animation-duration: .45s !important; }
 @keyframes obStepIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 .ob-step > *, .ob-features > li, .ob-grid > *, .ob-form > *, .ob-kbd-grid > *, .ob-profile-id > * {
-  animation: obRise .55s var(--ob-ease) both !important; animation-duration: .55s !important; animation-delay: .06s !important;
+  animation: obRise .42s var(--ob-ease) both !important; animation-duration: .42s !important; animation-delay: .04s !important;
 }
 .ob-features > li:nth-child(2), .ob-grid > *:nth-child(2), .ob-form > *:nth-child(2), .ob-kbd-grid > *:nth-child(2), .ob-profile-id > *:nth-child(2) { animation-delay: .14s !important; }
 .ob-features > li:nth-child(3), .ob-grid > *:nth-child(3), .ob-form > *:nth-child(3), .ob-kbd-grid > *:nth-child(3), .ob-profile-id > *:nth-child(3) { animation-delay: .22s !important; }
@@ -167,7 +167,7 @@ html.dark .ob-dialog, html.dark .ob-tour-card, html.dark .ob-cl {
   width: 88px; height: 88px; border-radius: 50%; object-fit: cover; display: flex; align-items: center; justify-content: center;
   color: #fff; font-size: 1.7em; font-weight: 800; background: linear-gradient(135deg, #6366f1, #ec4899);
   border: 4px solid rgba(var(--ob-surface), .95); box-shadow: 0 10px 26px rgba(15, 23, 42, .28);
-  animation: obAvatarIn .7s var(--ob-spring) .1s both !important; animation-duration: .7s !important; animation-delay: .1s !important;
+  animation: obAvatarIn .5s var(--ob-spring) .08s both !important; animation-duration: .5s !important; animation-delay: .08s !important;
 }
 @keyframes obAvatarIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
 .ob-profile-id h3 { margin: 8px 0 0; font-size: 1.3em; font-weight: 800; letter-spacing: -.01em; }
@@ -198,7 +198,7 @@ html.dark .ob-dialog, html.dark .ob-tour-card, html.dark .ob-cl {
 .ob-rule.is-ok svg { animation: obTick .45s var(--ob-spring) both !important; animation-duration: .45s !important; }
 @keyframes obTick { from { transform: scale(0) rotate(-40deg); } to { transform: none; } }
 .ob-success { text-align: center; padding: 18px 0; }
-.ob-success-icon { position: relative; width: 60px; height: 60px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: var(--aw-success, #047857); animation: obAvatarIn .6s var(--ob-spring) both !important; animation-duration: .6s !important; }
+.ob-success-icon { position: relative; width: 60px; height: 60px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: var(--aw-success, #047857); animation: obAvatarIn .45s var(--ob-spring) both !important; animation-duration: .45s !important; }
 .ob-success-icon::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--aw-success, #047857); animation: obRing 1.6s ease-out .3s 2 !important; animation-duration: 1.6s !important; animation-delay: .3s !important; animation-iteration-count: 2 !important; }
 
 /* ---------- doodle tour (the doodle itself is unchanged) ---------- */
@@ -265,13 +265,13 @@ html.dark .ob-dialog, html.dark .ob-tour-card, html.dark .ob-cl {
   background: rgba(var(--ob-surface), var(--tb-alpha, .74)); -webkit-backdrop-filter: blur(var(--tb-blur, 14px)) saturate(1.7); backdrop-filter: blur(var(--tb-blur, 14px)) saturate(1.7);
   border: 1px solid var(--ob-edge); box-shadow: var(--ob-shadow), inset 0 1px 0 rgba(255, 255, 255, .35);
   transition: transform .3s var(--ob-spring), box-shadow .3s var(--ob-ease) !important; transition-duration: .3s !important;
-  animation: obPillIn .6s var(--ob-spring) .4s both !important; animation-duration: .6s !important; animation-delay: .4s !important;
+  animation: obPillIn .45s var(--ob-spring) .25s both !important; animation-duration: .45s !important; animation-delay: .25s !important;
 }
 .ob-cl-pill:hover { transform: translateY(-2px); }
 .ob-cl-pill:focus-visible { outline: 3px solid var(--aw-focus, rgba(99, 102, 241, .3)); outline-offset: 2px; }
 .ob-cl-label { display: inline-flex; align-items: center; gap: 6px; }
 .ob-ring-bg { fill: none; stroke: rgba(var(--ob-ink), .14); stroke-width: 3.5; }
-.ob-ring-fg { fill: none; stroke: var(--aw-accent, #6366f1); stroke-width: 3.5; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .8s var(--ob-ease) !important; transition-duration: .8s !important; }
+.ob-ring-fg { fill: none; stroke: var(--aw-accent, #6366f1); stroke-width: 3.5; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .5s var(--ob-ease) !important; transition-duration: .5s !important; }
 @keyframes obPillIn { from { opacity: 0; transform: translateY(16px) scale(.9); } to { opacity: 1; transform: none; } }
 .ob-cl-panel {
   width: 340px; max-width: calc(100vw - 36px); overflow: hidden; border-radius: calc(var(--aw-radius, 10px) * 1.7);

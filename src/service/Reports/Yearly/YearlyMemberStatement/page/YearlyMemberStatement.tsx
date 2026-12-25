@@ -127,7 +127,7 @@ const YearlyMemberStatement: React.FC = () => {
                 }
             } else {
                 setStatementData([]);
-                message.warning(response.message || 'No data');
+                reportFail('Failed to generate report'); // ES-472
             }
         } catch (error) {
             console.error('YearlyMemberStatement error:', error);

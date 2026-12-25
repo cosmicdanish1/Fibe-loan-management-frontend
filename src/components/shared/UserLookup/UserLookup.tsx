@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Input, Table, Badge, Button, Empty, message, Typography } from 'antd';
-import { SearchOutlined, UserOutlined, LoadingOutlined } from '@ant-design/icons';
+import { message } from 'antd';
+import { Loader2, RotateCcw, Search, Users } from 'lucide-react';
 import { apiService } from '../../../services/api';
 import { useTranslation } from 'react-i18next';
-
-const { Text } = Typography;
 
 interface User {
     id: number;
@@ -29,15 +27,33 @@ const UserLookup: React.FC<UserLookupProps> = ({ onSelect, onClose, isModal = fa
     const [users, setUsers] = useState<User[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const inputRef = useRef<any>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    // Only the newest request may change the list, so a slow answer to an older search never replaces it.
+    const requestRef = useRef(0);
+    // The search text the list on screen belongs to (null = no usable list), and the pause timer before a typed search
+    // runs: Enter must never pick a user from a list that is older than what is typed in the box.
+    const loadedTermRef = useRef<string | null>(null);
+    const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const fetchUsers = useCallback(async (search: string = '') => {
+    const fetchUsers = useCallback(async (search: string = ''): Promise<User[] | null> => {
+        const request = ++requestRef.current;
         setIsLoading(true);
         setError(null);
         try {
-            const response = await apiService.getUsers({ limit: 1000 });
+            // ES-1261: the server gives at most 100 users a page, so the list is read page by page
+            const PAGE_SIZE = 100;
+            const allUsers: User[] = [];
+            let response = await apiService.getUsers({ page: 1, limit: PAGE_SIZE });
+            for (let page = 1; response.success && response.data; ) {
+                const batch: User[] = response.data.users || [];
+                allUsers.push(...batch);
+                const total = Number((response.data as any).total) || 0;
+                if (batch.length < PAGE_SIZE || (total > 0 && allUsers.length >= total) || page >= 100) break;
+                page++;
+                response = await apiService.getUsers({ page, limit: PAGE_SIZE });
+            }
+            if (request !== requestRef.current) return null;
             if (response.success && response.data) {
-                const allUsers = response.data.users || [];
 
                 // Client-side filtering to maintain the "instant search" feel similar to MemberLookup
                 const filtered = search.trim()
@@ -50,15 +66,20 @@ const UserLookup: React.FC<UserLookupProps> = ({ onSelect, onClose, isModal = fa
                     : allUsers;
 
                 setUsers(filtered);
+                loadedTermRef.current = search.trim();
+                return filtered;
             } else {
                 throw new Error(response.error || 'Failed to fetch users');
             }
         } catch (err: any) {
+            if (request !== requestRef.current) return null;
+            loadedTermRef.current = null;
             console.error('Fetch error:', err);
             setError(err.message || 'Failed to load users. Please try again.');
             message.error(t('Failed to load users'));
+            return null;
         } finally {
-            setIsLoading(false);
+            if (request === requestRef.current) setIsLoading(false);
         }
     }, []);
 
@@ -68,13 +89,15 @@ const UserLookup: React.FC<UserLookupProps> = ({ onSelect, onClose, isModal = fa
         setTimeout(() => {
             inputRef.current?.focus();
         }, 100);
+        // Closed: an answer still on its way must not select anyone.
+        return () => { requestRef.current++; };
     }, [fetchUsers]);
 
     useEffect(() => {
-        const timer = setTimeout(() => {
+        debounceRef.current = setTimeout(() => {
             fetchUsers(searchTerm);
         }, 300);
-        return () => clearTimeout(timer);
+        return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
     }, [searchTerm, fetchUsers]);
 
     const handleSelect = (user: User) => {
@@ -82,169 +105,99 @@ const UserLookup: React.FC<UserLookupProps> = ({ onSelect, onClose, isModal = fa
         onClose?.();
     };
 
-    const columns = [
-        {
-            title: 'USER NAME',
-            dataIndex: 'username',
-            key: 'username',
-            width: 150,
-            render: (text: string) => <Text className="font-bold text-indigo-600 tracking-tight">{text}</Text>,
-        },
-        {
-            title: 'FULL NAME',
-            key: 'fullName',
-            width: 250,
-            render: (_: any, record: User) => (
-                <Text className="font-semibold text-slate-800 uppercase fz-caption truncate block">
-                    {record.firstName} {record.lastName}
-                </Text>
-            ),
-        },
-        {
-            title: 'USER LEVEL',
-            dataIndex: 'role',
-            key: 'role',
-            width: 180,
-            render: (text: string) => (
-                <Badge
-                    status={text === 'SYSTEM' || text === 'ADMINISTRATOR' ? 'processing' : 'default'}
-                    text={<Text className="fz-small font-black uppercase tracking-tighter text-slate-500">{text}</Text>}
+    const body = (
+        <>
+            <div className="aw-input-wrap has-icon" style={{ flex: 'none' }}>
+                <Search size={13} />
+                <input
+                    ref={inputRef}
+                    aria-label={t('Find user')}
+                    placeholder={t('Search identities by name, role or username...')}
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="aw-input"
+                    onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                            onClose?.();
+                        }
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (searchTerm.trim() === loadedTermRef.current) {
+                                // the list on screen is the result of what is typed
+                                if (users[0]) handleSelect(users[0]);
+                            } else {
+                                // typed but not searched yet: search now and pick from THAT result
+                                if (debounceRef.current) clearTimeout(debounceRef.current);
+                                fetchUsers(searchTerm).then(rows => { if (rows?.[0]) handleSelect(rows[0]); });
+                            }
+                        }
+                    }}
                 />
-            ),
-        },
-        {
-            title: 'STATUS',
-            dataIndex: 'isActive',
-            key: 'isActive',
-            width: 100,
-            render: (active: boolean) => (
-                <Badge
-                    status={active ? 'success' : 'error'}
-                    text={active ? t('Active') : t('Inactive')}
-                    style={{ fontSize: '10px', fontWeight: 'bold' }}
-                />
-            ),
-        },
-    ];
+            </div>
 
-    return (
-        <div className={`flex flex-col bg-white overflow-hidden ${isModal ? 'h-full' : 'h-screen'}`}>
-            {/* Header - Matches MemberLookup style */}
-            {!isModal && (
-                <div className="bg-white border-b border-slate-200 px-5 py-3.5 flex items-center justify-between shadow-sm">
-                    <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center border border-indigo-100">
-                            <UserOutlined className="text-indigo-600 text-xl" />
-                        </div>
-                        <div>
-                            <h1 className="text-base font-black text-slate-800 tracking-tight m-0 leading-none uppercase">{t('Identity Directory')}</h1>
-                            <div className="flex items-center gap-2 mt-1">
-                                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                                <span className="fz-small text-slate-400 font-bold uppercase tracking-widest">{t('Secure Access Registry')}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Badge
-                            count={`${users.length} Users`}
-                            style={{ backgroundColor: '#EEF2FF', color: '#4F46E5', fontWeight: 800, fontSize: '10px' }}
-                        />
-                    </div>
+            {error ? (
+                <div className="aw-empty" role="alert" style={{ padding: 32 }}>
+                    <p className="aw-strong" style={{ margin: 0, color: 'var(--aw-danger)' }}>{error}</p>
+                    <button type="button" className="aw-btn aw-btn-primary aw-btn-sm" onClick={() => fetchUsers(searchTerm)}>
+                        <RotateCcw size={12} /> {t('Retry Connection')}
+                    </button>
+                </div>
+            ) : (
+                <div className="aw-table-wrap" style={{ flex: 1, minHeight: 0 }}>
+                    <table className="aw-table" style={{ minWidth: 600 }}>
+                        <thead>
+                            <tr>
+                                <th style={{ width: 150 }}>{t('User Name')}</th>
+                                <th>{t('Full Name')}</th>
+                                <th style={{ width: 180 }}>{t('User Level')}</th>
+                                <th style={{ width: 110 }}>{t('Status')}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {users.length === 0 ? (
+                                <tr><td colSpan={4}><div className="aw-empty" style={{ padding: 28 }}>
+                                    {isLoading ? <Loader2 size={18} className="aw-spin" aria-label={t('Loading...')} /> : <span className="aw-meta">{t('No identities matching your search')}</span>}
+                                </div></td></tr>
+                            ) : users.map((user) => (
+                                <tr key={user.id} className="is-clickable" onClick={() => handleSelect(user)}>
+                                    <td className="is-accent">{user.username}</td>
+                                    <td style={{ textTransform: 'uppercase' }}>{user.firstName} {user.lastName}</td>
+                                    <td className="is-muted">{user.role}</td>
+                                    <td><span className={`aw-pill ${user.isActive ? 'tone-success' : 'tone-danger'}`}>{user.isActive ? t('Active') : t('Inactive')}</span></td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
             )}
 
-            {/* Search Bar Area */}
-            <div className="p-3 bg-slate-50 border-b border-slate-200">
-                <div className="relative group">
-                    <Input
-                        ref={inputRef}
-                        placeholder={t('Search identities by name, role or username...')}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        prefix={<SearchOutlined className="text-slate-400 group-focus-within:text-blue-500 transition-colors" />}
-                        suffix={isLoading ? <LoadingOutlined className="text-blue-600" /> : null}
-                        className="h-10 rounded-xl border-slate-200 shadow-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
-                        onKeyDown={(e) => {
-                            if (e.key === 'Escape') {
-                                onClose?.();
-                            }
-                            if (e.key === 'Enter' && users.length > 0 && users[0]) {
-                                handleSelect(users[0]);
-                            }
-                        }}
-                    />
+            <div className="aw-inline" style={{ flex: 'none', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="aw-meta"><strong>{users.length}</strong> {t('Identities Found')}</span>
+                <span className="aw-meta" style={{ fontStyle: 'italic' }}>{t('Enter to select')}</span>
+            </div>
+        </>
+    );
+
+    const content = (
+        <div className="aw-content" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--aw-gap)', overflow: 'hidden' }}>
+            {body}
+        </div>
+    );
+
+    if (isModal) return <div className="app-window" style={{ height: '100%', minHeight: 0 }}>{content}</div>;
+
+    return (
+        <div className="app-window">
+            <div className="aw-header aw-ambient">
+                <div className="min-w-0">
+                    <h1 className="aw-title">{t('Identity Directory')}</h1>
+                    <p className="aw-desc">{t('Secure Access Registry')}</p>
+                </div>
+                <div className="aw-actions">
+                    <span className="aw-pill tone-info"><Users size={12} /> {users.length} {t('Users')}</span>
                 </div>
             </div>
-
-            {/* Table Area */}
-            <div className="flex-1 overflow-hidden bg-white">
-                {error ? (
-                    <div className="h-full flex items-center justify-center p-6">
-                        <Empty
-                            image={Empty.PRESENTED_IMAGE_SIMPLE}
-                            description={
-                                <div className="text-center">
-                                    <Text type="danger" className="font-medium">{error}</Text>
-                                    <br />
-                                    <Button type="primary" size="small" className="mt-4" onClick={() => fetchUsers(searchTerm)}>
-                                        {t('Retry Connection')}
-                                    </Button>
-                                </div>
-                            }
-                        />
-                    </div>
-                ) : (
-                    <Table
-                        dataSource={users}
-                        columns={columns}
-                        rowKey={(record) => record.id}
-                        pagination={false}
-                        size="small"
-                        loading={isLoading && users.length === 0}
-                        onRow={(record) => ({
-                            onClick: () => handleSelect(record),
-                            className: 'cursor-pointer hover:bg-blue-50/50 transition-colors group',
-                        })}
-                        scroll={{ y: isModal ? '400px' : 'calc(100vh - 180px)', x: 'max-content' }}
-                        className="user-lookup-table compact-table"
-                        locale={{
-                            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('No identities matching your search')} />
-                        }}
-                    />
-                )}
-            </div>
-
-            {/* Footer Info Bar */}
-            <div className="px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Text className="fz-caption text-slate-500">
-                        <span className="font-bold text-slate-700">{users.length}</span> {t('Identities Found')}
-                    </Text>
-                </div>
-                <Text className="fz-small text-slate-400 font-medium italic uppercase tracking-tighter">
-                    {t('Double-click row to load profile • ESC to exit')}
-                </Text>
-            </div>
-
-            <style dangerouslySetInnerHTML={{
-                __html: `
-        .user-lookup-table .ant-table-thead > tr > th {
-          background: #f8fafc !important;
-          font-size: 11px !important;
-          text-transform: uppercase !important;
-          letter-spacing: 0.025em !important;
-          padding: 10px 16px !important;
-          color: #64748b !important;
-          font-weight: 700 !important;
-          border-bottom: 2px solid #e2e8f0 !important;
-        }
-        .user-lookup-table .ant-table-tbody > tr > td {
-          padding: 8px 16px !important;
-          border-bottom: 1px solid #f1f5f9 !important;
-        }
-        .compact-table .ant-spin-nested-loading { height: 100%; }
-        .compact-table .ant-table { height: 100%; }
-      `}} />
+            {content}
         </div>
     );
 };

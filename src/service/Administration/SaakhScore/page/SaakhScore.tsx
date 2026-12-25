@@ -88,7 +88,7 @@ const ScoreGauge: React.FC<{ score: number; tier: keyof typeof TIER_CONFIG }> = 
             transform="rotate(-90 85 85)"
             initial={{ strokeDashoffset: circ }}
             animate={{ strokeDashoffset: circ - dash }}
-            transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+            transition={{ duration: document.documentElement.dataset.motion === 'off' ? 0 : 0.8, ease: [0.32, 0.72, 0, 1] }}
           />
         </svg>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>

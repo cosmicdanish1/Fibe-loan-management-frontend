@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { apiService } from '../../../../../../services/api';
 import { Printer, FileDown, Search, FileText } from 'lucide-react';
 import dayjs, { Dayjs } from 'dayjs';
-import { DatePicker } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { useWorkingReportDate } from '../../../../../../hooks/useWorkingReportDate';
 import { filterVoucherList, countVoucherList } from '../../shared/voucherList';
 import { ReportShell, ParamCard, StatCards, ReportEmpty } from '../../../../../../components/reports/views/ReportShell';

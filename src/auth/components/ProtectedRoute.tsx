@@ -5,6 +5,8 @@ import { Spin } from 'antd';
 import { IS_MAIN_WINDOW } from '../../utils/windowIdentity';
 import { ROUTE_TO_ACTION, isActionAllowed } from '../../config/menuActions';
 import { useTranslation } from 'react-i18next';
+import WindowReadySignal from '../../components/WindowReadySignal';
+import { releaseStartup } from '../../services/startupGate';
 
 interface ProtectedRouteProps {
   children?: ReactNode;
@@ -45,6 +47,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   useEffect(() => {
     if (isLoading || isAuthenticated) return;
 
+    releaseStartup();
     if (IS_MAIN_WINDOW) {
       console.log('[ProtectedRoute] Session lost on the dashboard — returning to login');
       (window as any).electronAPI?.authLogout?.();
@@ -99,7 +102,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const routeAction = ROUTE_TO_ACTION[location.pathname];
   if (routeAction && !isActionAllowed(user?.allowedActions, routeAction)) {
     console.log('[ProtectedRoute] Access denied for route:', location.pathname);
-    return <AccessDenied />;
+    return <><AccessDenied /><WindowReadySignal /></>;
   }
 
   // If authenticated, render the protected content
@@ -107,7 +110,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 
   // Render protected content
   console.log('[ProtectedRoute] Rendering protected content');
-  return children ? <>{children}</> : <Outlet />;
+  return <>{children ?? <Outlet />}<WindowReadySignal /></>;
 };
 
 export default ProtectedRoute;

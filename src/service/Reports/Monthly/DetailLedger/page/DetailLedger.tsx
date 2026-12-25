@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { DatePicker, Select } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { Printer, FileDown, Settings, RefreshCw, FileText, Search } from 'lucide-react';
 import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
 import dayjs from 'dayjs';

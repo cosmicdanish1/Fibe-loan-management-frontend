@@ -184,7 +184,7 @@ const MemberLedger: React.FC = () => {
         }
       } else {
         setReport(null);
-        message.warning(res.message || 'No data');
+        reportFail('Failed to generate report'); // ES-472
       }
     } catch (error) {
       console.error('MemberLedger error:', error);

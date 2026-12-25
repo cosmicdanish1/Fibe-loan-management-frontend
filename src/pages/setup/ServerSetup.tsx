@@ -266,7 +266,7 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 14,
     fontWeight: 600,
     cursor: 'pointer',
-    transition: 'all 0.15s',
+    transition: 'background-color .18s, border-color .18s, color .18s, box-shadow .18s',
   },
   btnSecondary: {
     background: '#f1f5f9',

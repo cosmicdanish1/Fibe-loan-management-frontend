@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Printer, Scale, Search, Calendar, SlidersHorizontal, TrendingUp } from 'lucide-react';
-import { DatePicker } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import dayjs from 'dayjs';
 import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';
 import { apiService } from '../../../../../services/api';
@@ -78,7 +78,8 @@ const PLBalanceSheet: React.FC = () => {
         setData(payload);
       } else {
         setData(null);
-        await showDialog('warning', 'No Data', 'No balance sheet data found');
+        if (!response.success) reportFail('Failed to load balance sheet data'); // ES-472
+        else await showDialog('warning', 'No Data', 'No balance sheet data found');
       }
     } catch (error) {
       console.error('Error fetching balance sheet data:', error);
@@ -100,7 +101,8 @@ const PLBalanceSheet: React.FC = () => {
         setPlData(payload);
       } else {
         setPlData(null);
-        await showDialog('warning', 'No Data', 'No profit and loss data found');
+        if (!response.success) reportFail('Failed to load the profit and loss'); // ES-472
+        else await showDialog('warning', 'No Data', 'No profit and loss data found');
       }
     } catch (error) {
       console.error('Error fetching profit and loss data:', error);

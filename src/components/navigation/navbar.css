@@ -1,0 +1,85 @@
+/* Top menu, second menu bar and profile menu (ES-1257).
+   Colours, corner radius, density and text size come from the shared --aw-* / --type-* tokens (renderer/input.css), so the
+   bars follow Settings and Light / Dark by themselves. Drop-down motion: .menu-drop in renderer/input.css. */
+
+.app-nav { color: var(--aw-text); }
+.app-nav a { text-decoration: none; }
+
+/* ── Bars ── */
+.app-nav.nav-bar { position: relative; z-index: 50; background: var(--aw-surface); border-bottom: 1px solid var(--aw-border-strong); }
+.nav-row { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; }
+.nav-menus { display: flex; flex: 1; gap: 2px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.nav-menus > li { position: relative; }
+.nav-top {
+  display: flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: var(--aw-radius);
+  color: var(--aw-text); font-size: var(--type-body-size); font-weight: 600; white-space: nowrap;
+  transition: background-color .15s var(--aw-ease), color .15s var(--aw-ease);
+}
+.nav-top:hover { background: var(--aw-surface-muted); color: var(--aw-accent); }
+.nav-top.is-open { background: var(--aw-accent-soft); color: var(--aw-accent); }
+.nav-right { display: flex; align-items: center; gap: 6px; flex: none; padding-left: 8px; border-left: 1px solid var(--aw-border-strong); }
+
+/* ── Drop-downs ── */
+.app-nav .nav-drop {
+  position: absolute; z-index: 9999; min-width: 13.5rem; margin: 0; padding: 6px; list-style: none;
+  background: var(--aw-surface); color: var(--aw-text); border: 1px solid var(--aw-border-strong);
+  border-radius: calc(var(--aw-radius) * 1.3); box-shadow: var(--aw-shadow-pop);
+}
+.nav-menus > li > .nav-drop { top: calc(100% + 4px); left: 0; }
+.nav-drop li { position: relative; }
+.nav-drop .nav-drop { top: -7px; left: 100%; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: calc(32px * var(--ui-density, 1)); padding: 0 10px;
+  border: 0; border-radius: var(--aw-radius); background: transparent; color: var(--aw-text);
+  font-size: var(--type-body-size); font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer;
+}
+.nav-item:hover, .nav-item.is-open { background: var(--aw-accent-soft); color: var(--aw-accent); }
+.nav-item > svg { flex: none; color: var(--aw-muted); }
+.nav-item:hover > svg, .nav-item.is-open > svg { color: inherit; }
+.nav-item > .nav-end { margin-left: auto; padding-left: 20px; color: var(--aw-muted); font-size: .9em; }
+.nav-item > svg.nav-end { box-sizing: content-box; }
+.nav-item.is-danger, .nav-item.is-danger > svg { color: var(--aw-danger); }
+.nav-item.is-danger:hover { background: color-mix(in srgb, var(--aw-danger) 10%, var(--aw-surface)); color: var(--aw-danger); }
+
+/* ── Connection ── */
+.nav-conn {
+  --tone: var(--aw-warning);
+  display: flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; user-select: none; cursor: default;
+  color: var(--tone); background: color-mix(in srgb, var(--tone) 10%, var(--aw-surface)); border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+  font-size: calc(var(--type-body-size) - 2px); font-weight: 700;
+  transition: background-color .3s var(--aw-ease), border-color .3s var(--aw-ease), color .3s var(--aw-ease);
+}
+.nav-conn[data-state="connected"] { --tone: var(--aw-success); }
+.nav-conn[data-state="disconnected"] { --tone: var(--aw-danger); }
+.nav-conn > i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+
+/* ── Profile ── */
+.nav-profile {
+  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; border: 0; border-radius: var(--aw-radius);
+  background: transparent; color: var(--aw-text); font-size: var(--type-body-size); font-weight: 600; cursor: pointer;
+}
+.nav-profile:hover, .nav-profile[aria-expanded="true"] { background: var(--aw-surface-muted); }
+.nav-profile > svg { color: var(--aw-muted); transition: transform .2s var(--aw-ease); }
+.nav-profile[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.nav-avatar {
+  display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%;
+  color: var(--aw-accent); background: var(--aw-accent-soft); font-weight: 700;
+}
+.app-nav .nav-drop.nav-profile-drop { top: calc(100% + 6px); right: 0; left: auto; width: 15rem; }
+.nav-who { padding: 8px 10px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--aw-border-strong); overflow-wrap: anywhere; }
+.nav-who p { margin: 0; color: var(--aw-muted); font-size: calc(var(--type-body-size) - 1px); line-height: 1.45; }
+.nav-who .nav-who-name { color: var(--aw-text); font-size: var(--type-body-size); font-weight: 700; }
+.nav-sep { height: 1px; margin: 6px 0; background: var(--aw-border-strong); }
+
+/* ── Second menu bar ── */
+.app-nav.nav-tools { display: flex; align-items: center; gap: 2px; padding: 6px 12px; background: var(--aw-surface); border-bottom: 1px solid var(--aw-border-strong); box-shadow: var(--aw-shadow); }
+.nav-tool {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 11px; border: 0; border-radius: var(--aw-radius);
+  background: transparent; color: var(--aw-text); font-size: var(--type-body-size); font-weight: 600; cursor: pointer;
+}
+.nav-tool > svg { color: var(--aw-muted); }
+.nav-tool:hover:not(:disabled) { background: var(--aw-accent-soft); color: var(--aw-accent); }
+.nav-tool:hover:not(:disabled) > svg { color: inherit; }
+.nav-tool:disabled { color: var(--aw-muted); opacity: .55; cursor: not-allowed; }
+
+.app-nav :is(a, button):focus-visible { outline: 3px solid var(--aw-focus); outline-offset: -1px; }

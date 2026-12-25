@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DatePicker } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { Printer, FileDown, Settings, RefreshCw, FileText } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import { useWorkingReportPeriod } from '../../../../../hooks/useWorkingReportPeriod';

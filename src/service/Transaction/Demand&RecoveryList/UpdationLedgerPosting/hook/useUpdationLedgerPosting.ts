@@ -1,6 +1,7 @@
 // hook/useUpdationLedgerPosting.ts
 
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { fetchWorkingDay, workingBaseDate } from '@/hooks/useWorkingDay';
 import {
     PostingFormData,
     MemberDemandGroup,
@@ -23,19 +24,30 @@ const showConfirm = async (title: string, detail: string): Promise<boolean> => {
 };
 
 const MONTH_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const currentMonth = MONTH_ABBR[new Date().getMonth()] as string;
 
 export const useUpdationLedgerPosting = (): UpdationLedgerPostingHookReturn => {
   const { t } = useTranslation();
     const [formData, setFormData] = useState<PostingFormData>({
-        month: currentMonth,
-        year: new Date().getFullYear().toString(),
+        month: MONTH_ABBR[workingBaseDate().getMonth()] as string,
+        year: String(workingBaseDate().getFullYear()),
         branch: '',
         fromMember: '',
         toMember: '',
         modeOfReceipt: 'CASH',
         totalOfficeAmount: '',
     });
+
+    // ES-1007: the window opens on the month of the Day-End working date, unless the person already chose another month
+    const openedOn = useRef(`${formData.month}-${formData.year}`);
+    useEffect(() => {
+        let alive = true;
+        fetchWorkingDay().then(day => {
+            if (!alive || !day) return;
+            const month = MONTH_ABBR[Number(day.slice(5, 7)) - 1] as string;
+            setFormData(prev => (`${prev.month}-${prev.year}` === openedOn.current ? { ...prev, month, year: day.slice(0, 4) } : prev));
+        });
+        return () => { alive = false; };
+    }, []);
 
     const [memberGroups, setMemberGroups] = useState<MemberDemandGroup[]>([]);
     const [branches, setBranches] = useState<BranchOption[]>([]);

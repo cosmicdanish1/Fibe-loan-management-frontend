@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import { ReportShell, ParamCard, ReportEmpty } from '../../../../../components/reports/views/ReportShell';
 import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import MemberField from '../../../../../components/shared/kit/MemberField';
+import './loanNilCertificate.css';
 
 const printCertificateHtml = (html: string) => {
   const doc = `<html><head><style>
@@ -125,38 +126,37 @@ const LoanNilCertificate: React.FC = () => {
             <span className="aw-meta">Member: {memberNo || 'N/A'}</span>
           </div>
           <div style={{ padding: 'var(--aw-pad)', overflow: 'auto' }}>
-            {/* The certificate sheet keeps its light, printable look: its markup is what gets printed. */}
-            <style>{`.certificate-border { border: 3px double #10b981; padding: 24px; border-radius: 8px; background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); color: #1e293b; }`}</style>
-                    <div className="certificate-border max-w-3xl mx-auto">
-                      <div className="text-center mb-6">
-                        <h2 className="text-2xl font-black text-emerald-700 mb-2">{societyInfo.name}</h2>
-                        <p className="fz-body text-slate-600">{societyInfo.address}</p>
-                        <p className="fz-label text-slate-500 mt-1">Reg No: {societyInfo.regNo} | Tel: {societyInfo.tel}</p>
+            {/* This markup is also what gets printed: style it in loanNilCertificate.css, never inline. */}
+                    <div className="certificate-border">
+                      <div className="ln-head">
+                        <h2>{societyInfo.name}</h2>
+                        <p className="ln-quiet">{societyInfo.address}</p>
+                        <p className="ln-quiet ln-reg">Reg No: {societyInfo.regNo} | Tel: {societyInfo.tel}</p>
                       </div>
 
-                      <div className="text-center my-6">
-                        <h3 className="fz-heading font-black text-emerald-600 uppercase tracking-wider border-b-2 border-emerald-300 inline-block pb-1">Loan Nil Certificate</h3>
+                      <div className="ln-name">
+                        <h3>Loan Nil Certificate</h3>
                       </div>
 
-                      <div className="space-y-4 fz-body">
-                        <p className="text-slate-700"><span className="font-bold">Certificate No:</span> LNC-{certificateData.memberNo}-{dayjs().format('YYYYMMDD')}</p>
-                        <p className="text-slate-700"><span className="font-bold">Date:</span> {dayjs().format('DD-MMM-YYYY')}</p>
+                      <div className="ln-body">
+                        <p><span className="ln-strong">Certificate No:</span> LNC-{certificateData.memberNo}-{dayjs().format('YYYYMMDD')}</p>
+                        <p><span className="ln-strong">Date:</span> {dayjs().format('DD-MMM-YYYY')}</p>
                         
-                        <div className="my-6 p-4 bg-white rounded-lg border-2 border-emerald-200">
-                          <p className="text-slate-700 leading-relaxed">
-                            This is to certify that <span className="font-bold text-emerald-700">{certificateData.memberName}</span>,
-                            Member No: <span className="font-bold">{certificateData.memberNo}</span>,
+                        <div className="ln-box is-text">
+                          <p>
+                            This is to certify that <span className="ln-ok">{certificateData.memberName}</span>,
+                            Member No: <span className="ln-strong">{certificateData.memberNo}</span>,
                             {!certificateData.isNil ? (
-                              <span className="text-red-600 font-bold"> has active loan(s) with outstanding balance.</span>
+                              <span className="ln-due"> has active loan(s) with outstanding balance.</span>
                             ) : (
-                              <span className="text-emerald-600 font-bold"> has no outstanding loan balance with our society as on {dayjs().format('DD-MMM-YYYY')}.</span>
+                              <span className="ln-ok"> has no outstanding loan balance with our society as on {dayjs().format('DD-MMM-YYYY')}.</span>
                             )}
                           </p>
                         </div>
 
                         {!certificateData.isNil && certificateData.outstandingLoans && (
-                          <div className="my-4 p-4 bg-red-50 rounded-lg border-2 border-red-200">
-                            <h4 className="font-bold text-red-700 mb-2 flex items-center gap-2"><XCircle size={16} /> Outstanding Loans:</h4>
+                          <div className="ln-box is-due">
+                            <h4><XCircle size={16} /> Outstanding Loans:</h4>
                             {certificateData.outstandingLoans.map((loan: any, idx: number) => {
                               const dueBits = [
                                 loan.balance > 0 ? `Principal: ₹${(loan.balance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : null,
@@ -164,29 +164,29 @@ const LoanNilCertificate: React.FC = () => {
                                 loan.penalDue > 0 ? `Penal: ₹${(loan.penalDue || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : null,
                               ].filter(Boolean).join(' | ');
                               return (
-                                <div key={idx} className="fz-body text-slate-700 ml-6">• {loan.headName} (Case: {loan.headCode}) — {dueBits}</div>
+                                <div key={idx} className="ln-loan">• {loan.headName} (Case: {loan.headCode}) — {dueBits}</div>
                               );
                             })}
                           </div>
                         )}
 
                         {certificateData.isNil && (
-                          <div className="my-4 p-4 bg-emerald-50 rounded-lg border-2 border-emerald-200">
-                            <h4 className="font-bold text-emerald-700 flex items-center gap-2"><CheckCircle size={16} /> No Outstanding Loans</h4>
-                            <p className="fz-body text-slate-600 mt-2">This member has cleared all loan obligations.</p>
+                          <div className="ln-box">
+                            <h4><CheckCircle size={16} /> No Outstanding Loans</h4>
+                            <p>This member has cleared all loan obligations.</p>
                           </div>
                         )}
 
-                        <div className="mt-12 pt-8 border-t-2 border-emerald-200 flex justify-between">
-                          <div className="text-center">
-                            <div className="border-t-2 border-slate-400 pt-2 w-48"><p className="fz-label font-bold text-slate-600">Authorized Signatory</p></div>
+                        <div className="ln-signs">
+                          <div>
+                            <div className="ln-sign"><p>Authorized Signatory</p></div>
                           </div>
-                          <div className="text-center">
-                            <div className="border-t-2 border-slate-400 pt-2 w-48"><p className="fz-label font-bold text-slate-600">Manager</p></div>
+                          <div>
+                            <div className="ln-sign"><p>Manager</p></div>
                           </div>
                         </div>
 
-                        <p className="text-center fz-label text-slate-400 mt-6 italic">This is a computer-generated certificate</p>
+                        <p className="ln-foot">This is a computer-generated certificate</p>
                       </div>
                     </div>
           </div>

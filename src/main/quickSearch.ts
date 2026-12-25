@@ -154,7 +154,8 @@ function destroyBox(): void {
   if (b && !b.isDestroyed()) b.destroy();
 }
 
-function panelColor(): string { return nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#ffffff'; }
+/** Same as --aw-surface in renderer/input.css, so the window does not flash another colour before the page draws. */
+function panelColor(): string { return nativeTheme.shouldUseDarkColors ? '#151a21' : '#ffffff'; }
 
 // ── Picture of the screen, taken earlier in the background ──────────────────
 // The picture is only used as the blurred backdrop. It is half size, kept in memory only, never saved or sent,

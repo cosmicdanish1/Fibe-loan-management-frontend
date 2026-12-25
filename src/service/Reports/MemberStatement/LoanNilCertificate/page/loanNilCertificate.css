@@ -1,0 +1,28 @@
+/* On-screen look of the Loan Nil Certificate (ES-1263), from the shared --aw-* / --type-* tokens (renderer/input.css).
+   Printing copies the certificate's markup into a page with its own dark-on-white styles (printCertificateHtml), and
+   nothing in this file reaches it. So keep the look here: an inline style in the markup would be printed too. */
+
+.loannil-page .certificate-border {
+  max-width: 48rem; margin: 0 auto; padding: 24px; border: 3px double var(--aw-success); border-radius: calc(var(--aw-radius) * 1.2);
+  background: color-mix(in srgb, var(--aw-success) 5%, var(--aw-surface)); color: var(--aw-text); font-size: var(--type-body-size);
+}
+.loannil-page .certificate-border :is(h2, h3, h4, p) { margin: 0; }
+.ln-head { margin-bottom: 24px; text-align: center; }
+.loannil-page .ln-head h2 { margin-bottom: 8px; color: var(--aw-success); font-size: calc(var(--type-page-title) + 2px); font-weight: 800; line-height: 1.25; }
+.ln-quiet { color: var(--aw-muted); }
+.loannil-page .ln-head p.ln-reg { margin-top: 4px; font-size: calc(var(--type-body-size) - 1px); }
+.ln-name { margin: 24px 0; text-align: center; }
+.ln-name h3 { display: inline-block; padding-bottom: 4px; border-bottom: 2px solid color-mix(in srgb, var(--aw-success) 45%, transparent); color: var(--aw-success); font-size: var(--type-panel-title); font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.ln-body { display: flex; flex-direction: column; gap: 16px; }
+.ln-strong { font-weight: 700; }
+.ln-ok { color: var(--aw-success); font-weight: 700; }
+.ln-due { color: var(--aw-danger); font-weight: 700; }
+.ln-box { --tone: var(--aw-success); padding: 16px; border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent); border-radius: var(--aw-radius); background: color-mix(in srgb, var(--tone) 8%, var(--aw-surface)); }
+.ln-box.is-text { background: var(--aw-surface); line-height: 1.65; }
+.ln-box.is-due { --tone: var(--aw-danger); }
+.ln-box h4 { display: flex; align-items: center; gap: 8px; color: var(--tone); font-size: var(--type-body-size); font-weight: 700; }
+.loannil-page .ln-box h4 + * { margin-top: 8px; }
+.ln-loan { margin-left: 24px; }
+.ln-signs { display: flex; justify-content: space-between; gap: 24px; margin-top: 32px; padding-top: 48px; border-top: 1px solid color-mix(in srgb, var(--aw-success) 30%, transparent); text-align: center; }
+.ln-sign { width: 12rem; max-width: 100%; padding-top: 8px; border-top: 1px solid var(--aw-muted); color: var(--aw-muted); font-weight: 700; }
+.ln-foot { color: var(--aw-muted); font-size: calc(var(--type-body-size) - 1px); font-style: italic; text-align: center; }

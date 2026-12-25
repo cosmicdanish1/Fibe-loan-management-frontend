@@ -1,7 +1,8 @@
 // components/SavingTransactionForm.tsx
 
 import React from 'react';
-import { Select, DatePicker, AutoComplete } from 'antd';
+import { Select, AutoComplete } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { RotateCcw, Save, X, Building2, Banknote, Hash, FileText, IndianRupee } from 'lucide-react';
 import { SavingTransactionHookReturn, TransactionHistoryRow } from '../interface/SavingTransactionInterfaces';
 import { usePageToolbarActions } from '../../../../utils/pageToolbarActions';

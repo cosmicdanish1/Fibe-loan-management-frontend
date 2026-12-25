@@ -1,7 +1,8 @@
 // components/FdRdSbEntryForm.tsx
 
 import React, { useEffect } from 'react';
-import { Select, DatePicker } from 'antd';
+import { Select } from 'antd';
+import DatePicker from '@/components/shared/kit/DatePicker';
 import { Database, Save, RotateCcw, X, Users, ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
 import dayjs from 'dayjs';
 import { FdRdSbEntryHookReturn } from '../interface/FdRdSbEntryInterfaces';
