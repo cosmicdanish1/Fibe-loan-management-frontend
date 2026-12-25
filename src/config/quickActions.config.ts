@@ -51,7 +51,8 @@ export const ALL_QUICK_ACTION_DEFS: QuickActionDef[] = [
   { id: 'balance-transfer',  label: tLabel('Balance Transfer'),  route: '/financial-year/balance-transfer',             iconName: 'ArrowLeftRight', colorCls: 'bg-blue-50 text-blue-600 border-blue-100',         category: 'Administration' },
   { id: 'saakh-score',       label: tLabel('Saakh Score'),       route: '/saakh-score',                                 iconName: 'Star',           colorCls: 'bg-amber-50 text-amber-600 border-amber-100',      category: 'Administration' },
   { id: 'business-rules',    label: tLabel('Business Rules'),    route: '/modify-business-rules',                       iconName: 'Settings2',      colorCls: 'bg-violet-50 text-violet-600 border-violet-100',   category: 'Administration' },
-  { id: 'demand-print-order',label: tLabel('Print Order'),       route: '/demand-print-order',                          iconName: 'ListOrdered',    colorCls: 'bg-sky-50 text-sky-600 border-sky-100',            category: 'Administration' },
+  // ES-967: hidden until the demand print uses the saved order
+  // { id: 'demand-print-order',label: tLabel('Print Order'),       route: '/demand-print-order',                          iconName: 'ListOrdered',    colorCls: 'bg-sky-50 text-sky-600 border-sky-100',            category: 'Administration' },
   { id: 'user-management',   label: tLabel('Users'),             route: '/user-management',                             iconName: 'ShieldCheck',    colorCls: 'bg-rose-50 text-rose-600 border-rose-100',         category: 'Administration' },
   { id: 'change-password',   label: tLabel('Change Password'),   route: '/change-password',                             iconName: 'Lock',           colorCls: 'bg-slate-100 text-slate-600 border-slate-200',     category: 'Administration' },
 

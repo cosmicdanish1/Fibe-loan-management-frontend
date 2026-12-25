@@ -8,6 +8,7 @@ import { randomUUID, createHash } from 'crypto';
 import { initMainLogger, resolveLogDir } from './logger';
 import { initUpdater } from './updater';
 import { scanWithWia } from './scanner';
+import { initPrintPreview } from './printPreview';
 import { initQuickSearch, setSessionActive as setQuickSearchSession } from './quickSearch';
 
 // Dev vs packaged — use Electron's built-in flag instead of the external
@@ -1424,11 +1425,8 @@ const createWindowWithConfig = (route: string, config: any): BrowserWindow => {
       contextIsolation: true,
       sandbox: true,
       preload: PRELOAD_PATH,
-      // Chromium's built-in PDF viewer (what actually renders the preview
-      // pane in the native print dialog) is implemented as a plugin — off
-      // by default, which is why window.print() opened the dialog but showed
-      // "This app doesn't support print preview" instead of a real preview.
-      // Printing itself still worked; only the preview rendering was affected.
+      // Chromium's built-in PDF viewer. It has no effect on the Windows print
+      // dialog: print preview is provided by printPreview.ts.
       plugins: true,
       backgroundThrottling: false, // the window is built hidden; do not slow its start-up
     }
@@ -1845,6 +1843,8 @@ ipcMain.on('reset-window-states', () => {
 ipcMain.handle('get-window-states', () => {
   return loadWindowStates();
 });
+
+initPrintPreview();
 
 // Print content handler
 ipcMain.handle('print-content', async (_event, htmlContent: string) => {

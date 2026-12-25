@@ -3228,7 +3228,7 @@ const SettingsPage: React.FC = () => {
           subtitle="Choose which windows appear in the dashboard quick actions"
           right={
             <>
-              <Counter>{t('{{1}} / {{2}} enabled', { 1: enabledQaIds.length, 2: ALL_QUICK_ACTION_DEFS.length })}</Counter>
+              <Counter>{t('{{1}} / {{2}} enabled', { 1: ALL_QUICK_ACTION_DEFS.filter(d => enabledQaIds.includes(d.id)).length, 2: ALL_QUICK_ACTION_DEFS.length })}</Counter>
               {enabledQaIds.length !== DEFAULT_ENABLED_QA_IDS.length && (
                 <button
                   onClick={() => {

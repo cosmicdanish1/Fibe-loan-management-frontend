@@ -1640,6 +1640,7 @@ class ApiService {
     return this.request(`/rd/closing/${yearcode}/close-all`, {
       method: 'POST',
       body: JSON.stringify({ closedBy, overrides }),
+      timeoutMs: 0, // ES-1301: the whole year is closed in this one call; 30 seconds is not enough and the posting goes on anyway
     });
   }
 
@@ -2065,10 +2066,10 @@ class ApiService {
     });
   }
 
-  async updatePassbookTracking(memberNo: string, accountType: string, lastLedgerId: number, lastLineNo: number): Promise<ApiResponse> {
+  async updatePassbookTracking(memberNo: string, accountType: string, lastLedgerId: number, lastLineNo: number, ledgerIds?: number[]): Promise<ApiResponse> {
     return this.request('/reports/passbook-update-tracking', {
       method: 'POST',
-      body: JSON.stringify({ memberNo, accountType, lastLedgerId, lastLineNo }),
+      body: JSON.stringify({ memberNo, accountType, lastLedgerId, lastLineNo, ...(ledgerIds?.length ? { ledgerIds } : {}) }),
     });
   }
 

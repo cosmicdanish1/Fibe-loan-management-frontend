@@ -209,11 +209,18 @@ export const ROUTE_TO_ACTION: Record<string, string> = {
 export const SB_FEATURE_ENABLED = false;
 const SB_ONLY_ACTIONS = new Set(['SAVING_AC_OPENING', 'SAVING_RECEIPT_PAYMENT', 'SAVING_STATEMENT', 'UPDATE_SAVING_INTT', 'PREMATURE_SB_AC']);
 
+/**
+ * ES-967: no print reads the layouts these windows save yet, so they are hidden for everyone, administrators included.
+ * Take an action out of this list (and put its navConfig / quick action entry back) once its print uses the layout.
+ */
+const HIDDEN_ACTIONS = new Set(['DEMAND_PRINT_ORDER', 'CERT_PARAM_SETTING', 'PASSBOOK_PARAM_SETTING']);
+
 /** True if `action` should open given the user's allowedActions from login.
  * null/undefined allowedActions means unrestricted (SYSTEM/ADMINISTRATOR). */
 export function isActionAllowed(allowedActions: string[] | null | undefined, action?: string): boolean {
   if (!action) return true;
   if (!SB_FEATURE_ENABLED && SB_ONLY_ACTIONS.has(action)) return false;
+  if (HIDDEN_ACTIONS.has(action)) return false;
   if (NEVER_GATED.has(action)) return true;
   if (!allowedActions) return true;
   if (allowedActions.includes(action)) return true;

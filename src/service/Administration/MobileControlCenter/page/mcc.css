@@ -1,0 +1,90 @@
+/* Mobile Control Center: its own look on top of the app kit. Colours come from the --aw-* tokens, so accent and dark mode follow Settings. */
+.mcc.app-window { flex-direction: row; }
+.mcc { --mcc-ease: cubic-bezier(.3, 1.35, .5, 1); }
+
+.mcc-rail { width: 232px; flex: none; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; background: var(--aw-surface); border-right: 1px solid var(--aw-border); overflow-y: auto; }
+.mcc-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 14px; }
+.mcc-brand strong { display: block; font-size: var(--fz-heading); }
+.mcc-nav-wrap { position: relative; display: flex; flex-direction: column; }
+.mcc-ind { position: absolute; left: 0; right: 0; height: 38px; border-radius: 10px; background: var(--aw-accent-soft); transition: top .45s var(--mcc-ease); }
+.mcc-group { height: 30px; padding: 12px 12px 0; font-size: var(--fz-small); font-weight: 800; color: var(--aw-muted); }
+.mcc-nav { position: relative; display: flex; align-items: center; gap: 10px; height: 38px; flex: none; padding: 0 12px; border: 0; background: none; border-radius: 10px; font-weight: 600; color: var(--aw-muted); text-align: left; cursor: pointer; transition: color .25s, transform .2s; }
+.mcc-nav:hover { color: var(--aw-text); transform: translateX(2px); }
+.mcc-nav[aria-selected='true'] { color: var(--aw-accent); }
+.mcc-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--aw-accent); color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; animation: mcc-pop .45s var(--mcc-ease) both; }
+.mcc-server { margin-top: auto; border: 0; cursor: pointer; background: var(--aw-surface-muted); }
+
+.mcc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mcc-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 22px; background: var(--aw-surface); border-bottom: 1px solid var(--aw-border); }
+.mcc-top h1 { margin: 0; font-size: calc(var(--fz-base) + 6px); font-weight: 800; }
+.mcc-top > div:first-child { flex: 1; min-width: 180px; }
+.mcc-top .aw-input-wrap { width: 260px; flex: 0 1 260px; }
+
+.mcc .aw-content { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.mcc .aw-content > * { flex: none; }
+.mcc .aw-card { border-radius: 16px; box-shadow: var(--aw-shadow); margin: 0; animation: mcc-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.mcc .aw-content > :nth-child(2) { animation-delay: .07s; }
+.mcc .aw-content > :nth-child(3) { animation-delay: .14s; }
+.mcc .aw-btn { min-height: 38px; border-radius: 11px; font-weight: 700; transition: transform .15s, box-shadow .2s, background-color .2s; }
+.mcc .aw-btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: var(--aw-shadow); }
+.mcc .aw-btn:not(:disabled):active { transform: scale(.97); }
+.mcc .aw-input { border-radius: 11px; min-height: 40px; }
+.mcc .aw-chips { gap: 4px; padding: 4px; border-radius: 13px; background: var(--aw-surface-muted); display: inline-flex; flex-wrap: wrap; }
+.mcc .aw-chip { padding-inline: 11px; border: 0; border-radius: 10px; min-height: 34px; background: transparent; font-weight: 700; transition: background-color .25s, color .25s; }
+.mcc .aw-chip[aria-checked='true'] { background: var(--aw-surface); color: var(--aw-accent); box-shadow: var(--aw-shadow); }
+.mcc .aw-table tbody tr { transition: background-color .2s; }
+
+.mcc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; }
+.mcc-tiles > * { animation: mcc-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+.mcc-tiles > :nth-child(2) { animation-delay: .06s; }
+.mcc-tiles > :nth-child(3) { animation-delay: .12s; }
+.mcc-tiles > :nth-child(4) { animation-delay: .18s; }
+.mcc-tiles > :nth-child(n + 5) { animation-delay: .24s; }
+.mcc .mcc-tile { text-align: left; }
+.mcc button.mcc-tile { cursor: pointer; transition: transform .2s, border-color .2s; }
+.mcc button.mcc-tile:hover { transform: translateY(-2px); }
+.mcc button.mcc-tile[aria-pressed='true'] { border-color: var(--aw-accent); }
+.mcc-num { font-size: calc(var(--fz-base) + 17px); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.mcc-meter { height: 8px; border-radius: 4px; background: var(--aw-surface-muted); overflow: hidden; margin-top: 8px; }
+.mcc-meter > span { display: block; height: 100%; border-radius: 4px; background: var(--aw-accent); transform-origin: left; animation: mcc-fill .8s cubic-bezier(.2, .8, .2, 1) both; }
+
+.mcc-split { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.mcc-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; }
+.mcc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.mcc-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; color: inherit; text-align: left; transition: background-color .2s, transform .2s; }
+.mcc button.mcc-row { cursor: pointer; }
+.mcc button.mcc-row:hover { background: var(--aw-surface-muted); transform: translateX(3px); }
+.mcc button.mcc-row[aria-current='true'] { background: var(--aw-accent-soft); }
+.mcc-grow { flex: 1; min-width: 0; }
+.mcc-grow > strong, .mcc-grow > span { display: block; overflow-wrap: anywhere; }
+.mcc-av { width: 38px; height: 38px; flex: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--aw-accent-soft); color: var(--aw-accent); font-weight: 800; }
+.mcc-steps { display: flex; gap: 8px; }
+.mcc-steps > div { flex: 1; }
+.mcc-steps i { display: block; height: 6px; border-radius: 3px; background: var(--aw-border-strong); margin-bottom: 8px; transform-origin: left; animation: mcc-fill .6s both; }
+.mcc-steps .done i { background: var(--aw-success); }
+.mcc-bubble { max-width: 75%; padding: 10px 14px; border-radius: 16px; background: var(--aw-surface-muted); animation: mcc-rise .35s both; }
+.mcc-bubble.me { align-self: flex-end; background: var(--aw-accent-soft); }
+.mcc-bars { display: flex; align-items: flex-end; gap: 7px; height: 170px; }
+.mcc-bars > div { flex: 1; text-align: center; font-size: var(--fz-small); color: var(--aw-muted); }
+.mcc-bars i { display: block; border-radius: 7px 7px 3px 3px; background: var(--aw-accent); transform-origin: bottom; animation: mcc-grow .7s cubic-bezier(.3, 1.2, .5, 1) both; }
+.mcc-pulse { width: 10px; height: 10px; flex: none; border-radius: 5px; background: var(--aw-success); animation: mcc-ping 1.8s infinite; }
+.mcc-pulse.bad { background: var(--aw-danger); animation: none; }
+.mcc-code { display: flex; justify-content: center; gap: 5px; }
+.mcc-code > span { min-width: 34px; height: 48px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--aw-accent-soft); font-size: 24px; font-weight: 800; animation: mcc-pop .45s var(--mcc-ease) both; }
+
+.mcc-with-phone { display: flex; gap: 24px; align-items: flex-start; }
+.mcc-with-phone > :first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.mcc-phone { position: sticky; top: 0; width: 260px; height: 530px; flex: none; overflow: hidden auto; padding: 28px 14px 14px; border: 9px solid #1b1f2a; border-radius: 40px; background: var(--aw-bg); box-shadow: 0 24px 48px rgba(20, 31, 56, .22); animation: mcc-rise .6s .1s both; }
+.mcc-phone h3 { margin: 0 0 10px; font-size: calc(var(--fz-base) + 5px); font-weight: 800; }
+.mcc-phone .item { margin-top: 9px; padding: 12px; border: 1px solid var(--aw-border); border-radius: 14px; background: var(--aw-surface); overflow-wrap: anywhere; white-space: pre-wrap; animation: mcc-pop .4s both; }
+
+@media (max-width: 980px) { .mcc-phone { display: none; } }
+@media (max-width: 900px) { .mcc-two, .mcc-split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 800px) { .mcc-rail { width: 190px; } }
+
+@keyframes mcc-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes mcc-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes mcc-grow { from { transform: scaleY(0); } }
+@keyframes mcc-fill { from { transform: scaleX(0); } }
+@keyframes mcc-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--aw-success) 55%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@media (prefers-reduced-motion: reduce) { .mcc * { animation: none !important; transition: none !important; } }

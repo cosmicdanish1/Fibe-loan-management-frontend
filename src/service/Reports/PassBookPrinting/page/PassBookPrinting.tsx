@@ -32,6 +32,7 @@ interface DepositRow {
   FRS_Cr_Amt: number;
   FRS_Cr_Amt1: number;
   maxLedgerId: number;
+  ledgerIds?: number[]; // every ledger row on this printed line (not sent by an older server)
 }
 
 interface LoanRow {
@@ -44,6 +45,7 @@ interface LoanRow {
   ALN_Cr_Amt: number;
   ALN_Bal_Amt: number;
   maxLedgerId: number;
+  ledgerIds?: number[]; // every ledger row on this printed line (not sent by an older server)
 }
 
 interface PassbookData {
@@ -165,7 +167,8 @@ const DETAIL_HEADER_ROWS = 2; // group row + Dr/Cr/Bal row
 const DEPOSIT_COL_SHARE = [0.13, ...Array(9).fill(0.87 / 9)];
 const LOAN_COL_SHARE = [0.13, ...Array(6).fill(0.87 / 6)];
 
-interface PrintPageChunk { body: string; rowCount: number; maxLedgerId: number; extra?: string | undefined; }
+// endLine: last line used on the page after this print; ledgerIds: the ledger rows on the page
+interface PrintPageChunk { body: string; rowCount: number; maxLedgerId: number; endLine: number; ledgerIds: number[]; extra?: string | undefined; }
 
 // extraAreas: additional page-sized blocks on the same sheet (used when the member
 // details span the whole open book — top page + bottom page in one job)
@@ -469,6 +472,8 @@ const PassBookPrinting: React.FC = () => {
         body: detailPageBody(rowsHtml, headerHtml, colsMm, startLine, detailLineH, pageSetup.detailTopMm),
         rowCount: slice.length,
         maxLedgerId: slice.reduce((max, r) => Math.max(max, Number(r.maxLedgerId) || 0), 0),
+        endLine: startLine + slice.length,
+        ledgerIds: slice.flatMap(r => r.ledgerIds ?? []),
       });
       idx += slice.length;
       startLine = 0;
@@ -524,7 +529,7 @@ const PassBookPrinting: React.FC = () => {
       ? [{
         body: firstHalf === 'bottom' ? buildFirstPageBody() : buildFirstPageTopBody(),
         extra: firstHalf === 'full' ? buildFirstPageBody() : undefined,
-        rowCount: 0, maxLedgerId: 0,
+        rowCount: 0, maxLedgerId: 0, endLine: 0, ledgerIds: [],
       }]
       : buildDetailChunks())
     : [];
@@ -561,7 +566,7 @@ const PassBookPrinting: React.FC = () => {
       const maxLedgerId = Math.max(0, ...pages.map(p => p.maxLedgerId));
       if (kind === 'details' && maxLedgerId > 0) {
         try {
-          const tracked = await apiService.updatePassbookTracking(memberNo.trim(), passbookType, maxLedgerId, totalPending);
+          const tracked = await apiService.updatePassbookTracking(memberNo.trim(), passbookType, maxLedgerId, pages[pages.length - 1]?.endLine ?? 0, pages.flatMap(p => p.ledgerIds));
           if (isFailure(tracked)) { message.warning('The passbook was printed but the printed rows could not be recorded, so a reprint may repeat them. Please try again or reset the passbook from this screen.'); } else await handleLoad();
         } catch { message.warning('The passbook was printed but the printed rows could not be recorded, so a reprint may repeat them. Please try again or reset the passbook from this screen.'); }
       }
@@ -573,6 +578,7 @@ const PassBookPrinting: React.FC = () => {
     try {
       let printedRows = 0;
       let pagesPrinted = 0;
+      let highestLedgerId = 0; // rows print in date order, so a later page can hold lower ledger numbers (ES-1312)
       for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
         if (!page) continue;
@@ -592,8 +598,10 @@ const PassBookPrinting: React.FC = () => {
         }
         pagesPrinted++;
         if (kind === 'details' && page.maxLedgerId > 0) {
+          highestLedgerId = Math.max(highestLedgerId, page.maxLedgerId);
           try {
-            const tracked = await apiService.updatePassbookTracking(memberNo.trim(), passbookType, page.maxLedgerId, page.rowCount);
+            // the line reached on the page, not the number of rows printed: the page may have been part-used (ES-1311)
+            const tracked = await apiService.updatePassbookTracking(memberNo.trim(), passbookType, highestLedgerId, page.endLine, page.ledgerIds);
             if (isFailure(tracked)) message.warning('The passbook was printed but the printed rows could not be recorded, so a reprint may repeat them. Please try again or reset the passbook from this screen.');
           } catch { message.warning('The passbook was printed but the printed rows could not be recorded, so a reprint may repeat them. Please try again or reset the passbook from this screen.'); }
           printedRows += page.rowCount;

@@ -21,6 +21,7 @@ const InterestCalculationPosting: React.FC = () => {
     formData,
     memberRecords,
     isLoading,
+    progress,
     handleInputChange,
     handleMemberLookup,
     handlePrintList,
@@ -252,7 +253,8 @@ const InterestCalculationPosting: React.FC = () => {
               {memberRecords.length > 0 && <span className="aw-pill">{memberRecords.length} {t('Records')}</span>}
               {isLoading && (
                 <span className="aw-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <RefreshCw size={12} className="aw-spin" /> {t('Processing...')}
+                  <RefreshCw size={12} className="aw-spin" />{' '}
+                  {progress ? t('Posting the year: {{1}} of {{2}} members done', { 1: progress.done, 2: progress.total }) : t('Processing...')}
                 </span>
               )}
             </div>

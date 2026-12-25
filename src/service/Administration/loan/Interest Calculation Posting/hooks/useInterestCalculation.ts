@@ -1,10 +1,33 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import dayjs from 'dayjs';
 import { fetchWorkingDay, workingBaseDate } from '../../../../../hooks/useWorkingDay';
 import type { InterestCalculationData, MemberRecord } from '../types/types';
 import { getApiBaseUrl } from '../../../../../services/apiVersionConfig';
 import { message } from 'antd';
 import { useTranslation } from 'react-i18next';
+
+// ES-1301: closing every member takes minutes, so the server posts the year in the background and this window asks how far it is.
+const POLL_MS = 3000;
+interface YearlyFundStatus {
+  state: 'idle' | 'running' | 'done' | 'failed';
+  by?: string;
+  members?: { total: number; done: number; failed: number } | null;
+  result?: { totalMembers: number; totalInterestAmount: number; voucherNumber: string } | null;
+  error?: string | null;
+}
+export interface PostingProgress { total: number; done: number; by: string }
+
+const yearlyFundCall = async (path: 'start' | 'status', body?: unknown): Promise<YearlyFundStatus> => {
+  const token = localStorage.getItem('accessToken');
+  const response = await fetch(`${await getApiBaseUrl()}/interest/process-yearly-fund/${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(json.message || 'Failed to post interest');
+  return json?.data ?? { state: 'idle' };
+};
 
 export const useInterestCalculation = () => {
   const { t } = useTranslation();
@@ -36,6 +59,33 @@ export const useInterestCalculation = () => {
   const [memberRecords, setMemberRecords] = useState<MemberRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLookupOpen, setIsLookupOpen] = useState(false);
+
+  // ES-1301: progress of a yearly fund posting that runs on the server
+  const [progress, setProgress] = useState<PostingProgress | null>(null);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  /** Asks for the progress until the posting is finished. null = the window was closed meanwhile (the posting goes on). */
+  const followYearlyFund = useCallback(async (first: YearlyFundStatus): Promise<YearlyFundStatus | null> => {
+    let status = first;
+    let misses = 0;
+    while (status.state === 'running') {
+      setProgress({ total: status.members?.total ?? 0, done: status.members?.done ?? 0, by: status.by ?? '' });
+      await new Promise((r) => setTimeout(r, POLL_MS));
+      if (!alive.current) return null;
+      try {
+        status = await yearlyFundCall('status');
+        misses = 0;
+      } catch {
+        // one lost answer is not a failed posting; after a minute without any answer say that the result is not known
+        if (++misses >= 20) throw new Error('No answer from the server. The posting may still be running: open this window again to see it.');
+      }
+    }
+    setProgress(null);
+    if (status.state === 'idle') throw new Error('The server was restarted while the posting was running. Run Preview again; members already closed are not posted twice.');
+    if (status.state === 'failed') throw new Error(status.error || 'The posting stopped because of an error.');
+    return status;
+  }, []);
 
   // Fetch current interest rate on load
   useEffect(() => {
@@ -191,6 +241,55 @@ export const useInterestCalculation = () => {
     }
   }, [formData, buildPayload]);
 
+  const showPosted = useCallback(async (data: any) => {
+    const postedAmt = Number(data.totalInterestAmount).toLocaleString('en-IN');
+    if (window.electronAPI?.showMessageBox) {
+      await window.electronAPI.showMessageBox({
+        type: 'info',
+        title: t('Interest Posted Successfully'),
+        message: 'Interest posting completed.',
+        detail: `Posted ₹${postedAmt} for ${data.totalMembers} member(s)\nVoucher: ${data.voucherNumber}`,
+        buttons: ['OK'],
+      });
+    } else {
+      alert('✅ ' + t('Interest Posted ₹{{1}} for {{2}} member(s) Voucher: {{3}}', { 1: postedAmt, 2: data.totalMembers, 3: data.voucherNumber }));
+    }
+  }, [t]);
+
+  const showPostError = useCallback(async (err: any) => {
+    if (window.electronAPI?.showMessageBox) {
+      await window.electronAPI.showMessageBox({
+        type: 'error',
+        title: t('Posting Failed'),
+        message: 'Failed to post interest to ledger.',
+        detail: err.message || 'Server error occurred.',
+        buttons: ['OK'],
+      });
+    } else {
+      alert('❌ ' + t('Error posting interest: {{1}}', { 1: err.message }));
+    }
+    console.error('Post error:', err);
+  }, [t]);
+
+  // ES-1301: the window was closed (or opened on another PC) while the year is being posted: show it instead of a blank window
+  useEffect(() => {
+    void (async () => {
+      const status = await yearlyFundCall('status').catch(() => null);
+      if (!alive.current || status?.state !== 'running') return;
+      setIsLoading(true);
+      try {
+        const end = await followYearlyFund(status);
+        if (end?.result) await showPosted(end.result);
+      } catch (err) {
+        await showPostError(err);
+      } finally {
+        setProgress(null);
+        setIsLoading(false);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Post — commits interest to ledger
   const handlePost = useCallback(async () => {
     if (memberRecords.length === 0) {
@@ -202,9 +301,16 @@ export const useInterestCalculation = () => {
     try {
       setIsLoading(true);
 
-      const endpoint = formData.calcInterestFor === 'yearly_fund_process'
-        ? `${await getApiBaseUrl()}/interest/process-yearly-fund`
-        : `${await getApiBaseUrl()}/interest/update-saving-interest`;
+      if (formData.calcInterestFor === 'yearly_fund_process') {
+        const end = await followYearlyFund(await yearlyFundCall('start', buildPayload(formData)));
+        if (end?.result) {
+          await showPosted(end.result);
+          setMemberRecords([]);
+        }
+        return;
+      }
+
+      const endpoint = `${await getApiBaseUrl()}/interest/update-saving-interest`;
 
       const token = localStorage.getItem('accessToken');
       const response = await fetch(endpoint, {
@@ -225,36 +331,15 @@ export const useInterestCalculation = () => {
       // BUG FIX 53: same envelope-unwrap issue as above — real fields live under
       // body.data, not body directly.
       const data = body?.data ?? {};
-      const postedAmt = Number(data.totalInterestAmount).toLocaleString('en-IN');
-      if (window.electronAPI?.showMessageBox) {
-        await window.electronAPI.showMessageBox({
-          type: 'info',
-          title: t('Interest Posted Successfully'),
-          message: 'Interest posting completed.',
-          detail: `Posted ₹${postedAmt} for ${data.totalMembers} member(s)\nVoucher: ${data.voucherNumber}`,
-          buttons: ['OK'],
-        });
-      } else {
-        alert('✅ ' + t('Interest Posted ₹{{1}} for {{2}} member(s) Voucher: {{3}}', { 1: postedAmt, 2: data.totalMembers, 3: data.voucherNumber }));
-      }
+      await showPosted(data);
       setMemberRecords([]);
     } catch (err: any) {
-      if (window.electronAPI?.showMessageBox) {
-        await window.electronAPI.showMessageBox({
-          type: 'error',
-          title: t('Posting Failed'),
-          message: 'Failed to post interest to ledger.',
-          detail: err.message || 'Server error occurred.',
-          buttons: ['OK'],
-        });
-      } else {
-        alert('❌ ' + t('Error posting interest: {{1}}', { 1: err.message }));
-      }
-      console.error('Post error:', err);
+      await showPostError(err);
     } finally {
+      setProgress(null);
       setIsLoading(false);
     }
-  }, [formData, memberRecords.length, buildPayload]);
+  }, [formData, memberRecords.length, buildPayload, followYearlyFund, showPosted, showPostError]);
 
   const resetForm = useCallback(() => {
     setFormData({
@@ -273,6 +358,7 @@ export const useInterestCalculation = () => {
     formData,
     memberRecords,
     isLoading,
+    progress,
     handleInputChange,
     handleMemberLookup,
     handlePrintList,

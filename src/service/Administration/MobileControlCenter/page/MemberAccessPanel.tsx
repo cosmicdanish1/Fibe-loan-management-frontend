@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Ban, KeyRound, Lock, LogOut, RefreshCw, Search, ShieldCheck, Unlock, UserRound } from 'lucide-react';
 import { message } from 'antd';
 import dayjs from 'dayjs';
@@ -18,8 +18,10 @@ const VERIFY_TEXT: Record<string, { ok: boolean; text: string }> = {
   no_device: { ok: false, text: 'The member has no active phone. Issue an activation code first.' },
 };
 
+const initials = (name?: string | null) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
 /** Member access (PRD 14): search, see status and phones, issue codes, reset MPIN, unlock, block, verify the App Code. */
-const MemberAccessPanel: React.FC = () => {
+const MemberAccessPanel: React.FC<{ search?: { q: string; n: number } | null }> = ({ search: asked }) => {
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<MemberRow[] | null>(null);
@@ -52,6 +54,17 @@ const MemberAccessPanel: React.FC = () => {
     } catch (err: any) { message.error(err?.message || t('Could not load the member')); }
     finally { setLoadingDetail(false); }
   }, [t]);
+
+  // a search typed in the top bar
+  useEffect(() => {
+    if (!asked) return;
+    setQ(asked.q);
+    setSearching(true);
+    mobileAdminApi.searchMembers(asked.q)
+      .then((found) => { setRows(found); if (found.length === 1) void open(found[0]!.mbno); })
+      .catch((err: any) => message.error(err?.message || t('Search failed')))
+      .finally(() => setSearching(false));
+  }, [asked, open, t]);
 
   const refreshAfter = async (mbno: string) => {
     await open(mbno);
@@ -101,7 +114,7 @@ const MemberAccessPanel: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 380px) minmax(0, 1fr)', gap: 'var(--aw-gap)', alignItems: 'start' }}>
+    <div className="mcc-split">
       <section className="aw-card">
         <form onSubmit={search} className="aw-stack" style={{ gap: 8 }}>
           <label className="aw-label" htmlFor="mcc-search">{t('Find a member')}</label>
@@ -117,18 +130,14 @@ const MemberAccessPanel: React.FC = () => {
         {rows && (rows.length === 0 ? (
           <div className="aw-empty"><UserRound size={26} /><span>{t('No member found.')}</span></div>
         ) : (
-          <div className="aw-table-wrap" style={{ marginTop: 12 }}>
-            <table className="aw-table">
-              <thead><tr><th>{t('Member')}</th><th>{t('Access')}</th></tr></thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.mbno} onClick={() => open(r.mbno)} style={{ cursor: 'pointer' }} aria-selected={detail?.member.mbno === r.mbno}>
-                    <td><span className="is-accent">{r.mbno}</span><br /><span className="is-muted">{r.name}</span></td>
-                    <td><AccessPill status={r.accessStatus} /><br /><PhonePill status={r.phoneStatus} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div style={{ marginTop: 12 }}>
+            {rows.map((r) => (
+              <button key={r.mbno} type="button" className="mcc-row" onClick={() => open(r.mbno)} aria-current={detail?.member.mbno === r.mbno}>
+                <span className="mcc-av">{initials(r.name)}</span>
+                <span className="mcc-grow"><strong>{r.name}</strong><span className="aw-meta">{r.mbno}</span></span>
+                <span style={{ textAlign: 'right' }}><AccessPill status={r.accessStatus} /><br /><PhonePill status={r.phoneStatus} /></span>
+              </button>
+            ))}
           </div>
         ))}
       </section>
@@ -153,6 +162,16 @@ const MemberAccessPanel: React.FC = () => {
                   {a.failedAttempts > 0 && <> &middot; {a.failedAttempts} {t('wrong MPIN tries')}</>}
                 </p>
               </div>
+            </div>
+
+            <div className="mcc-steps">
+              {([
+                [!!a.activatedAt, t('Activated'), a.activatedAt ? fmt(a.activatedAt) : t('Not yet')],
+                [activeDevices.length > 0, t('Phone registered'), `${activeDevices.length} ${t('phones')}`],
+                [a.status === 'ACTIVE', t('Can sign in'), a.status === 'ACTIVE' ? t('Yes') : t('No')],
+              ] as Array<[boolean, string, string]>).map(([done, label, note]) => (
+                <div key={label} className={done ? 'done' : ''}><i /><strong>{label}</strong><div className="aw-meta">{note}</div></div>
+              ))}
             </div>
 
             {a.status === 'BLOCKED' && (

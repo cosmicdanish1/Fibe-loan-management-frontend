@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import fs from 'fs';
+import { createHash } from 'crypto';
 
 /** Read the winning backend IP written by wait-for-backend.js, fall back to localhost */
 function getBackendTarget(): string {
@@ -14,8 +15,30 @@ function getBackendTarget(): string {
   }
 }
 
+/**
+ * ES-68: index.html allows 'unsafe-inline' and 'unsafe-eval' because the dev server's live reload needs them. The built app does
+ * not, so the build replaces them with the exact hashes of the page's own inline scripts: any other inline script is refused.
+ */
+function strictScriptPolicy() {
+  return {
+    name: 'strict-script-policy',
+    apply: 'build' as const,
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(source: string) {
+        const html = source.replace(/\r\n/g, '\n'); // the browser hashes the text with plain line ends
+        const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+          .map((m) => `'sha256-${createHash('sha256').update(m[1] ?? '').digest('base64')}'`);
+        const loose = "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+        if (!html.includes(loose)) throw new Error('strict-script-policy: the script-src of index.html has changed; update vite.config.ts');
+        return html.replace(loose, ["script-src 'self'", ...hashes].join(' '));
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), strictScriptPolicy()],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),

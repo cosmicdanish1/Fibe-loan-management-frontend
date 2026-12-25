@@ -30,15 +30,31 @@ const PhoneQualityPanel: React.FC = () => {
   useEffect(() => { void load(); }, [load]);
 
   const pct = (n: number) => (sum && sum.activeMembers ? `${Math.round((n / sum.activeMembers) * 100)}%` : '');
-  const tile = (label: string, n: number, color: string) => (
-    <div className="aw-card" style={{ padding: 12, minWidth: 150 }}>
-      <div className="aw-meta">{label}</div>
-      <div style={{ fontSize: 26, fontWeight: 700, color }}>{n.toLocaleString('en-IN')}</div>
-      <div className="aw-meta">{pct(n)}</div>
-    </div>
-  );
+  const tile = (label: string, n: number, color: string, pick?: Group) => {
+    const inner = (
+      <>
+        <div className="aw-label">{label}</div>
+        <div className="mcc-num" style={{ color }}>{n.toLocaleString('en-IN')}</div>
+        <div className="mcc-meter"><span style={{ width: pct(n) || 0, background: color }} /></div>
+        <div className="aw-meta">{pct(n)}</div>
+      </>
+    );
+    return pick
+      ? <button type="button" className="aw-card mcc-tile" aria-pressed={group === pick} onClick={() => setGroup(pick)}>{inner}</button>
+      : <div className="aw-card mcc-tile">{inner}</div>;
+  };
 
   return (
+    <>
+      {sum && (
+        <div className="mcc-tiles">
+          {tile(t('Active members'), sum.activeMembers, 'var(--aw-accent)')}
+          {tile(t('Usable phone'), sum.ok, 'var(--aw-success)')}
+          {tile(t('No phone'), sum.missing, 'var(--aw-danger)', 'MISSING')}
+          {tile(t('Invalid phone'), sum.invalid, 'var(--aw-danger)', 'INVALID')}
+          {tile(t('Shared phone'), sum.shared, 'var(--aw-warning)', 'SHARED')}
+        </div>
+      )}
     <section className="aw-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <p className="aw-meta" style={{ margin: 0 }}>
@@ -48,16 +64,6 @@ const PhoneQualityPanel: React.FC = () => {
           <RefreshCw size={14} className={loading ? 'aw-spin' : ''} />
         </button>
       </div>
-
-      {sum && (
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '12px 0' }}>
-          {tile(t('Active members'), sum.activeMembers, 'var(--aw-text, inherit)')}
-          {tile(t('Usable phone'), sum.ok, 'var(--aw-success)')}
-          {tile(t('No phone'), sum.missing, 'var(--aw-danger)')}
-          {tile(t('Invalid phone'), sum.invalid, 'var(--aw-danger)')}
-          {tile(t('Shared phone'), sum.shared, 'var(--aw-warning)')}
-        </div>
-      )}
 
       {sum && sum.sharedNumbers.length > 0 && (
         <p className="aw-meta">
@@ -93,6 +99,7 @@ const PhoneQualityPanel: React.FC = () => {
         </div>
       )}
     </section>
+    </>
   );
 };
 

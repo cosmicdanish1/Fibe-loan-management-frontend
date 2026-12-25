@@ -4,6 +4,7 @@ import { Switch, message } from 'antd';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { AppVersionRow, FeaturesState, mobileAdminApi } from '../api/mobileAdminApi';
+import PhonePreview from './PhonePreview';
 
 const fmt = (v?: string | null) => (v ? dayjs(v).format('DD MMM YYYY, HH:mm') : '—');
 
@@ -47,7 +48,8 @@ const FeaturesPanel: React.FC = () => {
     setDrafts((d) => ({ ...d, [platform]: { latestVersion: '', minSupportedVersion: '', storeUrl: '', message: '', ...d[platform], ...patch } as VersionDraft }));
 
   return (
-    <>
+    <div className="mcc-with-phone">
+      <div>
       <section className="aw-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <h2 className="aw-card-title">{t('App features')}</h2>
@@ -56,23 +58,17 @@ const FeaturesPanel: React.FC = () => {
           </button>
         </div>
         <p className="aw-meta">{t('A switched-off feature disappears from every member’s app within a minute. Fixed deposits stay off until the society defines how they should work.')}</p>
-        <div className="aw-table-wrap">
-          <table className="aw-table">
-            <thead><tr><th>{t('Feature')}</th><th>{t('What it is')}</th><th>{t('On')}</th><th>{t('Last changed')}</th></tr></thead>
-            <tbody>
-              {(state?.flags ?? []).map((f) => (
-                <tr key={f.key}>
-                  <td className="is-accent">{f.key}</td>
-                  <td>{f.description || '—'}</td>
-                  <td>
-                    <Switch size="small" checked={f.enabled} loading={busy === `flag-${f.key}`} aria-label={f.key}
-                      onChange={(v) => run(`flag-${f.key}`, () => mobileAdminApi.setFlag(f.key, v), v ? t('Switched on') : t('Switched off'))} />
-                  </td>
-                  <td className="aw-meta">{f.updatedBy ? `${f.updatedBy}, ${fmt(f.updatedAt)}` : fmt(f.updatedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mcc-cards">
+          {(state?.flags ?? []).map((f) => (
+            <div key={f.key} className="mcc-row" style={{ border: '1px solid var(--aw-border)' }}>
+              <span className="mcc-grow">
+                <strong>{f.description || f.key}</strong>
+                <span className="aw-meta">{f.updatedBy ? `${f.updatedBy}, ${fmt(f.updatedAt)}` : fmt(f.updatedAt)}</span>
+              </span>
+              <Switch checked={f.enabled} loading={busy === `flag-${f.key}`} aria-label={f.key}
+                onChange={(v) => run(`flag-${f.key}`, () => mobileAdminApi.setFlag(f.key, v), v ? t('Switched on') : t('Switched off'))} />
+            </div>
+          ))}
         </div>
       </section>
 
@@ -121,7 +117,13 @@ const FeaturesPanel: React.FC = () => {
           </div>
         </div>
       </section>
-    </>
+      </div>
+      <PhonePreview title={t('Home')} label={t('Member home preview')}>
+        {state?.maintenance.enabled
+          ? <div className="item">{maintText}</div>
+          : (state?.flags ?? []).filter((f) => f.enabled).map((f) => <div className="item" key={f.key}><strong>{f.description || f.key}</strong></div>)}
+      </PhonePreview>
+    </div>
   );
 };
 

@@ -4,6 +4,7 @@ import { message } from 'antd';
 import { FileText, Search, RotateCcw, Printer, CheckCircle, XCircle, User } from 'lucide-react';
 import { apiService } from '../../../../../services/api';
 import dayjs from 'dayjs';
+import { memberFromWindow } from '@/utils/windowMember';
 import { ReportShell, ParamCard, ReportEmpty } from '../../../../../components/reports/views/ReportShell';
 import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import MemberField from '../../../../../components/shared/kit/MemberField';
@@ -29,7 +30,7 @@ const printCertificateHtml = (html: string) => {
 };
 
 const LoanNilCertificate: React.FC = () => {
-  const [memberNo, setMemberNo] = useState<string>('');
+  const [memberNo, setMemberNo] = useState<string>(() => memberFromWindow());
   const [memberName, setMemberName] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const { failure, reportFail, reportFilter } = useReportFailure(loading);

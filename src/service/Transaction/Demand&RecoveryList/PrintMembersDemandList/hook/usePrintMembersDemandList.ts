@@ -162,6 +162,7 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
         setBusy('print');
         try {
             const response = await apiService.getMembersDemandList(formData);
+            setBusy(null); // before any message box, which waits for the person
             if (!response.success) throw new Error(response.message || response.error || 'The server did not answer.');
 
             if (response.data && response.data.length > 0) {
@@ -185,6 +186,7 @@ export const usePrintMembersDemandList = (): PrintMembersDemandListHookReturn =>
         setBusy('export');
         try {
             const response = await apiService.getMembersDemandList(formData);
+            setBusy(null); // before any message box, which waits for the person
             if (!response.success) throw new Error(response.message || response.error || 'The server did not answer.');
 
             if (response.data && response.data.length > 0) {

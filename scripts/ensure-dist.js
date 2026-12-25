@@ -32,4 +32,6 @@ fs.copyFileSync(
   path.join(distDir, 'package.json')
 );
 
+require('./build-print-viewer');
+
 console.log('Build preparation complete');

@@ -66,6 +66,7 @@ const validInvokeChannels = [
   'open-external',
   'get-window-states',
   'print-content',
+  'print-preview-open',
   'get-printers',
   'print-window-silent',
   'passbook-render-pdf',
@@ -311,6 +312,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
       return secureIpcRenderer.invoke('print-content', htmlContent);
     }
     return Promise.reject(new Error('Invalid HTML content provided'));
+  },
+
+  // In-app print preview, used by utils/printPreviewShim.ts for every print() call
+  openPrintPreview: (payload: { html: string; title?: string }) => {
+    if (payload && typeof payload.html === 'string') {
+      return secureIpcRenderer.invoke('print-preview-open', payload);
+    }
+    return Promise.reject(new Error('Invalid print preview payload'));
   },
 
   // Passbook printing â€” fixed physical page size, silent print to a chosen printer

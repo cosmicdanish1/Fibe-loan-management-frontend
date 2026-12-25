@@ -36,6 +36,13 @@ describe('Pass Book Printing API routes (ES-592)', () => {
     });
   });
 
+  it('sends the printed ledger rows when they are known (ES-1312)', async () => {
+    await apiService.updatePassbookTracking('610024249', 'D', 40, 8, [10, 40]);
+    expect(JSON.parse((spy.mock.calls[0] as [string, RequestInit])[1].body as string)).toEqual({
+      memberNo: '610024249', accountType: 'D', lastLedgerId: 40, lastLineNo: 8, ledgerIds: [10, 40],
+    });
+  });
+
   it('no passbook call uses the singular /report/ prefix (backend returns 404 for it)', async () => {
     await apiService.getPassBookPrinting({ memberNo: '1' });
     await apiService.resetPassbookPrinting('1');

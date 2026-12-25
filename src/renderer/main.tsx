@@ -14,6 +14,10 @@ import '../utils/suppressAntdWarnings';
 import { initGlobalErrorHandlers } from '../services/globalErrorHandlers';
 initGlobalErrorHandlers();
 
+// Every print() call opens the in-app print preview (ES-1297)
+import { installPrintPreview } from '../utils/printPreviewShim';
+installPrintPreview();
+
 // Easter egg: signature in the DevTools console
 import { printKovaSignature } from '../utils/kovaSignature';
 printKovaSignature();

@@ -2,6 +2,40 @@
   "_help": "One entry per release, newest first. 'version' must match package.json. Write for the people who use the app: plain words, what they will notice. The release workflow refuses to build a tag that has no entry here. Groups: new, improved, fixed (any of them may be empty).",
   "releases": [
     {
+      "version": "1.40.0",
+      "date": "2026-12-26",
+      "title": "Print preview, a bigger Mobile Control Center and safer year-end posting",
+      "new": [
+        "All printing: every print now opens a print preview inside the app, where you choose the printer, copies and pages before printing. \"More options\" opens the Windows print dialog. Pass Book printing works as before.",
+        "Mobile Control Center window, Today page: how many members use the member app, what is waiting for you and adoption by wing and office.",
+        "Mobile Control Center window, Questions page: read and answer the questions members send from the app.",
+        "Mobile Control Center window, Certificates page: print a balance, no-dues or share certificate, upload the signed scan and give it to the member in the app.",
+        "Mobile Control Center window, Changes page: members' requests to change phone number, address or nominee, with call-back and approval before anything changes.",
+        "Mobile Control Center window, Messages page: send a notice to all members, one wing, one office or chosen members, now or later.",
+        "Mobile Control Center window, Content page: office timings, contacts, questions and answers, Terms and Privacy that members read in the app.",
+        "Mobile Control Center window, Server health page: database, requests, waiting line, disk space and alert channels.",
+        "Staff Phones window: new \"App lock\" setting for how long the phone app stays unlocked before it asks for the PIN or fingerprint again."
+      ],
+      "improved": [
+        "Mobile Control Center window: new layout with a side menu, waiting counts, a member search box at the top and a preview of what the member sees. The new member app features stay switched off until you switch them on in App controls.",
+        "Interest Calculation Posting window: posting the yearly fund now runs on the server and shows how many members are done. If you close the window, the posting goes on and the progress shows when you open it again.",
+        "RD Financial Year Closing window: closing all members no longer gives up after 30 seconds.",
+        "Print Members Demand List window: divisions with the same name now show their number.",
+        "Demand Print Order, Certificate Parameter and Passbook Parameter windows are hidden for now, because no print uses the layouts they save yet."
+      ],
+      "fixed": [
+        "Pass Book Printing window: printing on a part-used page, or stopping a print, could repeat or skip rows on the next print. The app now records the line reached and the rows printed. (ES-1311, ES-1312)",
+        "Settings window, quick actions: the \"enabled\" count now counts only the actions that are in the list.",
+        "Server, Financial Year: a new year starting on 1 April was refused and 31 March was accepted. The new year must now start the day after the previous one. (ES-1299)",
+        "Server, yearly fund posting: long runs could time out or lock up. They now run in the background, one at a time. (ES-1301)",
+        "Server, early loan closure: the paise of the principal stayed on the loan. The full principal is now posted. (ES-1280)",
+        "Server, SB deposit and withdrawal from Utilities: entries were missing from Day Book SB. They are now shown, including older vouchers. (ES-849)",
+        "Server, CD bulk posting: passing it now updates the member balances correctly. (ES-780)",
+        "Server, Utilities account balance: withdrawals were refused because the balance was read wrongly. (ES-501)",
+        "Server, Business Rules: common limits are now enforced and the history records the old and new values. (ES-356)"
+      ]
+    },
+    {
       "version": "1.39.0",
       "date": "2026-12-25",
       "title": "Smoother start-up, new look for more screens, safer Day-End",

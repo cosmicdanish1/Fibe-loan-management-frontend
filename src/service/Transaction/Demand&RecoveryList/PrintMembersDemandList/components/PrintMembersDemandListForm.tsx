@@ -51,7 +51,7 @@ const PrintMembersDemandListForm: React.FC<PrintMembersDemandListHookReturn> = (
                                 <label className="aw-label" htmlFor="pmd-division">{t('Division / RO')}</label>
                                 <Select id="pmd-division" value={(formData.division || undefined) as string} onChange={(v) => updateField('division', v)}
                                     className="aw-select" popupClassName="aw-select-popup" placeholder={t('Select Division/RO...')}
-                                    options={divisions.map(d => ({ value: d.id, label: d.name }))} />
+                                    options={divisions.map(d => ({ value: d.id, label: divisions.filter(x => x.name === d.name).length > 1 ? `${d.name} (${d.id})` : d.name }))} />
                             </div>
                             <div>
                                 <label className="aw-label" htmlFor="pmd-branch">{t('Branch')}</label>
@@ -116,7 +116,7 @@ const PrintMembersDemandListForm: React.FC<PrintMembersDemandListHookReturn> = (
                             <div className="aw-empty" style={{ padding: 40 }} role="status">
                                 <Printer size={40} />
                                 <p className="aw-strong">{busy ? t('Reading the demand list...') : t('Report Preview')}</p>
-                                <span className="aw-meta">{busy ? t('A large division can take about half a minute.') : t('Choose the division and month, then Show list or Print')}</span>
+                                <span className="aw-meta">{busy ? t('A large division can take a few seconds.') : t('Choose the division and month, then Show list or Print')}</span>
                             </div>
                         )}
                     </section>

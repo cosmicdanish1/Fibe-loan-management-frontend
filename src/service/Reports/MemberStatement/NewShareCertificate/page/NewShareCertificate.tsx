@@ -9,6 +9,7 @@ import { ReportShell, ParamCard, OutputChoice, ReportEmpty, LegacyDocument } fro
 import MemberField from '../../../../../components/shared/kit/MemberField';
 import { useReportFailure } from '@/components/reports/views/useReportFailure';
 import dayjs from 'dayjs';
+import { memberFromWindow } from '@/utils/windowMember';
 
 interface ShareData {
   memberNo: string;
@@ -107,7 +108,7 @@ const printCertificate = (text: string) => {
 };
 
 const NewShareCertificate: React.FC = () => {
-  const [memberNo, setMemberNo]     = useState('');
+  const [memberNo, setMemberNo]     = useState(() => memberFromWindow());
   const [memberName, setMemberName] = useState('');
   const [outputType, setOutputType] = useState<'screen' | 'printer'>('screen');
   const [loading, setLoading]       = useState(false);

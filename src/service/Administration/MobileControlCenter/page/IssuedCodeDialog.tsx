@@ -37,11 +37,10 @@ const IssuedCodeDialog: React.FC<Props> = ({ title, issued, onClose }) => {
           <span className="aw-card-icon" style={{ width: 44, height: 44, borderRadius: 14, alignSelf: 'center' }}><KeyRound size={22} /></span>
           <h2 className="aw-card-title">{title}</h2>
           <p className="aw-meta">{issued.memberName}</p>
-          <div
-            aria-label={t('Activation code')}
-            style={{ fontSize: 34, fontWeight: 700, letterSpacing: 6, fontFamily: 'ui-monospace, Consolas, monospace', padding: '14px 8px', border: '1px dashed var(--aw-border, #cbd5e1)', borderRadius: 12 }}
-          >
-            {issued.display}
+          <div className="mcc mcc-code" aria-label={`${t('Activation code')} ${issued.display}`}>
+            {Array.from(issued.display).map((ch, i) => (ch.trim() && ch !== '-'
+              ? <span key={i} style={{ animationDelay: `${i * 70}ms` }} aria-hidden="true">{ch}</span>
+              : <i key={i} style={{ width: 8 }} />))}
           </div>
           <div className="aw-alert aw-alert-warning" role="note">
             <div>

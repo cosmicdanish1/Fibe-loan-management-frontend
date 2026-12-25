@@ -8,6 +8,9 @@ import PhoneCodeDialog from './PhoneCodeDialog';
 
 const fmt = (v: string | null) => (v ? dayjs(v).format('DD MMM YYYY, HH:mm') : '—');
 
+/** ES-1267: the choices for how long the phone app stays unlocked, in minutes. */
+const LOCK_CHOICES: Array<[number, string]> = [[0, 'Every time it opens'], [60, 'After 1 hour'], [180, 'After 3 hours'], [1440, 'After 1 day']];
+
 const PhonesPanel: React.FC = () => {
   const { t } = useTranslation();
   const [phones, setPhones] = useState<StaffPhoneRow[] | null>(null);
@@ -15,6 +18,18 @@ const PhonesPanel: React.FC = () => {
   const [userId, setUserId] = useState('');
   const [issued, setIssued] = useState<PhoneCode | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lockMinutes, setLockMinutes] = useState<number | null>(null);
+
+  useEffect(() => {
+    staffPhonesApi.settings().then((s) => setLockMinutes(s.appLockMinutes)).catch((err: any) => message.error(err?.message || t('Could not load the app settings')));
+  }, [t]);
+
+  const saveLock = async (minutes: number) => {
+    try {
+      setLockMinutes((await staffPhonesApi.saveSettings(minutes)).appLockMinutes);
+      message.success(t('Saved. A phone picks it up the next time it is used on the office Wi-Fi.'));
+    } catch (err: any) { message.error(err?.message || t('Could not save the setting')); }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -59,6 +74,17 @@ const PhonesPanel: React.FC = () => {
           </div>
           <button type="submit" className="aw-btn aw-btn-primary" disabled={!userId || busy}><Plus size={13} /> {t('Get a code')}</button>
         </form>
+      </section>
+
+      <section className="aw-card">
+        <h2 className="aw-card-title">{t('App lock')}</h2>
+        <div style={{ maxWidth: 260 }}>
+          <label className="aw-label" htmlFor="sp-lock">{t('The app asks for the PIN or fingerprint')}</label>
+          <select id="sp-lock" className="aw-input" value={lockMinutes ?? ''} disabled={lockMinutes === null} onChange={(e) => void saveLock(Number(e.target.value))}>
+            {lockMinutes !== null && !LOCK_CHOICES.some(([m]) => m === lockMinutes) && <option value={lockMinutes}>{lockMinutes} {t('minutes')}</option>}
+            {LOCK_CHOICES.map(([m, label]) => <option key={m} value={m}>{t(label)}</option>)}
+          </select>
+        </div>
       </section>
 
       <section className="aw-card">

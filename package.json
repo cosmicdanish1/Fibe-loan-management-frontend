@@ -1,6 +1,6 @@
 {
   "name": "electron-react-ts",
-  "version": "1.39.0",
+  "version": "1.40.0",
   "main": "dist/main/main.js",
   "scripts": {
     "predev": "node scripts/ensure-dist.js",
@@ -13,7 +13,7 @@
     "build:main": "tsc -p tsconfig.electron.json",
     "build:preload": "tsc src/main/preload.ts --outDir dist/main --module commonjs --esModuleInterop true --sourceMap true --declaration false --skipLibCheck true",
     "build:vite": "vite build",
-    "build:electron": "npm run build:main && npm run build:preload && node scripts/copy-files.js",
+    "build:electron": "npm run build:main && npm run build:preload && node scripts/build-print-viewer.js && node scripts/copy-files.js",
     "preview": "vite preview",
     "electron:pack": "electron-builder",
     "electron:dist": "npm run build && electron-builder",
@@ -141,6 +141,7 @@
     "jest": "^30.1.3",
     "jest-environment-jsdom": "^30.1.2",
     "jest-html-reporter": "^4.3.0",
+    "pdfjs-dist": "4.10.38",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.17",
     "ts-jest": "^29.4.1",

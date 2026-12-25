@@ -4,6 +4,7 @@ import { message } from 'antd';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { AuditFilter, AuditRow, BlockRow, Monitors, mobileAdminApi } from '../api/mobileAdminApi';
+import AppSelect from './AppSelect';
 import DateInput from '../../../../components/shared/kit/DateInput';
 
 const fmt = (v?: string | null) => (v ? dayjs(v).format('DD MMM YYYY, HH:mm:ss') : '—');
@@ -72,9 +73,9 @@ const SecurityAuditPanel: React.FC = () => {
   };
 
   const tile = (label: string, n: number, color?: string) => (
-    <div className="aw-card" style={{ padding: 12, minWidth: 140 }}>
-      <div className="aw-meta">{label}</div>
-      <div style={{ fontSize: 24, fontWeight: 700, color }}>{n.toLocaleString('en-IN')}</div>
+    <div className="aw-card mcc-tile">
+      <div className="aw-label">{label}</div>
+      <div className="mcc-num" style={{ color }}>{n.toLocaleString('en-IN')}</div>
     </div>
   );
 
@@ -87,7 +88,7 @@ const SecurityAuditPanel: React.FC = () => {
         </div>
         {mon && (
           <>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '10px 0' }}>
+            <div className="mcc-tiles" style={{ margin: '10px 0' }}>
               {tile(t('Sign-ins OK'), mon.last24h.loginOk, 'var(--aw-success)')}
               {tile(t('Sign-ins failed'), mon.last24h.loginFailed, mon.last24h.loginFailed ? 'var(--aw-danger)' : undefined)}
               {tile(t('Wrong App Codes'), mon.last24h.appCodeFailed)}
@@ -131,9 +132,7 @@ const SecurityAuditPanel: React.FC = () => {
         <p className="aw-meta">{t('A blocked phone or address is refused by the member app at once. Staff in the office are never affected.')}</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div><label className="aw-label" htmlFor="blk-kind">{t('What')}</label>
-            <select id="blk-kind" className="aw-input" value={target.kind} onChange={(e) => setTarget({ ...target, kind: e.target.value as 'IP' | 'DEVICE' })}>
-              <option value="IP">{t('Internet address (IP)')}</option><option value="DEVICE">{t('Phone (device reference)')}</option>
-            </select></div>
+            <AppSelect id="blk-kind" value={target.kind} onChange={(v) => setTarget({ ...target, kind: v as 'IP' | 'DEVICE' })} width={220} options={[['IP', t('Internet address (IP)')], ['DEVICE', t('Phone (device reference)')]]} /></div>
           <div style={{ minWidth: 240, flex: 1 }}><label className="aw-label" htmlFor="blk-val">{target.kind === 'IP' ? t('IP address') : t('Device reference (64 characters, from the audit trail)')}</label>
             <input id="blk-val" className="aw-input" value={target.value} onChange={(e) => setTarget({ ...target, value: e.target.value })} autoComplete="off" /></div>
           <div style={{ minWidth: 220, flex: 1 }}><label className="aw-label" htmlFor="blk-why">{t('Reason (kept in the audit log)')}</label>
@@ -165,9 +164,7 @@ const SecurityAuditPanel: React.FC = () => {
           <div><label className="aw-label" htmlFor="au-mb">{t('Member number')}</label><input id="au-mb" className="aw-input" style={{ width: 130 }} inputMode="numeric" value={filter.mbno ?? ''} onChange={(e) => set({ mbno: e.target.value })} /></div>
           <div><label className="aw-label" htmlFor="au-ev">{t('Event')}</label><input id="au-ev" className="aw-input" style={{ width: 170 }} placeholder="LOGIN, STEP_UP…" value={filter.event ?? ''} onChange={(e) => set({ event: e.target.value.toUpperCase() })} /></div>
           <div><label className="aw-label" htmlFor="au-res">{t('Result')}</label>
-            <select id="au-res" className="aw-input" value={filter.result ?? ''} onChange={(e) => set({ result: e.target.value })}>
-              <option value="">{t('Any')}</option><option value="OK">OK</option><option value="FAIL">FAIL</option>
-            </select></div>
+            <AppSelect id="au-res" value={filter.result ?? ''} onChange={(v) => set({ result: v })} width={120} options={[['', t('Any')], ['OK', 'OK'], ['FAIL', 'FAIL']]} /></div>
           <div><label className="aw-label" htmlFor="au-ip">{t('IP address')}</label><input id="au-ip" className="aw-input" style={{ width: 140 }} value={filter.ip ?? ''} onChange={(e) => set({ ip: e.target.value })} /></div>
           <div><label className="aw-label" htmlFor="au-dev">{t('Device id or reference')}</label><input id="au-dev" className="aw-input" style={{ width: 170 }} value={filter.deviceId ?? ''} onChange={(e) => set({ deviceId: e.target.value })} /></div>
           <div><label className="aw-label" htmlFor="au-from">{t('From')}</label><DateInput id="au-from" max={(filter.to ?? '')}  className="aw-input" value={filter.from ?? ''} onChange={(e) => set({ from: e.target.value })} /></div>
